@@ -6,7 +6,7 @@
 - **GitHub**：本仓库（必须保持 **private**）
 - **box 路径**：`/workspace/healing-temple/`
 - **Google Drive 备份**（截图、第三方原始素材、未入库的美术原图；**不要设公开分享**）：[https://drive.google.com/drive/folders/1rN-fusMgq6dq33WlvZLSrKo2G8OGP-Pn](https://drive.google.com/drive/folders/1rN-fusMgq6dq33WlvZLSrKo2G8OGP-Pn)
-- **交接文档**：见 Notion「山中半日 · 游戏制作交接文档」（链接写在 `PROGRESS.md`）
+- **交接文档**：[山中半日 · 游戏制作交接文档](https://www.notion.so/41605e0e0c4681f9a746ef1e13cb01e1)（Notion）
 
 > **绝不要**部署或修改旧项目 `yunqi-shanzhong`（https://yunqi-shanzhong.vercel.app/），也**不要**把域名 `yanmeng.icu` 绑到任何项目上。
 

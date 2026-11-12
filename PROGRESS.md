@@ -3,3 +3,4 @@
 - 2026-11-11 18:23 · M5 第三批（静室打坐、琴亭随手抚琴、两条道观任务；哼唱候选随包上线但未接入）· dpl_Eaxhqkuw7c1fwR1fBuRWxgqtSCEQ · 截图 shots/v2m5/live3-*.png；375×667 短屏 shots/v2m5/short-*.png
 - 2026-11-11 22:42 · 念经真人录音候选（4 段，仅静态文件，未接入游戏；合成哼唱已被否决）· dpl_AENdp8UDk8mFhRZUxuFfgBzE4S7m · 文件 v2/audio/hum-candidates/real/*.mp3，来源与许可见 v2/audio/hum-candidates/README.md；原始下载在 research-audio/real/
 - 2026-11-12 10:35 记录 Hark+老板试玩反馈到 FEEDBACK.md，按老板指示等其他 bot 意见到齐再统一改，暂不动代码。
+- 2026-11-12 10:48 · 代码已推到 GitHub 私有仓库 https://github.com/yanmeng0113-ctrl/shanzhong-banri （仓库保持 private）；交接文档 Notion https://www.notion.so/41605e0e0c4681f9a746ef1e13cb01e1 ；截图与原始素材 Google Drive https://drive.google.com/drive/folders/1rN-fusMgq6dq33WlvZLSrKo2G8OGP-Pn （shots / research-audio / art-originals，未设公开分享）。未改游戏代码，未部署。
