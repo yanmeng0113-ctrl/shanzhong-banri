@@ -20,9 +20,11 @@
 </div>
 <!-- 右上角引导小地图（HUD 隐藏时一起隐藏） -->
 <div id="mini"><button id="miniTog" aria-label="收起小地图">–</button><canvas id="miniCv" aria-label="小地图，点开看大图"></canvas><div id="miniGoal"></div></div>
-<button id="act" class="hidden"></button>
+<div id="worldActions">
+  <button id="act" class="hidden"></button>
+  <div id="hint" class="hidden"></div>
+</div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
-<div id="hint" class="hidden"></div>
 <!-- 地图：场景列表 + 一键前往 -->
 <div id="map" class="panel hidden">
   <button class="x" data-close="map" aria-label="关闭">×</button>

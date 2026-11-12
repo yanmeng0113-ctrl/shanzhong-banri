@@ -103,7 +103,7 @@ class WorldScene extends Phaser.Scene{
     this.tweens.add({targets:bang,alpha:{from:1,to:.55},y:bang.y-4,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
     return {s,glow,bang};
   });
-  this.hot=null;this._selectedHot=null;Game.ui.setAct(null);window.__world=this;
+  this.hot=null;this._selectedHot=null;this.preparePortalEntries();Game.ui.setAct(null);window.__world=this;
   this.events.emit('ready');Game.onWorldReady&&Game.onWorldReady(this);
  }
  fitCamera(){const W=this.scale.width,H=this.scale.height;
@@ -142,8 +142,23 @@ class WorldScene extends Phaser.Scene{
  }
  navigateHot(s,activate=false,options={}){
   const area=s.approach||s,x=area.x+area.w/2,y=area.y+area.h/2,reach=s.to?6:s.npc?8:20;
-  return this.navigateTo(x,y,()=>{if(options.guard&&!options.guard())return;if(options.onArrive)options.onArrive();this._selectedHot=s;this.hot=s;Game.ui.setAct(s);if(activate)this.trigger(s,options.guard,options.guideToken)},
+  return this.navigateTo(x,y,()=>{if(options.guard&&!options.guard())return;if(options.onArrive)options.onArrive();this._selectedHot=s.to?null:s;this.hot=s.to?null:s;Game.ui.setAct(this.hot);if(activate)this.trigger(s,options.guard,options.guideToken)},
    {rect:area,reach,guideToken:options.guideToken,onFailure:options.onFailure});
+ }
+ portalDistance(s){const h=this.hero;return Math.hypot(Math.max(s.x-h.x,0,h.x-s.x-s.w),Math.max(s.y-h.y,0,h.y-s.y-s.h))}
+ preparePortalEntries(){
+  // 返回点可能靠近原门；先走出缓冲范围，再靠近才视为一次新的进门。
+  this._portalBlocked=new Set(this.hots.filter(s=>s.to&&this.portalDistance(s)<=18).map(s=>s.id));
+ }
+ updatePortalEntries(){
+  if(!this._portalBlocked)this.preparePortalEntries();
+  const portals=this.hots.filter(s=>s.to);
+  portals.forEach(s=>{if(this.portalDistance(s)>18)this._portalBlocked.delete(s.id)});
+  // 带回调的热点引路先执行自身校验；普通点地路线经过门口时立即进入。
+  if((this.target&&(this.target.after||this.target.guideToken!=null))||this._routeTransition||Game.ui.blocked()||Dialog.open)return;
+  const portal=portals.filter(s=>!this._portalBlocked.has(s.id)&&this.portalDistance(s)<=8)
+   .sort((a,b)=>this.portalDistance(a)-this.portalDistance(b))[0];
+  if(portal)this.trigger(portal);
  }
  update(time,dt){
   Mini.tick(time);this.updateSigns(time);if(this.moved<60&&Game._coachT&&!document.getElementById('coach').classList.contains('hidden')){const h=this.hero;if(h.body&&(Math.abs(h.body.velocity.x)+Math.abs(h.body.velocity.y)>1))this.moved+=dt/16;if(this.moved>=60)Game.coachDone()}
@@ -176,13 +191,14 @@ class WorldScene extends Phaser.Scene{
    const s=dt/1000;this.falling=this.falling.filter(l=>{l.t+=s;if(l.y<l.gy){l.y+=20*s;l.x+=Math.sin(l.t*2.1+l.ph)*18*s;l.angle+=Math.cos(l.t*2.1+l.ph)*140*s;l.scaleY=.5+.5*Math.abs(Math.cos(l.t*2.7+l.ph))}else{l.setDepth(3);l.alpha-=s*.25}
     if(l.alpha<=0){l.destroy();return false}return true})}
   // 热点
-  let hot=null,best=Infinity;for(const s of this.hots){const cx=s.x+s.w/2,cy=s.y+s.h/2,r=Math.max(42,(s.w+s.h)/2+18),dist=Math.hypot(h.x-cx,h.y-cy);
+  let hot=null,best=Infinity;for(const s of this.hots){if(s.to)continue;const cx=s.x+s.w/2,cy=s.y+s.h/2,r=Math.max(42,(s.w+s.h)/2+18),dist=Math.hypot(h.x-cx,h.y-cy);
    if((dist<r||(h.x>s.x-6&&h.x<s.x+s.w+6&&h.y>s.y-8&&h.y<s.y+s.h+14))&&dist<best){hot=s;best=dist}}
   // 用户主动点选的热点优先于相邻热点，直到下一次移动或重新选点。
   if(this._selectedHot&&!this.target)hot=this._selectedHot;
   if(this.marks){this.marks.forEach(m=>{const s=m.s,cx=s.x+s.w/2,cy=s.y+s.h/2;m.bang.setVisible(Math.hypot(h.x-cx,h.y-cy)<110)})}
   if(Dialog.open)hot=null;
   if(hot!==this.hot){this.hot=hot;Game.ui.setAct(hot)}
+  this.updatePortalEntries();
  }
  drawPlots(){(this.plotImgs||[]).forEach(i=>i.destroy());this.plotImgs=[];const P=Dao.plots();
   this.M.plots.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);if(st==='empty')return;const tex=st==='ready'?Dao.HERBS[p.herb].tex:(st==='young'?'spr_h_young':'spr_h_seed');
@@ -195,7 +211,9 @@ class WorldScene extends Phaser.Scene{
   if(s.slips){Slips.draw();return}
   if(s.wild){const result=Dao.wild();if(!result.ok){Game.ui.toast(result.reason==='done'?'今天已经采过了，明天再来':'采药未能保存，请检查浏览器存储');return}Sfx.rustle();Game.ui.toast('采到一把 <b>'+Dao.HERBS[result.id].name+'</b>（药材 +1）');Tasks.hit('wild');return}
   if(s.npc){this.target=null;this.hero.setVelocity(0,0);Dialog.start(s.npc);return}
-  if(s.to){Sfx.door();this.cameras.main.fadeOut(300,20,24,20);const from=this.mapId,version=Game._navVersion;
+  if(s.to){if(this._routeTransition)return;if(!this._portalBlocked)this.preparePortalEntries();this._portalBlocked.add(s.id);
+   this.target=null;this._navProgress=null;this._selectedHot=null;this.hot=null;this.hero.setVelocity(0,0);Game.ui.setAct(null);
+   Sfx.door();this.cameras.main.fadeOut(300,20,24,20);const from=this.mapId,version=Game._navVersion;
    const timer=this.time.delayedCall(320,()=>{this._routeTransition=null;if(!Game.started||this.mapId!==from||Game._navVersion!==version||(guard&&!guard())){this.cameras.main.fadeIn(180,20,24,20);return}this.scene.restart({map:s.to,spawn:s.spawn})});
    this._routeTransition={timer,guideToken};return}
   if(s.game){Game.startMinigame(s.game)}

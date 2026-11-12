@@ -188,7 +188,7 @@ const Game={
   const from=w.mapId;w.cameras.main.fadeOut(300,20,24,20);w.time.delayedCall(320,()=>{if(Game.started&&Game._navVersion===version&&w.mapId===from)w.scene.restart({map:id});else w.cameras.main.fadeIn(180,20,24,20)})},
  // —— 第一次进入：居中提示卡（不挡点击），点「知道了」或走出一小段就收起 ——
  coach(touch){$('coachTxt').innerHTML=(touch?'<p>· <b>轻点地面</b>：走过去</p><p>· <b>按住拖动</b>：像摇杆一样走</p>':'<p>· <b>方向键 / WASD</b> 或 <b>点地面</b>：走动</p>')
-   +'<p>· 走到门口、人或物件旁，上方会出现按钮，点一下就进去 / 互动</p><p>· 点上方 <b>地图</b>：查看山中地点和活动，也可以让地图带路</p>';$('coach').classList.remove('hidden');Game._coachT=performance.now()},
+   +'<p>· <b>靠近场景入口</b>：自动进入下一处</p><p>· 走到人物或活动点旁，点中间上方的按钮互动</p><p>· 点上方 <b>地图</b>：查看山中地点和活动，也可以让地图带路</p>';$('coach').classList.remove('hidden');Game._coachT=performance.now()},
  coachDone(){$('coach').classList.add('hidden');Store.set('coach_done',1)},
  onWorldReady(w){Mini.setWorld(w);w.events.once('shutdown',()=>Game.saveLocation(w));const v=Store.get('visited',[]),first=!v.includes(w.mapId);if(first){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}
   if(Game._showTrip){Game._showTrip=false;Game.openTrip()}else if(!Store.get('coach_done',0))Game.coach(matchMedia('(pointer:coarse)').matches);

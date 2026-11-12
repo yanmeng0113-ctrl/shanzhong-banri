@@ -1,4 +1,4 @@
-// 场景配乐（M5）：全部 Web Audio 实时合成，无录音、无 TTS。
+// 场景配乐：程序合成 + 老板提供并确认可用于游戏的《心经》背景唱诵录音。
 // 每个场景 = 一条很轻的长音底（根音 + 五度，慢速起伏）+ 稀疏的五声音阶旋律（2.5–7 秒一个音）+ 场景环境声。
 // 切场景时旧的 2 秒淡出、新的 2.5 秒淡入；所有声音都走 Sfx 的总音量（静音键全管），第一次点击（进入）之后才会出声。
 (function(){
@@ -31,6 +31,9 @@ const SCENES={
  fishing:null,sweep:null,taiji:null,herb:null,                                // 室外小游戏：沿用所在地图的配乐
 };
 const LIST={};
+const RECORDING={src:'audio/bgm/xinjing.mp3',label:'背景唱诵《心经》',volume:.45};
+const RECORDED_SCENES=new Set(['outer','court','east','muyu']);
+const failedRecordings=new Set();let recordingNoticeShown=false,pageRestore=null;
 function voice(S,bus,f,v){const ac=A.ctx(),t=ac.currentTime;
  const env=(o,g,att,dec)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);o.start(t);o.stop(t+att+dec+.1)};
  const osc=(type,ff)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=ff;return o};
@@ -68,7 +71,7 @@ function loopNoise(ac,bus,{f,q,vol,lfo,depth,brown,type='lowpass'}){const s=ac.c
  s.connect(fl).connect(g).connect(bus);s.start();l.start();return{stop(){try{s.stop();l.stop()}catch(e){}}}}
 function every(min,max,fn,first){let alive=true,h;const go=()=>{if(!alive)return;fn();h=setTimeout(go,(min+Math.random()*(max-min))*1000)};h=setTimeout(go,(first!=null?first:min*.5)*1000);return{stop(){alive=false;clearTimeout(h)}}}
 // —— 对外接口 ——
-A.music=function(id){const ac=A.ctx();if(id===undefined)return;if(!(id in SCENES))return;const S=SCENES[id];if(!S)return;   // null：沿用当前
+function synthMusic(id){const ac=A.ctx();if(id===undefined)return;if(!(id in SCENES))return;const S=SCENES[id];if(!S)return;   // null：沿用当前
  if(cur&&cur.id===id)return;A.musicOff(2);A.musicId=id;if(!ac)return;
  const bus=ac.createGain();bus.gain.value=0;bus.gain.setValueAtTime(0,ac.currentTime);bus.gain.linearRampToValueAtTime(1,ac.currentTime+2.5);
  const dry=ac.createGain();dry.gain.value=.8;bus.connect(dry).connect(A.out());bus.connect(reverb(ac));
@@ -82,7 +85,45 @@ A.music=function(id){const ac=A.ctx();if(id===undefined)return;if(!(id in SCENES
  (S.env||[]).forEach(e=>parts.push(ENV[e](ac,bus)));
  cur={id,bus,parts}};
 A.musicOff=function(fade=2){const ac=A.ctx();if(!cur)return;const c=cur;cur=null;A.musicId=null;if(!ac){return}
+ A.recordedMusic=null;if(c.media&&fade<=0)c.parts.forEach(p=>p.stop());
  c.bus.gain.cancelScheduledValues(ac.currentTime);c.bus.gain.setValueAtTime(c.bus.gain.value,ac.currentTime);c.bus.gain.linearRampToValueAtTime(0,ac.currentTime+fade);
  setTimeout(()=>{c.parts.forEach(p=>p.stop());try{c.bus.disconnect()}catch(e){}},fade*1000+200)};
+function playRecording(r){
+ if(cur!==r||r.practicePaused||document.hidden)return;
+ const version=++r.playVersion;
+ A.recordedMusic={id:r.id,src:RECORDING.src,label:RECORDING.label,status:'loading'};
+ try{const p=r.media.play();if(p&&p.then)p.then(()=>{if(r.playVersion===version)recordingPlaying(r)},()=>{if(r.playVersion===version&&!r.practicePaused&&!document.hidden)recordingFailed(r)})}catch(e){recordingFailed(r)}
+}
+function recordingPlaying(r){if(cur!==r||r.practicePaused||document.hidden||r.media.paused||r.media.ended)return;A.recordedMusic={id:r.id,src:RECORDING.src,label:RECORDING.label,status:'playing'};
+ if(!recordingNoticeShown&&window.Game&&Game.ui&&Game.ui.toast){recordingNoticeShown=true;Game.ui.toast(RECORDING.label+' · 录音音轨，非同步跟唱')}
+}
+function recordingFailed(r){
+ if(cur!==r)return;failedRecordings.add(RECORDING.src);A.musicError='背景唱诵暂时无法播放，已切换为程序配乐';
+ const id=r.id;A.musicOff(.15);synthMusic(id);
+}
+A.music=function(id,initialPaused=false){
+ pageRestore=null; // A new scene selection supersedes a cached-page restoration request.
+ if(!RECORDED_SCENES.has(id)||failedRecordings.has(RECORDING.src)){synthMusic(id);return}
+ const ac=A.ctx();if(!ac||!A.out())return; // 首次玩家点击解锁前不创建媒体、不请求录音。
+ if(cur&&cur.media&&cur.src===RECORDING.src){
+  const changed=cur.id!==id;cur.id=id;A.musicId=id;if(initialPaused)A.pauseMusicRecording(true);else if(changed){cur.practicePaused=false;playRecording(cur)}
+  return;
+ }
+ A.musicOff(2);const bus=ac.createGain();bus.gain.setValueAtTime(0,ac.currentTime);bus.gain.linearRampToValueAtTime(RECORDING.volume,ac.currentTime+2.5);bus.connect(A.out());
+ let media,source;
+ try{media=new Audio();media.preload='none';media.loop=true;media.src=RECORDING.src;source=ac.createMediaElementSource(media);source.connect(bus)}catch(e){
+  try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(RECORDING.src);A.musicError='背景唱诵暂时无法播放，已切换为程序配乐';synthMusic(id);return;
+ }
+ const r={id,src:RECORDING.src,bus,media,practicePaused:false,playVersion:0,parts:[]};let stopped=false;
+ r.parts.push({stop(){if(stopped)return;stopped=true;r.playVersion++;media.onplaying=null;media.onerror=null;media.pause();media.removeAttribute('src');media.load();try{source.disconnect()}catch(e){}}});
+ media.onerror=()=>recordingFailed(r);media.onplaying=()=>recordingPlaying(r);
+ cur=r;A.musicId=id;A.musicError=null;if(initialPaused)A.pauseMusicRecording(true);else playRecording(r);
+};
+A.pauseMusicRecording=function(paused){if(!cur||!cur.media)return;cur.practicePaused=!!paused;if(paused){cur.playVersion++;cur.media.pause();A.recordedMusic={id:cur.id,src:RECORDING.src,label:RECORDING.label,status:'paused-for-practice'}}else playRecording(cur)};
+const suspend=A.suspend;A.suspend=function(){pageRestore=null;A.musicOff(0);return suspend.call(A)};
+document.addEventListener('visibilitychange',()=>{if(!cur||!cur.media)return;if(document.hidden){cur.playVersion++;cur.media.pause()}else if(!window.Game||Game.started)playRecording(cur)});
+window.addEventListener('pagehide',()=>{pageRestore=cur&&window.Game&&Game.started?{id:A.musicId,practicePaused:!!cur.practicePaused}:null;A.musicOff(0)});
+window.addEventListener('pageshow',e=>{const saved=pageRestore;pageRestore=null;if(!e.persisted||!saved||!window.Game||!Game.started||!A.ctx()||A.ctx().state==='closed')return;A.music(saved.id,saved.practicePaused)});
+A.RECORDED_MUSIC={...RECORDING,scenes:[...RECORDED_SCENES]};
 A.MUSIC=SCENES;
 })();
