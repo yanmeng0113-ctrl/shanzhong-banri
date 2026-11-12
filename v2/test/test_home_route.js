@@ -22,3 +22,31 @@ for(const id of ['hut','field'])test(`未到访小院时从山脚引路至${id}�
  const pending=movements.at(-1);assert.equal(pending.options.guard(),true);c.Game.cancelTaskGuide();assert.equal(pending.options.guard(),false);assert.equal(c.Game._taskGuide,null);
 });
 test('未解锁时不显示前往按钮',()=>{const {c,element,world}=setup(2);world('foot');c.window.Panorama.select({id:'hut',title:'小屋',days:3});assert.equal(element('mapSelection').children.some(e=>e.dataset&&'placeGo' in e.dataset),false)});
+
+test('地点跨日期继续带路，经过下一张地图后仍朝最终目的地前行',()=>{
+ const {c,world,movements}=setup();world('foot');c.Game.goGuidedHot('court',null);
+ const g=c.Game._taskGuide,first=movements.at(-1);c.Tasks.today=()=> '2026-11-13';
+ assert.equal(first.options.guard(),true,'午夜不应取消地点带路');
+ c.Game.onWorldReady(world('outer'));assert.equal(movements.at(-1).to,'court');
+ assert.equal(c.Game._taskGuide,g);
+});
+test('跨日期刷新保留地点带路，仍取消当日任务带路',()=>{
+ const {c,world,element}=setup();world('foot');
+ for(const id of ['exitConfirm','bag','map','trip','result'])element(id).classList.contains=()=>true;
+ c.Tasks.dailyNeedsVerification=()=>false;
+ c.Game.goGuidedHot('court',null);const place=c.Game._taskGuide;
+ c.Tasks.today=()=> '2026-11-13';c.Game.refreshDailyViews();assert.equal(c.Game._taskGuide,place);
+ c.Game.cancelTaskGuide();c.Tasks.today=()=> '2026-11-12';world('foot');
+ c.Game.beginGuide('court','bell','bell',null);assert.ok(c.Game._taskGuide);
+ c.Tasks.today=()=> '2026-11-13';c.Game.refreshDailyViews();assert.equal(c.Game._taskGuide,null);
+});
+test('活动引导的到达检查在跨日期时仍会取消',()=>{
+ const {c,world,movements}=setup();world('foot');c.Game.beginGuide('court','bell','bell',null);
+ const first=movements.at(-1);c.Tasks.today=()=> '2026-11-13';
+ assert.equal(first.options.guard(),false);assert.equal(c.Game._taskGuide,null);
+});
+test('小屋热点引导跨日期仍沿用原有取消行为',()=>{
+ const {c,world,movements}=setup();world('foot');c.Game.goGuidedHot('court','hut');
+ const first=movements.at(-1);c.Tasks.today=()=> '2026-11-13';
+ assert.equal(first.options.guard(),false);assert.equal(c.Game._taskGuide,null);
+});

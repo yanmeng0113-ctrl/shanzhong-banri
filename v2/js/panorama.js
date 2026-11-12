@@ -60,7 +60,7 @@
    const w=window.__world,seen=Store.get('visited',[]),here=w&&w.mapId===item.id,been=seen.includes(item.id);
    const title=document.createElement('span');title.textContent=item.title+(here?' · 你在这里':been?' · 已到访':' · 还没去过');box.appendChild(title);
    if(!here){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);
-    b.onclick=()=>{Sfx.ui();if(been){Game.travel(item.id);return}const h=w&&MiniNextHop(w.mapId,item.id);if(h)Game.goHot(w.mapId,h.id);else Game.ui.toast('暂时找不到通往那里的路')}}
+    b.onclick=()=>{Sfx.ui();Game.goGuidedHot(item.id,null)}}
    const list=activities(item.id),marks=Tasks.activitySnapshot();if(list.length){const group=document.createElement('div');group.className='mapActivities';group.setAttribute('aria-label',item.title+'的活动');box.appendChild(group);
     list.forEach(hot=>{const done=Tasks.hotspotDone(item.id,hot,marks),b=document.createElement('button');b.type='button';b.dataset.activityId=hot.id;b.textContent=hot.label+(done?' ✓':'');b.setAttribute('aria-label',item.title+'：'+hot.label+(done?'，今日已做':'')+(here||been?'':'，先带我走向入口'));group.appendChild(b);
      b.onclick=()=>{Sfx.ui();const world=window.__world;if(!world)return;if(world.mapId===item.id||Store.get('visited',[]).includes(item.id)){Game.goHot(item.id,hot.id);return}

@@ -17,6 +17,7 @@ class BootScene extends Phaser.Scene{
   this.load.image('map_outer','assets/map_outer.webp');this.load.image('map_court','assets/map_court.webp');
   this.load.image('map_east','assets/map_east.webp');this.load.image('map_foot','assets/map_foot.webp');this.load.image('map_dao','assets/map_dao.webp');
   this.load.imageLoadType=imageMode;
+  this.load.image('east_ginkgo_front','assets/east_ginkgo_front.png');
   this.load.image('hero_src','assets/hero_sheet.png');this.load.image('hero_mask','assets/hero_robe_mask.png');
   Look.choices.forEach(look=>['walk','sit','exercise'].forEach(kind=>this.load.image('look_'+look.id+'_'+kind,'assets/looks/'+look.id+'_'+kind+'.png')));
   ['hall','bell','copy','zen','rain'].forEach(k=>this.load.image('bg_'+k,'assets/bg_'+k+'.png'));
@@ -128,7 +129,7 @@ const Game={
  cancelTaskGuide(options={}){const g=Game._taskGuide;if(!g)return false;Game._taskGuide=null;Game._navVersion++;const w=window.__world;
   if(w&&w.target&&w.target.guideToken===g.token){if(options.preservePath)w.target.guideToken=null;else{w.target=null;w._navProgress=null;if(w.hero)w.hero.setVelocity(0,0)}}
   if(w&&w._routeTransition&&w._routeTransition.guideToken===g.token){w._routeTransition.timer.remove(false);w._routeTransition=null;w.cameras.main.fadeIn(180,20,24,20)}return true},
- validTaskGuide(g){if(Game._taskGuide!==g)return false;if(!Game.started||Tasks.today()!==g.date){Game.cancelTaskGuide();return false}
+ validTaskGuide(g){if(Game._taskGuide!==g)return false;if(!Game.started||(g.date!==null&&Tasks.today()!==g.date)){Game.cancelTaskGuide();return false}
   if(g.friend&&!Dao.giftFor(g.friend)){Game.cancelTaskGuide();Game.ui.toast('当前没有可赠的成品，请先准备茶或香囊');return false}return true},
  stepTaskGuide(g){if(!Game.validTaskGuide(g))return;const w=window.__world;if(!w||!w.hero){Game.cancelTaskGuide();return}
   const final=w.mapId===g.map;if(final&&!g.key){Game._taskGuide=null;return}
@@ -143,7 +144,7 @@ const Game={
    if(!friend){const goods=Dao.inv().goods||{},has=Object.values(goods).some(n=>n>0);Game.ui.toast(has?'山中朋友已收过这些成品，可以试试做别的茶或香囊':'先去丹房做茶或香囊，再送给山中朋友');return}
    target=Mini.TASK['talk_'+friend]}
   if(!target)return;const [map,key]=target;Game.beginGuide(map,key,id,friend)},
- beginGuide(map,key,id,friend){const g=Game._taskGuide={token:Game._navVersion,date:Tasks.today(),id,map,key,friend,expectedMap:null};Game.stepTaskGuide(g)},
+ beginGuide(map,key,id,friend){const g=Game._taskGuide={token:Game._navVersion,date:key===null&&id===null?null:Tasks.today(),id,map,key,friend,expectedMap:null};Game.stepTaskGuide(g)},
  goGuidedHot(map,key){if(Game.mg){Game.ui.toast('先结束当前活动再出发');return}
   if((key==='hut'||key==='field')&&!Game.homeAllowed(key))return;
   if(!window.__world)return;Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;
@@ -168,8 +169,8 @@ const Game={
   $('mapBody').innerHTML='<div class="mapRoute">'+Game.PLACES.map((p,i)=>{const here=p.id===cur,been=seen.includes(p.id);
    return (i?'<div class="mapLink">│</div>':'')+'<div class="mapPl'+(here?' here':'')+'"><div class="mpN">'+p.name+' <small>'+p.sub+'</small>'+(here?'<span class="tag">你在这里</span>':'')+'</div>'
     +'<div class="mpA">'+(acts(p.id)||'走走看看')+'</div><div class="mpR">怎么走：'+p.route+'</div>'+(here?'':(been?'<button class="mpGo" data-go="'+p.id+'">带我去</button>':'<button class="mpGo" data-guide="'+p.id+'">带我去</button>'))+'</div>'}).join('')+'</div>';
-  $('mapBody').querySelectorAll('.mpGo[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.travel(b.dataset.go)});
-  $('mapBody').querySelectorAll('.mpGo[data-guide]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();const w=window.__world,h=w&&MiniNextHop(w.mapId,b.dataset.guide);if(h)Game.goHot(w.mapId,h.id);else Game.ui.toast('暂时找不到通往那里的路')});
+  $('mapBody').querySelectorAll('.mpGo[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goGuidedHot(b.dataset.go,null)});
+  $('mapBody').querySelectorAll('.mpGo[data-guide]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goGuidedHot(b.dataset.guide,null)});
   $('mapBody').querySelectorAll('.mpAct[data-hot]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goHot(b.dataset.map,b.dataset.hot)})},
  // 点地图上的活动：切到该场景并走到入口（到了再自动互动）
  goHot(mapId,hotId){
@@ -222,7 +223,7 @@ const Game={
   const list=$('taskList');list.replaceChildren();if(!view.verified)return;L.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='task'+(t.done?' done':'');b.dataset.id=t.id;b.style.width='100%';b.style.color='inherit';b.style.textAlign='left';b.disabled=t.done;
    const ck=document.createElement('span');ck.className='ck';ck.textContent=t.done?'✓':'';const name=document.createElement('span');name.textContent=t.name+(t.done?'':' · 带我去');b.append(ck,name);
    b.setAttribute('aria-label',t.name+(t.done?'，今日已完成':'，带我去'));if(!t.done)b.onclick=()=>{Sfx.ui();$('bag').classList.add('hidden');Game.goTask(t.id)};list.appendChild(b)})},
- refreshDailyViews(){const date=Tasks.today();if(Game._taskGuide&&Game._taskGuide.date!==date)Game.cancelTaskGuide();if(Game._journalDate&&Game._journalDate!==date)Game.closeJournal();
+ refreshDailyViews(){const date=Tasks.today();if(Game._taskGuide&&Game._taskGuide.date!==null&&Game._taskGuide.date!==date)Game.cancelTaskGuide();if(Game._journalDate&&Game._journalDate!==date)Game.closeJournal();
   if(!$('exitConfirm').classList.contains('hidden')&&Game._exitDate!==date){const card=$('exitConfirm').querySelector('.trip-card'),scroll=card.scrollTop;Game.renderExitJournal();card.scrollTop=scroll}
   const active=document.activeElement,bag=$('bag'),map=$('map'),trip=$('trip'),result=$('result');
   const showBag=!bag.classList.contains('hidden'),showMap=!map.classList.contains('hidden'),showTrip=!trip.classList.contains('hidden'),showResult=!result.classList.contains('hidden')&&Game._resultTaskDetails&&Game._resultTaskDetails.taskId;

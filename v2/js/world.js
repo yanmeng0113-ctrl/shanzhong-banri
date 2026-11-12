@@ -54,6 +54,9 @@ class WorldScene extends Phaser.Scene{
    this.tweens.add({targets:[door,glow],alpha:{from:.55,to:1},duration:1100,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
   if(this.mapId==='east'){
+   // 银杏同样烘焙在底图；透明前景取自原图树叶和树干，脚位越过树根后角色才走到树前。
+   // 不添加树冠碰撞，避免改变下方通路；透明区域保留树枝间的空隙。
+   this.ginkgoOccluder=this.add.image(0,0,'east_ginkgo_front').setOrigin(0).setDepth(510);
    // 月洞门与墙体烘焙在底图中；从同一底图按门框轮廓取前景，角色脚位决定前后层次。
    const shape=this.make.graphics({x:0,y:0,add:false});shape.fillStyle(0xffffff);
    shape.fillRect(0,397,117,33);

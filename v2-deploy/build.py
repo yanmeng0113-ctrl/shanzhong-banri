@@ -16,7 +16,7 @@ required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json']
 # 与 BootScene.preload、Look.choices 和 FISH 保持一致；test_build 检查清单不漂移。
 BOOT_MAPS=('map_outer','map_court','map_east','map_foot','map_dao')
-BOOT_DIRECT=('hero_sheet','hero_robe_mask','hero_sit','hero_sit_mask','hero_lian','hero_lian_mask')
+BOOT_DIRECT=('hero_sheet','hero_robe_mask','hero_sit','hero_sit_mask','hero_lian','hero_lian_mask','east_ginkgo_front')
 BOOT_NPC=('monk','master','cat_sit','cat_lie','daozhang_npc','daozhang')
 BOOT_BACKGROUNDS=('hall','bell','copy','zen','rain','star','qin','dan','jingshi')
 BOOT_SPRITES=('bell','ram','muyu','mallet','broom','brush','ink','cushion','fern_pot',
