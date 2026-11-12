@@ -45,7 +45,7 @@ function worldHarness(modalVisible){
   Mini:{tick(){}},Game:{_coachT:0,ui:{blocked:()=>true,setAct(){}}},Dialog,
   document:{getElementById:()=>el},Math};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/world.js'),'utf8')+'\nglobalThis.TestWorld=WorldScene;',context);
- const w=new context.TestWorld();w.moved=60;w.keys={SPACE:{pressed:true},E:{},ENTER:{}};
+ const w=new context.TestWorld();w.updateSigns=()=>{};w.moved=60;w.keys={SPACE:{pressed:true},E:{},ENTER:{}};
  w.hero={x:100,y:100,setVelocity(){},anims:{play(){}},setDepth(){}};
  w.shadow={setPosition(){return this},setDepth(){}};w.face='down';w.M={};w.hots=[];w.hot=null;
  return {world:w,count:()=>nextCount};

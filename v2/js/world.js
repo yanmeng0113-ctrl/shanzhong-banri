@@ -75,7 +75,7 @@ class WorldScene extends Phaser.Scene{
   this.target=null;this.stepT=0;
   // 指针：短按=点地移动；拖动=虚拟摇杆
   this.joy=null;
-  this.input.on('pointerdown',p=>{if(Dialog.open){if(Dialog.canAdvance())Dialog.next();return}if(Game.ui.blocked()||!Game.onCanvas(p)||performance.now()-(Dialog.closedAt||0)<400)return;this.joy={sx:p.x,sy:p.y,id:p.id,on:false,t:this.time.now}});
+  this.input.on('pointerdown',p=>{if(Dialog.open){if(Dialog.canAdvance())Dialog.next();return}if(Game.ui.blocked()||!Game.onCanvas(p)||performance.now()-(Dialog.closedAt||0)<400)return;Game.cancelTaskGuide();this.joy={sx:p.x,sy:p.y,id:p.id,on:false,t:this.time.now}});
   this.input.on('pointermove',p=>{const j=this.joy;if(!j||p.id!==j.id||!p.isDown)return;const dx=p.x-j.sx,dy=p.y-j.sy;
     if(!j.on&&Math.hypot(dx,dy)>12){j.on=true;Game.ui.joyShow(j.sx,j.sy);this.target=null}
     if(j.on){const m=Math.min(1,Math.hypot(dx,dy)/45),a=Math.atan2(dy,dx);j.vx=Math.cos(a)*m;j.vy=Math.sin(a)*m;Game.ui.joyKnob(Math.cos(a)*m*32,Math.sin(a)*m*32)}});
@@ -133,11 +133,12 @@ class WorldScene extends Phaser.Scene{
   if(!route.points.length){Game.ui.toast('那里过不去');return false}
   if(route.recovered){h.body.reset(route.start.x,route.start.y);h.setVelocity(0,0)}
   const points=route.points.slice(),first=points.shift();
-  this.target={...first,path:points,reached:route.reached,after};this.ring(x,y);return route.reached;
+  this.target={...first,path:points,reached:route.reached,after,guideToken:options.guideToken,onFailure:options.onFailure};this.ring(x,y);return route.reached;
  }
- navigateHot(s,activate=false){
+ navigateHot(s,activate=false,options={}){
   const area=s.approach||s,x=area.x+area.w/2,y=area.y+area.h/2,reach=s.to?6:s.npc?8:20;
-  return this.navigateTo(x,y,()=>{this._selectedHot=s;this.hot=s;Game.ui.setAct(s);if(activate)this.trigger(s)},{rect:area,reach});
+  return this.navigateTo(x,y,()=>{if(options.guard&&!options.guard())return;if(options.onArrive)options.onArrive();this._selectedHot=s;this.hot=s;Game.ui.setAct(s);if(activate)this.trigger(s,options.guard,options.guideToken)},
+   {rect:area,reach,guideToken:options.guideToken,onFailure:options.onFailure});
  }
  update(time,dt){
   Mini.tick(time);this.updateSigns(time);if(this.moved<60&&Game._coachT&&!document.getElementById('coach').classList.contains('hidden')){const h=this.hero;if(h.body&&(Math.abs(h.body.velocity.x)+Math.abs(h.body.velocity.y)>1))this.moved+=dt/16;if(this.moved>=60)Game.coachDone()}
@@ -145,7 +146,7 @@ class WorldScene extends Phaser.Scene{
   if(!Game.ui.blocked()){
    if(k.LEFT.isDown||k.A.isDown)vx=-1;else if(k.RIGHT.isDown||k.D.isDown)vx=1;
    if(k.UP.isDown||k.W.isDown)vy=-1;else if(k.DOWN.isDown||k.S.isDown)vy=1;
-   if(vx||vy){this.target=null;this._navProgress=null;this._selectedHot=null}
+   if(vx||vy){Game.cancelTaskGuide();this.target=null;this._navProgress=null;this._selectedHot=null}
    else if(this.joy&&this.joy.on){vx=this.joy.vx||0;vy=this.joy.vy||0;if(vx||vy)this._selectedHot=null}
    else if(this.target){const dx=this.target.x-h.x,dy=this.target.y-h.y,nav=Array.isArray(this.target.path);
     if(Math.hypot(dx,dy)<(nav?2:6)){
@@ -162,7 +163,7 @@ class WorldScene extends Phaser.Scene{
   // 实际位置而不是仅依赖物理 blocked 标志，防止动态障碍或角落卡住输入。
   if(this.target&&!Game.ui.blocked()){
    const p=this._navProgress;if(!p||Math.hypot(h.x-p.x,h.y-p.y)>3)this._navProgress={x:h.x,y:h.y,at:time};
-   else if(time-p.at>1000){this.target=null;this._navProgress=null;Game.ui.toast('那里过不去')}
+   else if(time-p.at>1000){const t=this.target;this.target=null;this._navProgress=null;if(t.onFailure)t.onFailure();Game.ui.toast('那里过不去')}
   }else this._navProgress=null;
   h.setDepth(h.y);this.shadow.setPosition(Math.round(h.x),Math.round(h.y)-1).setDepth(h.y-1);
   const LF=this.M.leafFall;if(LF){this.leafT-=dt;if(this.leafT<=0){this.leafT=LF.every*(.6+Math.random()*.8);const l=this.add.image(LF.x+Math.random()*LF.w,LF.y+Math.random()*LF.h*.5,LF.keys[Math.floor(Math.random()*LF.keys.length)]).setDepth(8000).setAngle(Math.random()*360);
@@ -182,13 +183,15 @@ class WorldScene extends Phaser.Scene{
   this.M.plots.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);if(st==='empty')return;const tex=st==='ready'?Dao.HERBS[p.herb].tex:(st==='young'?'spr_h_young':'spr_h_seed');
    plantBed(this,[x0,y0,x1,y1],tex,st,this.plotImgs,y=>y)})}
  dust(){const h=this.hero;for(let i=0;i<2;i++){const p=this.add.rectangle(h.x+(Math.random()*8-4),h.y-1,2,2,0xd8cdb2,.8).setDepth(h.y-2);this.tweens.add({targets:p,y:p.y-3-Math.random()*3,x:p.x+(Math.random()*6-3),alpha:0,duration:420,onComplete:()=>p.destroy()})}}
- trigger(s){
+ trigger(s,guard,guideToken){
   if(s.info){Game.ui.toast(s.label);return}
   if(s.qian){Dao.showQian();return}
   if(s.slips){Slips.draw();return}
   if(s.wild){if(!Dao.canWild()){Game.ui.toast('今天已经采过了，明天再来');return}const id=Dao.wild();Sfx.rustle();Game.ui.toast('采到一把 <b>'+Dao.HERBS[id].name+'</b>（药材 +1）');Tasks.hit('wild');return}
   if(s.npc){this.target=null;this.hero.setVelocity(0,0);Dialog.start(s.npc);return}
-  if(s.to){Sfx.door();this.cameras.main.fadeOut(300,20,24,20);this.time.delayedCall(320,()=>this.scene.restart({map:s.to,spawn:s.spawn}));return}
+  if(s.to){Sfx.door();this.cameras.main.fadeOut(300,20,24,20);const from=this.mapId,version=Game._navVersion;
+   const timer=this.time.delayedCall(320,()=>{this._routeTransition=null;if(!Game.started||this.mapId!==from||Game._navVersion!==version||(guard&&!guard())){this.cameras.main.fadeIn(180,20,24,20);return}this.scene.restart({map:s.to,spawn:s.spawn})});
+   this._routeTransition={timer,guideToken};return}
   if(s.game){Game.startMinigame(s.game)}
  }
  celebrate(tiers){ // 合并解锁：一次光晕动画 + 一次提示

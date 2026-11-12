@@ -29,7 +29,9 @@
    // Phaser 捕获 Enter/Space；在地图按钮内先处理，避免键盘无法触发原生 click。
    document.getElementById('map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   },
-  open(){this.reset();document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
+  open(){this.selected=null;this._snapshot=null;this.reset();document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
+  refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
+   this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next)next.focus({preventScroll:true})}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
   updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=Math.max(0,item.days-Robe.days),status=remaining?'再登录 '+remaining+' 天':'尚在准备中';b.textContent='🔒 '+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)})},
   reset(){this.zoom=1;this.ox=0;this.oy=0;this.pointers.clear();this.gesture=null;this.draw()},
@@ -50,14 +52,14 @@
   up(e,cancel){if(!this.pointers.has(e.pointerId))return;const p=this.point(e),g=this.gesture;this.pointers.delete(e.pointerId);
    if(!cancel&&this.pointers.size===0&&g&&!g.moved){const o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;const item=[...nodes,...locks].find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item)this.select(item)}
    if(this.pointers.size===1){const q=[...this.pointers.values()][0];this.gesture={start:q,last:q,moved:true}}else if(!this.pointers.size)this.gesture=null},
-  select(item){const box=document.getElementById('mapSelection');box.replaceChildren();
+  select(item){this.selected=item;const box=document.getElementById('mapSelection');box.replaceChildren();
    if(item.days){const remaining=Math.max(0,item.days-Robe.days);box.textContent=item.title+' 🔒 · '+(remaining?'再登录 '+remaining+' 天':'尚在准备中');return}
    const w=window.__world,seen=Store.get('visited',[]),here=w&&w.mapId===item.id,been=seen.includes(item.id);
    const title=document.createElement('span');title.textContent=item.title+(here?' · 你在这里':been?' · 已到访':' · 还没去过');box.appendChild(title);
    if(!here){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);
     b.onclick=()=>{Sfx.ui();if(been){Game.travel(item.id);return}const h=w&&MiniNextHop(w.mapId,item.id);if(h)Game.goHot(w.mapId,h.id);else Game.ui.toast('暂时找不到通往那里的路')}}
-   const list=activities(item.id);if(list.length){const group=document.createElement('div');group.className='mapActivities';group.setAttribute('aria-label',item.title+'的活动');box.appendChild(group);
-    list.forEach(hot=>{const b=document.createElement('button');b.type='button';b.dataset.activityId=hot.id;b.textContent=hot.label;b.setAttribute('aria-label',item.title+'：'+hot.label+(here||been?'':'，先带我走向入口'));group.appendChild(b);
+   const list=activities(item.id),marks=Tasks.activitySnapshot();if(list.length){const group=document.createElement('div');group.className='mapActivities';group.setAttribute('aria-label',item.title+'的活动');box.appendChild(group);
+    list.forEach(hot=>{const done=Tasks.hotspotDone(item.id,hot,marks),b=document.createElement('button');b.type='button';b.dataset.activityId=hot.id;b.textContent=hot.label+(done?' ✓':'');b.setAttribute('aria-label',item.title+'：'+hot.label+(done?'，今日已做':'')+(here||been?'':'，先带我走向入口'));group.appendChild(b);
      b.onclick=()=>{Sfx.ui();const world=window.__world;if(!world)return;if(world.mapId===item.id||Store.get('visited',[]).includes(item.id)){Game.goHot(item.id,hot.id);return}
       const next=MiniNextHop(world.mapId,item.id);if(next)Game.goHot(world.mapId,next.id);else Game.ui.toast('暂时找不到通往那里的路')};
     })}
@@ -68,9 +70,9 @@
    c.fillStyle='#334936';c.fillRect(0,0,W,H);
    c.strokeStyle='#c6a270';c.lineWidth=18;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(210,790);c.lineTo(210,475);c.lineTo(210,170);c.lineTo(690,170);c.moveTo(210,790);c.lineTo(480,790);c.lineTo(480,575);c.lineTo(690,575);c.stroke();
    c.strokeStyle='#e7d3aa';c.lineWidth=4;c.setLineDash([7,12]);c.stroke();c.setLineDash([]);
-   nodes.forEach(n=>this.drawNode(c,n));locks.forEach(n=>this.drawLock(c,n));
+   const now=performance.now();if(!this._snapshot||now-this._snapshotAt>250){this._snapshot=Tasks.activitySnapshot();this._snapshotAt=now}nodes.forEach(n=>this.drawNode(c,n,this._snapshot));locks.forEach(n=>this.drawLock(c,n));
   },
-  drawNode(c,n){const w=window.__world,here=w&&w.mapId===n.id;const visited=Store.get('visited',[]).includes(n.id);
+  drawNode(c,n,marks){const w=window.__world,here=w&&w.mapId===n.id;const visited=Store.get('visited',[]).includes(n.id);
    c.save();c.shadowColor=n.id==='east'?'#ffe1a0':'#101d15';c.shadowBlur=n.id==='east'?30:12;c.fillStyle='#e6d1a5';c.beginPath();c.roundRect(n.x,n.y,n.w,n.h,16);c.fill();c.restore();
    c.save();c.beginPath();c.roundRect(n.x+5,n.y+5,n.w-10,n.h-10,12);c.clip();c.fillStyle='#566d4d';c.fillRect(n.x+5,n.y+5,n.w-10,n.h-10);
    const tex=w&&w.textures.get(MAPS[n.id].key),ms=MAPS[n.id];const fit=Math.min((n.w-10)/ms.w,(n.h-10)/ms.h),iw=ms.w*fit,ih=ms.h*fit,ix=n.x+(n.w-iw)/2,iy=n.y+(n.h-ih)/2;
@@ -78,7 +80,7 @@
    c.fillStyle='rgba(23,31,22,.87)';c.fillRect(n.x+5,n.y+n.h-113,n.w-10,108);c.restore();
    c.fillStyle='#fff0c8';c.textAlign='center';c.font='bold '+(n.id==='east'?27:25)+'px sans-serif';c.fillText(n.title,n.x+n.w/2,n.y+n.h-82);
    const acts=activities(n.id);c.font='19px sans-serif';c.fillStyle='#f3db9f';if(!acts.length)c.fillText('走走看看',n.x+n.w/2,n.y+n.h-44);
-   for(let i=0;i<acts.length;i+=3){const row=acts.slice(i,i+3).map(h=>'●'+(shortNames[h.id]||h.label)).join(' ');c.fillText(row,n.x+n.w/2,n.y+n.h-55+(i/3)*23,n.w-14)}
+   for(let i=0;i<acts.length;i+=3){const row=acts.slice(i,i+3).map(h=>(Tasks.hotspotDone(n.id,h,marks)?'✓':'●')+(shortNames[h.id]||h.label)).join(' ');c.fillText(row,n.x+n.w/2,n.y+n.h-55+(i/3)*23,n.w-14)}
    if(here&&w.hero){const x=ix+iw*w.hero.x/w.M.w,y=iy+ih*w.hero.y/w.M.h,angle={up:-Math.PI/2,right:0,down:Math.PI/2,left:Math.PI}[w.face]||0;
     c.save();c.translate(x,y);c.fillStyle='rgba(255,241,178,'+(.35+.35*Math.sin(performance.now()/280))+')';c.beginPath();c.arc(0,0,25,0,Math.PI*2);c.fill();c.rotate(angle);c.fillStyle='#c83e32';c.strokeStyle='#fff3d2';c.lineWidth=4;c.beginPath();c.moveTo(19,0);c.lineTo(-12,-11);c.lineTo(-12,11);c.closePath();c.fill();c.stroke();c.restore()}
   },

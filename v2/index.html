@@ -48,7 +48,7 @@
 </div></div>
 <div id="exitConfirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div class="trip-card">
   <div class="trip-tools"><button id="exitMute" type="button">静音</button></div>
-  <h2 id="exitTitle">要离开山中吗？</h2><p id="exitSummary"></p>
+  <h2 id="exitTitle">要离开山中吗？</h2><p id="exitSummary"></p><div id="exitJournal" aria-label="今日山中札记"></div>
   <div class="confirm-actions"><button id="exitCancel" type="button">继续逛逛</button><button id="exitAccept" type="button">离开</button></div>
 </div></div>
 <!-- 山中记 -->
@@ -64,6 +64,10 @@
 </div>
 <div id="toast"></div>
 <div id="overlayControls" class="hidden" aria-label="常用操作"><button id="overlayMute" type="button">静音</button><button id="overlayExit" type="button">离开</button></div>
+<div id="journal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="journalTitle" aria-owns="overlayControls"><div class="journal-card">
+  <h2 id="journalTitle">今日圆满</h2><p class="journal-subtitle">山中札记</p>
+  <div id="journalBody"></div><button id="journalClose" type="button">收好札记</button>
+</div></div>
 <!-- 每日一句（《道德经》原文，只当寄语） -->
 <div id="result" class="hidden"><div class="qc">
   <div class="qh" id="resTitle">完成了</div>
@@ -97,6 +101,8 @@
   <div class="card">
     <h1>山中半日</h1>
     <div class="tag">云栖小院 · 走走、听听、坐一会儿</div>
+    <progress id="loadProgress" max="100" value="0" aria-label="游戏加载进度"></progress>
+    <div id="loadStatus" role="status" aria-live="polite">正在准备山中风景…</div>
     <label for="nick">给自己取个昵称</label>
     <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
     <div class="err" id="nickErr"></div>
@@ -116,7 +122,15 @@
   </div>
 </div>
 <footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
+<script>
+(function(){
+ function fail(){window.__scriptLoadFailed=true;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面'}
+ window.__reportScriptLoadFailure=fail;
+ window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src)fail()},true);
+})();
+</script>
 <script src="lib/phaser.min.js"></script>
+<script>if(!window.Phaser)window.__reportScriptLoadFailure();</script>
 <script src="js/store.js"></script>
 <script src="js/look.js"></script>
 <script src="js/audio.js"></script>

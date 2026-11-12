@@ -7,8 +7,9 @@ const dateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',year:
 const hourFormat=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',hour:'numeric',hourCycle:'h23'});
 if(P.has('reset'))Object.keys(localStorage).filter(k=>k.startsWith(NS)).forEach(k=>localStorage.removeItem(k));
 const S={P,TEST,NS,
- get(k,d){try{const v=localStorage.getItem(NS+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
- set(k,v){try{localStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}},
+ read(k){try{const v=localStorage.getItem(NS+k);return v==null?{ok:true,found:false}:{ok:true,found:true,value:JSON.parse(v)}}catch(e){return {ok:false}}},
+ get(k,d){const r=S.read(k);return r.ok&&r.found?r.value:d},
+ set(k,v){try{localStorage.setItem(NS+k,JSON.stringify(v));return true}catch(e){return false}},
  // 一律按 Asia/Shanghai 日历日（北京时间每天 0:00 换日），不用浏览器本地时区，也不用 toISOString（那是 UTC）。
  localDate(d=new Date()){const parts=dateFormat.formatToParts(d);
   const g=t=>parts.find(p=>p.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')},

@@ -52,6 +52,8 @@ button{font-family:inherit;cursor:pointer}
 #login .card{width:min(92vw,360px);background:#2a221bf2;border:1px solid #8a6f52;border-radius:16px;padding:22px 20px;text-align:center}
 #login h1{margin:0;font-size:30px;letter-spacing:.3em;font-weight:600;color:#fff3d6}
 #login .tag{font-size:13px;color:#c9bda2;margin:6px 0 18px}
+#loadProgress{display:block;width:100%;height:8px;accent-color:var(--gold)}
+#loadStatus{min-height:16px;margin:5px 0 10px;font-size:12px;color:#c9bda2}
 #login label{display:block;text-align:left;font-size:13px;color:#c9bda2;margin-bottom:6px}
 #login input{width:100%;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid #8a6f52;background:#1d1813;color:#fff3d6;outline:none;-webkit-user-select:text;user-select:text}
 #login .err{color:#e8987a;font-size:12px;min-height:16px;margin:4px 0}
@@ -201,6 +203,12 @@ button{font-family:inherit;cursor:pointer}
 #bag .x{position:sticky;top:-6px;float:right;z-index:3;margin-right:-6px}
 #overlayControls{position:fixed;top:calc(6px + env(safe-area-inset-top));left:8px;z-index:45;display:flex;gap:5px}
 #overlayControls button{background:#3a2c22f2;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:6px 10px;font-size:13px}
+#journal{position:fixed;inset:0 0 var(--foot);z-index:40;display:flex;align-items:center;justify-content:center;padding:54px 12px 12px;background:#0008}
+#journal .journal-card{width:min(90vw,400px);max-height:100%;overflow:auto;touch-action:pan-y;background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:16px 18px;text-align:center;box-shadow:0 8px 30px #000a}
+#journalTitle{margin:0;color:#8a5a3a;font-size:20px}#journal .journal-subtitle{margin:5px 0 12px;color:#6b4a32}
+#journalBody,#exitJournal{text-align:left;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#journalBody p,#exitJournal p{margin:4px 0}#exitJournal{margin-bottom:12px;color:#e9e1cc}
+#journalClose{background:#8a5a3a;color:#fff3d6;border:0;border-radius:8px;padding:9px 24px;font-size:15px;margin-top:12px}
 #bag{padding-top:48px}
 /* M5 第三批：随手抚琴 */
 #qinFree{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(94vw,560px);height:min(46vh,300px);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
