@@ -45,13 +45,17 @@
   - `research-audio/`（id `1PPej9f3lKx6CKo9YaFPV1miSpv_3OCMR`）：调研与原始录音备份
   - `art-originals/`（id `1u6DBBTjGSRmm9gz0W9-ylE--lUwbIUv2`）：未入库美术原图
   - `README.txt`（id `16V5hRVCfsNshYJpuV_re9bl5XOhoq5QH`）：对应关系说明
-- 2026-11-12 下午紧急交接追加（根目录或 `2026-11-12-handoff` 子文件夹，以实际上传名为准）：
+- 2026-11-12 下午紧急交接追加（子文件夹 `2026-11-12-handoff`，id `1wfEvxOfZY-OeFbYXyN-CihzNG6rWw3sq`）：https://drive.google.com/drive/folders/1wfEvxOfZY-OeFbYXyN-CihzNG6rWw3sq
+  - `README.txt`：本批文件清单、字节数与如何拼回完整工作区
   - `HANDOFF.md`：完整交接手册
   - `HANDOFF-PROMPT.md`：本指令（可复制给 bot）
-  - `2026-11-12-handoff-shots-fix1112.zip`：本批最新截图（`shots/fix-1112-*`、`fix-1112-live-*`、`zeno-review-1112-*`），用途是验收对照
-  - `2026-11-12-handoff-audio-v2.zip`：`v2/audio` 全套（含 `chant/` 与 `hum-candidates/`；哼唱与已否决的真人候选不要接入游戏）
-  - `2026-11-12-handoff-art-originals.zip`：当时本地 `v2-art` 美术原始/工作素材
-  - `2026-11-12-handoff-repo-snapshot.zip`：`/workspace/healing-temple` 完整快照（含未提交改动与 `.git`，排除 `node_modules`、`.env`、密钥），用于对照仓库
+  - `2026-11-12-handoff-shots-fix1112.zip`（50052252 字节）：本批最新截图 227 张（`shots/fix-1112-*`、`fix-1112-live-*`、`zeno-review-1112-*`），用途是验收对照。更早的完整历史截图在父文件夹 `shots/`
+  - `2026-11-12-handoff-audio-v2.zip`（7517662 字节）：`v2/audio` 全套（含 `chant/` 与 `hum-candidates/`；哼唱与已否决的真人候选不要接入游戏）
+  - `2026-11-12-handoff-art-originals.zip`（90692379 字节）：当时本地 `v2-art` 美术原始/工作素材
+  - `2026-11-12-handoff-repo-snapshot-git.zip`（72711424 字节）：当时 `.git`（`origin/main` = `195b373` 或本文件更新后的交接文档提交；`origin/wip-1112` 在其后）。游戏代码提交仍是 `56c3bb4`
+  - `2026-11-12-handoff-repo-snapshot-src.zip`（62940648 字节）：工作区源码快照（排除 `shots`、`research-audio`、`v2-art`、`v2/audio`、`v2-deploy` 的 b64/site/dist、`node_modules`、`.venv`、`.env`、密钥）。与 git zip 解压到同一 `healing-temple/` 即可对照
+  - `2026-11-12-handoff-repo-snapshot-testdev.zip`（55289484 字节）：`v2/test/dev` 本地测试截图
+  - 说明：UploadFile 上限 100 MB，无法上传单一 915 MiB 完整包。把上述 zip 与父文件夹已有的 `shots/`、`research-audio/` 合在一起，即等于当时完整工作区（已排除 node_modules 与密钥）。`v2-deploy` 的 b64/site/dist 可用 `python3 v2-deploy/build.py` 重建
 
 **必读文件（仓库内）**
 
