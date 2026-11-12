@@ -15,22 +15,32 @@ class MuyuScene extends Phaser.Scene{
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.cameras.main.fadeIn(400,10,8,6);Sfx.ambient('hall');Sfx.music('muyu');
   this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this.rings=[];this.hit=new Set();this.running=false;
-  this.chant=new Chant.ChantPlayer('audio/chant/xinjing/');
+  this.man=null;this._chantClosed=false;
   this.sub=document.getElementById('subtitle');
   this.makeTong();
-  Game.ui.mgOpen('晚课 · 跟唱敲木鱼','光圈收拢到木鱼时轻触屏幕（或空格）。左侧签筒可求一张纸签。',[{id:'start',label:'开始跟唱'},{id:'slip',label:'求签'}]);
-  this.chant.load().then(man=>{this.man=man;Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man))});
-  this.chant.onChar=(i,k)=>{if(k===0||k===-1){Chant.renderSubtitle(this.sub,this.man.segments[i].text,Chant.audioNote(this.man))}Chant.highlight(this.sub,k)};
-  this.chant.onEnd=()=>this.finish();
-  Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin();if(id==='slip')Slips.draw()};
+  Game.ui.mgOpen('晚课 · 跟唱敲木鱼','唱诵节奏正在加载，请稍候。',[{id:'slip',label:'求签'}]);
+  Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin();if(id==='retry')this.loadChant();if(id==='slip')Slips.draw()};
   this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(!this.running&&this.hitTong(w.x,w.y)){Slips.draw();return}this.strike()});
   this.input.keyboard.on('keydown-SPACE',()=>this.strike());
   this.combo=this.add.text(this.mx,this.my+38,'',{fontSize:'9px',color:'#ffd896',resolution:6}).setOrigin(.5);
-  window.__muyu=this;
+  window.__muyu=this;this.loadChant();
  }
  fit(){const W=this.scale.width,H=this.scale.height;const z=Math.max(W/this.W,H/this.H);const cam=this.cameras.main;cam.setZoom(z);cam.centerOn(this.W/2,H/W>1.3?178:170)}
- cleanup(){this.chant.stop();this.sub.innerHTML='';}
- begin(){if(!this.man)return;Sfx.pauseMusicRecording&&Sfx.pauseMusicRecording(true);this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this._taskDate=Tasks.today();this._taskHits=0;this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
+ loadChant(){
+  if(this._chantClosed)return Promise.resolve();
+  if(this._chantLoadController)this._chantLoadController.abort();if(this.chant)this.chant.stop();
+  const version=this._chantLoadVersion=(this._chantLoadVersion||0)+1,controller=this._chantLoadController=new AbortController(),chant=this.chant=new Chant.ChantPlayer('audio/chant/xinjing/');
+  const current=()=>!this._chantClosed&&this._chantLoadVersion===version&&this.chant===chant;
+  this.man=null;this._chantLoadState='loading';this.sub.innerHTML='';Game.ui.mgInfo('唱诵节奏正在加载，请稍候。');Game.ui.mgBtns([{id:'slip',label:'求签'}]);
+  chant.onChar=(i,k)=>{if(!current()||!this.man)return;if(k===0||k===-1)Chant.renderSubtitle(this.sub,this.man.segments[i].text,Chant.audioNote(this.man));Chant.highlight(this.sub,k)};
+  chant.onEnd=()=>{if(current())this.finish()};
+  return chant.load({signal:controller.signal,timeoutMs:20000}).then(man=>{
+   if(!current())return;this.man=man;this._chantLoadState='ready';Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man));
+   Game.ui.mgInfo('光圈收拢到木鱼时轻触屏幕（或空格）。左侧签筒可求一张纸签。');Game.ui.mgBtns([{id:'start',label:'开始跟唱'},{id:'slip',label:'求签'}]);
+  }).catch(()=>{if(!current())return;this._chantLoadState='error';Game.ui.mgInfo('唱诵节奏未能加载，请检查网络后重试。也可以先敲敲木鱼或求签。');Game.ui.mgBtns([{id:'retry',label:'重新加载'},{id:'slip',label:'求签'}])});
+ }
+ cleanup(){this._chantClosed=true;this._chantLoadVersion=(this._chantLoadVersion||0)+1;if(this._chantLoadController)this._chantLoadController.abort();this.chant&&this.chant.stop();this.man=null;this.sub.innerHTML='';}
+ begin(){if(!this.man){Game.ui.mgInfo(this._chantLoadState==='error'?'唱诵节奏未能加载，请检查网络后重试。':'唱诵节奏正在加载，请稍候。');return}Sfx.pauseMusicRecording&&Sfx.pauseMusicRecording(true);this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this._taskDate=Tasks.today();this._taskHits=0;this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
  beatsNow(){const i=this.chant.seg;if(i<0)return null;return{i,beats:this.man.segments[i].beats,t:this.chant.time()}}
  strike(){if(!this.running){Sfx.tok(false);this.bonk();return}
   const b=this.beatsNow();this.bonk();Sfx.tok(true);if(!b)return;
