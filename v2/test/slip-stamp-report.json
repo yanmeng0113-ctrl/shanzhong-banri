@@ -1,0 +1,215 @@
+{
+  "base": "https://yunqi-shanzhong-v2.vercel.app/",
+  "at": "2026-11-12T03:40:21.870Z",
+  "desktop": {
+    "errs": [],
+    "computed": {
+      "a": "大吉",
+      "b": "大吉",
+      "c": "吉"
+    },
+    "slip": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天一张。",
+      "text": "知止所以不殆",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "shots": {
+      "slip": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-desktop.png",
+      "qian": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-qian-desktop.png",
+      "book": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-book-desktop.png",
+      "xiaojii": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-xiaojii-desktop.png",
+      "ji": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-ji-desktop.png"
+    },
+    "slipAgain": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天一张。",
+      "text": "知止所以不殆",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "qian": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天按日期换一句。",
+      "text": "玄之又玄，众妙之门",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "book": {
+      "sub": "收过 1 张纸签，纸签寄语，仅供放松",
+      "list": "大\n吉\n「知止所以不殆」\n《道德经》第 32 章 · 2026-11-12 · 仅供放松",
+      "stamps": [
+        "大吉"
+      ],
+      "hasJixiong": false
+    },
+    "others": {
+      "山中客": {
+        "expect": "小吉",
+        "slip": "小吉",
+        "qian": "小吉",
+        "same": true,
+        "ok": true
+      },
+      "阿明": {
+        "expect": "吉",
+        "slip": "吉",
+        "qian": "吉",
+        "same": true,
+        "ok": true
+      }
+    },
+    "ok": true
+  },
+  "short375x667": {
+    "errs": [],
+    "computed": {
+      "a": "大吉",
+      "b": "大吉",
+      "c": "吉"
+    },
+    "slip": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天一张。",
+      "text": "知止所以不殆",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "shots": {
+      "slip": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-short375x667.png",
+      "qian": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-qian-short375x667.png",
+      "book": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-book-short375x667.png",
+      "xiaojii": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-xiaojii-short375x667.png",
+      "ji": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-ji-short375x667.png"
+    },
+    "slipAgain": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天一张。",
+      "text": "知止所以不殆",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "qian": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天按日期换一句。",
+      "text": "玄之又玄，众妙之门",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "book": {
+      "sub": "收过 1 张纸签，纸签寄语，仅供放松",
+      "list": "大\n吉\n「知止所以不殆」\n《道德经》第 32 章 · 2026-11-12 · 仅供放松",
+      "stamps": [
+        "大吉"
+      ],
+      "hasJixiong": false
+    },
+    "others": {
+      "山中客": {
+        "expect": "小吉",
+        "slip": "小吉",
+        "qian": "小吉",
+        "same": true,
+        "ok": true
+      },
+      "阿明": {
+        "expect": "吉",
+        "slip": "吉",
+        "qian": "吉",
+        "same": true,
+        "ok": true
+      }
+    },
+    "ok": true
+  },
+  "mobile": {
+    "errs": [],
+    "computed": {
+      "a": "大吉",
+      "b": "大吉",
+      "c": "吉"
+    },
+    "slip": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天一张。",
+      "text": "知止所以不殆",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "shots": {
+      "slip": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-mobile.png",
+      "qian": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-qian-mobile.png",
+      "book": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-book-mobile.png",
+      "xiaojii": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-xiaojii-mobile.png",
+      "ji": "/workspace/healing-temple/shots/fix-1112-live-slip-stamp-ji-mobile.png"
+    },
+    "slipAgain": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天一张。",
+      "text": "知止所以不殆",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "qian": {
+      "open": true,
+      "rank": "大吉",
+      "cls": "stamp two",
+      "note": "纸签寄语，仅供放松。每天按日期换一句。",
+      "text": "玄之又玄，众妙之门",
+      "hasJixiong": false,
+      "hasRelax": true,
+      "allowed": true
+    },
+    "book": {
+      "sub": "收过 1 张纸签，纸签寄语，仅供放松",
+      "list": "大\n吉\n「知止所以不殆」\n《道德经》第 32 章 · 2026-11-12 · 仅供放松",
+      "stamps": [
+        "大吉"
+      ],
+      "hasJixiong": false
+    },
+    "others": {
+      "山中客": {
+        "expect": "小吉",
+        "slip": "小吉",
+        "qian": "小吉",
+        "same": true,
+        "ok": true
+      },
+      "阿明": {
+        "expect": "吉",
+        "slip": "吉",
+        "qian": "吉",
+        "same": true,
+        "ok": true
+      }
+    },
+    "ok": true
+  },
+  "ok": true
+}

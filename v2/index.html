@@ -45,9 +45,24 @@
 </div>
 <div id="toast"></div>
 <!-- 每日一句（《道德经》原文，只当寄语） -->
-<div id="qian" class="hidden"><div class="qc"><div class="qh">今日一句</div><div id="qianText" class="kai"></div><div id="qianCh"></div><div class="qn">每天按日期换一句，只当寄语</div><button id="qianClose">收下</button></div></div>
+<div id="result" class="hidden"><div class="qc">
+  <div class="qh" id="resTitle">完成了</div>
+  <div id="resWhy"></div>
+  <div id="resGot"></div>
+  <div id="resTask"></div>
+  <button id="resClose">好的</button>
+</div></div>
+<div id="daoGuide" class="hidden"><div class="cc">
+  <div class="ch" id="daoGh">道观里可以做什么</div>
+  <div id="daoGt"></div>
+  <div class="daoNav"><span id="daoGn">1 / 3</span>
+    <button id="daoSkip" type="button">跳过</button>
+    <button id="daoNext" type="button">下一步</button>
+  </div>
+</div></div>
+<div id="qian" class="hidden"><div class="qc"><div class="qh">今日一句</div><div class="stamp one" id="qianStamp" aria-hidden="true"><i>吉</i></div><div id="qianText" class="kai"></div><div id="qianCh"></div><div class="qn" id="qianNote">纸签寄语，仅供放松。每天按日期换一句。</div><button id="qianClose">收下</button></div></div>
 <!-- 大殿纸签（公版寄语，不算命） -->
-<div id="slip" class="hidden"><div class="qc"><div class="qh">纸签寄语</div><div id="slipText" class="kai"></div><div id="slipCh"></div><div class="qn" id="slipNote">只当寄语，不算命、不论吉凶。每天一张。</div><button id="slipClose">收下</button></div></div>
+<div id="slip" class="hidden"><div class="qc"><div class="qh">纸签寄语</div><div class="stamp one" id="slipStamp" aria-hidden="true"><i>吉</i></div><div id="slipText" class="kai"></div><div id="slipCh"></div><div class="qn" id="slipNote">纸签寄语，仅供放松。每天一张。</div><button id="slipClose">收下</button></div></div>
 <!-- NPC 对话框 -->
 <div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgMore">▼</div></div>
 <!-- 小游戏界面（DOM 叠层） -->

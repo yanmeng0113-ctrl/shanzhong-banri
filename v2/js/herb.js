@@ -43,8 +43,10 @@ class HerbScene extends Phaser.Scene{
   Game.ui.mgInfo('今天 '+Dao.today()+' · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收'+(n?' · 有 '+n+' 块地可以收了，点一下就收':'')+(this.sel?' · 已选 '+Dao.HERBS[this.sel].name:''))}
  hitPlot(x,y){let best=-1,bd=1e9;this.beds.forEach(([x0,y0,x1,y1],i)=>{const pad=10;if(x>=x0-pad&&x<=x1+pad&&y>=y0-pad&&y<=y1+pad){const cx=(x0+x1)/2,cy=(y0+y1)/2,d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=i}}});return best}
  tapPlot(i){if(Game.ui.blocked(true))return;const P=Dao.plots(),p=P[i],st=Dao.plotStage(p);
-  if(st==='empty'){if(!this.sel){Game.ui.toast('先从左侧选一种种子');return}P[i]={herb:this.sel,date:Dao.today(),water:false};Dao.setPlots(P);Sfx.rustle();this.dirt(i);Tasks.hit('herb');Game.ui.toast('种下'+Dao.HERBS[this.sel].name);Game.renderBag&&Game.renderBag()}
-  else if(st==='ready'){const n0=Dao.count('herbs',p.herb);P[i]=null;Dao.setPlots(P);Dao.add('herbs',p.herb,2);Sfx.rustle();Sfx.chime();this.dirt(i);Tasks.hit('herb');Store.set('herb_harvest',Store.get('herb_harvest',0)+1);Game.ui.toast('收了 <b>'+Dao.HERBS[p.herb].name+' × 2</b>，行囊里现在有 '+(n0+2)+' 份，可以拿去丹房');Game.renderBag&&Game.renderBag()}
+  if(st==='empty'){if(!this.sel){Game.ui.toast('先从左侧选一种种子');return}P[i]={herb:this.sel,date:Dao.today(),water:false};Dao.setPlots(P);Sfx.rustle();this.dirt(i);Tasks.hit('herb',{quiet:true});Game.ui.toast('种下'+Dao.HERBS[this.sel].name);Game.renderBag&&Game.renderBag();
+    Game.ui.result({ok:true,why:'种下了'+Dao.HERBS[this.sel].name,got:['苗已经冒出来了','再登录 1 天可收（浇水后也一样）'],taskId:'herb'})}
+  else if(st==='ready'){const n0=Dao.count('herbs',p.herb);P[i]=null;Dao.setPlots(P);Dao.add('herbs',p.herb,2);Sfx.rustle();Sfx.chime();this.dirt(i);Tasks.hit('herb',{quiet:true});Store.set('herb_harvest',Store.get('herb_harvest',0)+1);Game.ui.toast('收了 <b>'+Dao.HERBS[p.herb].name+' × 2</b>，行囊里现在有 '+(n0+2)+' 份，可以拿去丹房');Game.renderBag&&Game.renderBag();
+    Game.ui.result({ok:true,why:'收获了'+Dao.HERBS[p.herb].name,got:['药材 +2（行囊里现在有 '+(n0+2)+' 份）','可以拿去丹房煮茶或缝香囊'],taskId:'herb'})}
   else{Sfx.soft();Game.ui.toast(Dao.HERBS[p.herb].name+'还小，再登录 1 天可收（北京时间明天 0:00 后）')}
   this.draw()}
  water(){const P=Dao.plots();let n=0;P.forEach(p=>{if(p&&(Dao.plotStage(p)==='seed'||(Dao.plotStage(p)==='young'&&!p.water))){p.water=true;n++}});Dao.setPlots(P);

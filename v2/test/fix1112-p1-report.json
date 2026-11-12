@@ -1,0 +1,737 @@
+{
+  "base": "https://yunqi-shanzhong-v2.vercel.app/",
+  "at": "2026-11-12T03:40:21.868Z",
+  "desktop": {
+    "errs": [],
+    "fish": {
+      "rule": {
+        "info": "规则：浮漂下沉时点「起竿」，然后按住让绿框罩住鱼",
+        "bar": "规则：浮漂下沉时点「起竿」。起来后按住屏幕，让绿框罩住鱼。"
+      },
+      "fail": {
+        "open": true,
+        "title": "还差一点",
+        "why": "收线太晚，鱼跑了",
+        "got": "这次没有新的收获",
+        "task": "每日任务还没完成 · 在池塘钓到一条鱼（0/3）\n鱼类图鉴还是 0 / 5。规则：浮漂下沉时点「起竿」，然后按住让绿框罩住鱼。"
+      },
+      "ok": {
+        "open": true,
+        "title": "完成了",
+        "why": "轻轻把鱼放回池中",
+        "got": "鱼类图鉴 +1 · 新记录「红白锦鲤」\n体长 40 cm\n鱼类图鉴 1 / 5",
+        "task": "每日任务已打勾 · 在池塘钓到一条鱼（1/3）"
+      },
+      "book": {
+        "book": {
+          "jil": {
+            "n": 1,
+            "max": 40
+          }
+        },
+        "n": 1,
+        "task": [
+          {
+            "id": "fish",
+            "name": "在池塘钓到一条鱼",
+            "game": 1,
+            "done": true
+          },
+          {
+            "id": "herb",
+            "name": "在药圃种下或收获一次草药",
+            "game": 1,
+            "done": false
+          },
+          {
+            "id": "taiji",
+            "name": "在青崖小观跟道长晨练一套",
+            "game": 1,
+            "done": false
+          }
+        ]
+      },
+      "bagFish": "已收集 1 / 5 种（在小院池塘钓鱼）",
+      "bagTask": "2026-11-12 · 今日小事 1/3 · 每天按日期换新\n✓\n在池塘钓到一条鱼\n在药圃种下或收获一次草药\n在青崖小观跟道长晨练一套\n累计静坐 0 秒\n禅堂 0 秒 · 竹林 0 秒",
+      "okFlag": true
+    },
+    "shots": {
+      "fishRule": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-rule-desktop.png",
+      "fishFail": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-fail-desktop.png",
+      "fishOk": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-ok-desktop.png",
+      "fishBook": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-book-desktop.png",
+      "fishTask": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-task-desktop.png",
+      "herbPlant": "/workspace/healing-temple/shots/fix-1112-live-z5-herb-plant-desktop.png",
+      "herbHarvest": "/workspace/healing-temple/shots/fix-1112-live-z5-herb-harvest-desktop.png",
+      "daoGuide": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-guide-desktop.png",
+      "daoGuide3": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-guide3-desktop.png",
+      "daoMarks": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-marks-desktop.png",
+      "daoMap": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-map-desktop.png",
+      "daoGoTaiji": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-go-taiji-desktop.png",
+      "starDay": "/workspace/healing-temple/shots/fix-1112-live-z7-star-day-desktop.png",
+      "starNight": "/workspace/healing-temple/shots/fix-1112-live-z7-star-night-desktop.png",
+      "muyu": "/workspace/healing-temple/shots/fix-1112-live-z8-muyu-desktop.png",
+      "zenChant": "/workspace/healing-temple/shots/fix-1112-live-z8-zen-desktop.png",
+      "qian": "/workspace/healing-temple/shots/fix-1112-live-reg-qian-desktop.png",
+      "robe": "/workspace/healing-temple/shots/fix-1112-live-reg-robe-desktop.png"
+    },
+    "herb": {
+      "plant": {
+        "open": true,
+        "title": "完成了",
+        "why": "种下了薄荷",
+        "got": "苗已经冒出来了\n再登录 1 天可收（浇水后也一样）",
+        "task": "每日任务已打勾 · 在药圃种下或收获一次草药（2/3）"
+      },
+      "harvest": {
+        "open": true,
+        "title": "完成了",
+        "why": "收获了薄荷",
+        "got": "药材 +2（行囊里现在有 3 份）\n可以拿去丹房煮茶或缝香囊",
+        "task": "每日任务已打勾 · 在药圃种下或收获一次草药（2/3）"
+      },
+      "count": 3,
+      "okFlag": true
+    },
+    "dao": {
+      "guide": {
+        "open": true,
+        "h": "道观里可以做什么",
+        "t": "闪着「！」和脚下光斑的地方都可以互动：跟道长做八段锦、进丹房、去药圃、上观星台、在琴亭抄经或抚琴。",
+        "n": "1 / 3"
+      },
+      "guideAfter": 1,
+      "near": {
+        "act": "当院晨练 · 跟道长做八段锦",
+        "marks": [
+          {
+            "id": "taiji",
+            "vis": true,
+            "glow": true
+          },
+          {
+            "id": "herb",
+            "vis": true,
+            "glow": true
+          },
+          {
+            "id": "dan",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "star",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "qin",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "qian",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "jingshi",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "npc_daozhang",
+            "vis": false,
+            "glow": true
+          }
+        ],
+        "bangOn": [
+          "taiji",
+          "herb"
+        ]
+      },
+      "map": {
+        "body": "青崖小观 道观你在这里\n跟道长做八段锦\n种药采药\n煮茶缝香囊\n上观星台\n抄经或随手抚琴\n取今日一句\n静室打坐\n怎么走：山脚右路上山\n│\n山脚岔路口 左路去佛寺，右路去道观\n路边采一把草药（每天一次）\n怎么走：山门外往下走\n前往\n│\n山门外 佛寺「云栖小院」门前\n走走看看\n怎么走：起点\n前往\n│\n云栖小院 佛寺院子\n跟唱敲木鱼\n求签\n坐下钓鱼\n撞钟\n扫落叶\n怎么走：山门外往上进山门\n前往\n│\n东院 抄经堂、禅堂、竹林雨亭\n抄一句\n打坐听唱诵\n听雨\n怎么走：小院右侧往东\n前往",
+        "acts": [
+          {
+            "t": "跟道长做八段锦",
+            "map": "dao",
+            "hot": "taiji",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "种药采药",
+            "map": "dao",
+            "hot": "herb",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "煮茶缝香囊",
+            "map": "dao",
+            "hot": "dan",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "上观星台",
+            "map": "dao",
+            "hot": "star",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "抄经或随手抚琴",
+            "map": "dao",
+            "hot": "qin",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "取今日一句",
+            "map": "dao",
+            "hot": "qian",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "静室打坐",
+            "map": "dao",
+            "hot": "jingshi",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "路边采一把草药（每天一次）",
+            "map": "foot",
+            "hot": "wild",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "跟唱敲木鱼",
+            "map": "court",
+            "hot": "hall",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "求签",
+            "map": "court",
+            "hot": "slips",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "坐下钓鱼",
+            "map": "court",
+            "hot": "pond",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "撞钟",
+            "map": "court",
+            "hot": "bell",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "扫落叶",
+            "map": "court",
+            "hot": "sweep",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "抄一句",
+            "map": "east",
+            "hot": "copy",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "打坐听唱诵",
+            "map": "east",
+            "hot": "zen",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "听雨",
+            "map": "east",
+            "hot": "bamboo",
+            "tag": "BUTTON"
+          }
+        ],
+        "hasTaiji": true,
+        "hasHerb": true,
+        "hasStar": true,
+        "hasDan": true,
+        "hasQin": true
+      },
+      "wentTaiji": {
+        "mg": "taiji",
+        "title": "当院晨练 · 八段锦（简化）",
+        "map": true
+      },
+      "okFlag": true
+    },
+    "starDay": {
+      "info": "星宿要入夜后才能看清，北京时间 19:00 后再来 · 灰色剪影是星图预览 · 已点亮 0 / 28 宿",
+      "preview": {
+        "night": false,
+        "preview": true,
+        "hour": 10,
+        "n": 0,
+        "groups": 4
+      },
+      "okFlag": true
+    },
+    "starNight": {
+      "info": "东方青龙 · 轻触发亮的那颗星，把「角」宿连起来 · 全图 0 / 28",
+      "night": true,
+      "nx": "角",
+      "res": {
+        "open": true,
+        "title": "完成了",
+        "why": "点亮了「角」宿",
+        "got": "「角」是东方青龙七宿的第1宿。星点位置是游戏风格化简化，不是真实星位。\n星图进度 1 / 28",
+        "task": "「上观星台看看（夜里可以连星宿）」不在今天的三件小事里"
+      },
+      "lit": {
+        "n": 1,
+        "lit": [
+          "角"
+        ],
+        "info": "东方青龙 · 轻触发亮的那颗星，把「亢」宿连起来 · 全图 1 / 28"
+      },
+      "okFlag": true
+    },
+    "z8": {
+      "muyu": {
+        "hasZhanwei": false,
+        "sub": "晚课 · 跟唱敲木鱼\n结束\n光圈收拢到木鱼时轻触屏幕（或空格）。左侧签筒可求一张纸签。\n观自在菩萨行深般若波罗蜜多时\n唱诵音频制作中，先用木鱼节奏练习\n开始跟唱\n求签",
+        "src": "唱诵音频制作中，先用木鱼节奏练习",
+        "allSrc": [
+          "唱诵音频制作中，先用木鱼节奏练习"
+        ]
+      },
+      "zen": {
+        "hasZhanwei": false,
+        "mg": "禅堂 · 打坐听唱诵\n结束\n晚课默认《往生咒》 · 累计静坐 0 秒\n南无阿弥多婆夜\n往生咒（拔一切业障根本得生净土神呪） · 唱诵音频制作中，先用木鱼节奏练习\n经：往生咒\n呼吸光圈：开\n坐上蒲团",
+        "src": [
+          "往生咒（拔一切业障根本得生净土神呪） · 唱诵音频制作中，先用木鱼节奏练习"
+        ]
+      },
+      "okFlag": true
+    },
+    "reg": {
+      "bell": {
+        "title": "钟亭 · 撞钟",
+        "info": "按住蓄力，撞木荡到金色区间时松手（键盘：按住空格）",
+        "mg": "bell",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-bell-desktop.png"
+      },
+      "zen": {
+        "title": "禅堂 · 打坐听唱诵",
+        "info": "晚课默认《往生咒》 · 累计静坐 0 秒",
+        "mg": "zen",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-zen-desktop.png"
+      },
+      "taiji": {
+        "title": "当院晨练 · 八段锦（简化）",
+        "info": "明溪道长在前面做，你跟着比划。准备好了就点「开始」",
+        "mg": "taiji",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-taiji-desktop.png"
+      },
+      "dan": {
+        "title": "丹房 · 煮茶缝香囊",
+        "info": "选一个方子，点「开始」。一小包晒干的薄荷叶，泡开是清清的绿色",
+        "mg": "dan",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-dan-desktop.png"
+      },
+      "qin": {
+        "title": "琴亭 · 抄经 / 抚琴",
+        "info": "按顺序轻触下方的字（共 4 字）",
+        "mg": "qin",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-qin-desktop.png"
+      },
+      "qian": {
+        "open": true,
+        "text": "玄之又玄，众妙之门",
+        "ch": "《道德经》第 1 章"
+      },
+      "robe": {
+        "cur": {
+          "id": "greyblue",
+          "name": "灰蓝",
+          "days": 3,
+          "hex": "#8ea4bd"
+        },
+        "sub": "累计登录 3 天（测试 ?days=3） · 登录满指定天数解锁新袍色",
+        "list": "米白\n点击换上\n灰蓝\n穿着中\n🔒\n茶褐\n累计登录 7 天解锁\n还差 4 天\n🔒\n竹青\n累计登录 14 天解锁\n还差 11 天\n🔒\n赭红\n累计登录 30 天解锁\n还差 27 天"
+      },
+      "okFlag": true
+    },
+    "ok": true
+  },
+  "short375x667": {
+    "errs": [],
+    "fish": {
+      "rule": {
+        "info": "规则：浮漂下沉时点「起竿」，然后按住让绿框罩住鱼",
+        "bar": "规则：浮漂下沉时点「起竿」。起来后按住屏幕，让绿框罩住鱼。"
+      },
+      "fail": {
+        "open": true,
+        "title": "还差一点",
+        "why": "收线太晚，鱼跑了",
+        "got": "这次没有新的收获",
+        "task": "每日任务还没完成 · 在池塘钓到一条鱼（0/3）\n鱼类图鉴还是 0 / 5。规则：浮漂下沉时点「起竿」，然后按住让绿框罩住鱼。"
+      },
+      "ok": {
+        "open": true,
+        "title": "完成了",
+        "why": "轻轻把鱼放回池中",
+        "got": "鱼类图鉴 +1 · 新记录「红白锦鲤」\n体长 44 cm\n鱼类图鉴 1 / 5",
+        "task": "每日任务已打勾 · 在池塘钓到一条鱼（1/3）"
+      },
+      "book": {
+        "book": {
+          "jil": {
+            "n": 1,
+            "max": 44
+          }
+        },
+        "n": 1,
+        "task": [
+          {
+            "id": "fish",
+            "name": "在池塘钓到一条鱼",
+            "game": 1,
+            "done": true
+          },
+          {
+            "id": "herb",
+            "name": "在药圃种下或收获一次草药",
+            "game": 1,
+            "done": false
+          },
+          {
+            "id": "taiji",
+            "name": "在青崖小观跟道长晨练一套",
+            "game": 1,
+            "done": false
+          }
+        ]
+      },
+      "bagFish": "已收集 1 / 5 种（在小院池塘钓鱼）",
+      "bagTask": "2026-11-12 · 今日小事 1/3 · 每天按日期换新\n✓\n在池塘钓到一条鱼\n在药圃种下或收获一次草药\n在青崖小观跟道长晨练一套\n累计静坐 0 秒\n禅堂 0 秒 · 竹林 0 秒",
+      "okFlag": true
+    },
+    "shots": {
+      "fishRule": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-rule-short375x667.png",
+      "fishFail": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-fail-short375x667.png",
+      "fishOk": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-ok-short375x667.png",
+      "fishBook": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-book-short375x667.png",
+      "fishTask": "/workspace/healing-temple/shots/fix-1112-live-z5-fish-task-short375x667.png",
+      "herbPlant": "/workspace/healing-temple/shots/fix-1112-live-z5-herb-plant-short375x667.png",
+      "herbHarvest": "/workspace/healing-temple/shots/fix-1112-live-z5-herb-harvest-short375x667.png",
+      "daoGuide": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-guide-short375x667.png",
+      "daoGuide3": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-guide3-short375x667.png",
+      "daoMarks": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-marks-short375x667.png",
+      "daoMap": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-map-short375x667.png",
+      "daoGoTaiji": "/workspace/healing-temple/shots/fix-1112-live-z6-dao-go-taiji-short375x667.png",
+      "starDay": "/workspace/healing-temple/shots/fix-1112-live-z7-star-day-short375x667.png",
+      "starNight": "/workspace/healing-temple/shots/fix-1112-live-z7-star-night-short375x667.png",
+      "muyu": "/workspace/healing-temple/shots/fix-1112-live-z8-muyu-short375x667.png",
+      "zenChant": "/workspace/healing-temple/shots/fix-1112-live-z8-zen-short375x667.png",
+      "qian": "/workspace/healing-temple/shots/fix-1112-live-reg-qian-short375x667.png",
+      "robe": "/workspace/healing-temple/shots/fix-1112-live-reg-robe-short375x667.png"
+    },
+    "herb": {
+      "plant": {
+        "open": true,
+        "title": "完成了",
+        "why": "种下了薄荷",
+        "got": "苗已经冒出来了\n再登录 1 天可收（浇水后也一样）",
+        "task": "每日任务已打勾 · 在药圃种下或收获一次草药（2/3）"
+      },
+      "harvest": {
+        "open": true,
+        "title": "完成了",
+        "why": "收获了薄荷",
+        "got": "药材 +2（行囊里现在有 3 份）\n可以拿去丹房煮茶或缝香囊",
+        "task": "每日任务已打勾 · 在药圃种下或收获一次草药（2/3）"
+      },
+      "count": 3,
+      "okFlag": true
+    },
+    "dao": {
+      "guide": {
+        "open": true,
+        "h": "道观里可以做什么",
+        "t": "闪着「！」和脚下光斑的地方都可以互动：跟道长做八段锦、进丹房、去药圃、上观星台、在琴亭抄经或抚琴。",
+        "n": "1 / 3"
+      },
+      "guideAfter": 1,
+      "near": {
+        "act": "当院晨练 · 跟道长做八段锦",
+        "marks": [
+          {
+            "id": "taiji",
+            "vis": true,
+            "glow": true
+          },
+          {
+            "id": "herb",
+            "vis": true,
+            "glow": true
+          },
+          {
+            "id": "dan",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "star",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "qin",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "qian",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "jingshi",
+            "vis": false,
+            "glow": true
+          },
+          {
+            "id": "npc_daozhang",
+            "vis": false,
+            "glow": true
+          }
+        ],
+        "bangOn": [
+          "taiji",
+          "herb"
+        ]
+      },
+      "map": {
+        "body": "青崖小观 道观你在这里\n跟道长做八段锦\n种药采药\n煮茶缝香囊\n上观星台\n抄经或随手抚琴\n取今日一句\n静室打坐\n怎么走：山脚右路上山\n│\n山脚岔路口 左路去佛寺，右路去道观\n路边采一把草药（每天一次）\n怎么走：山门外往下走\n前往\n│\n山门外 佛寺「云栖小院」门前\n走走看看\n怎么走：起点\n前往\n│\n云栖小院 佛寺院子\n跟唱敲木鱼\n求签\n坐下钓鱼\n撞钟\n扫落叶\n怎么走：山门外往上进山门\n前往\n│\n东院 抄经堂、禅堂、竹林雨亭\n抄一句\n打坐听唱诵\n听雨\n怎么走：小院右侧往东\n前往",
+        "acts": [
+          {
+            "t": "跟道长做八段锦",
+            "map": "dao",
+            "hot": "taiji",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "种药采药",
+            "map": "dao",
+            "hot": "herb",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "煮茶缝香囊",
+            "map": "dao",
+            "hot": "dan",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "上观星台",
+            "map": "dao",
+            "hot": "star",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "抄经或随手抚琴",
+            "map": "dao",
+            "hot": "qin",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "取今日一句",
+            "map": "dao",
+            "hot": "qian",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "静室打坐",
+            "map": "dao",
+            "hot": "jingshi",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "路边采一把草药（每天一次）",
+            "map": "foot",
+            "hot": "wild",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "跟唱敲木鱼",
+            "map": "court",
+            "hot": "hall",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "求签",
+            "map": "court",
+            "hot": "slips",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "坐下钓鱼",
+            "map": "court",
+            "hot": "pond",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "撞钟",
+            "map": "court",
+            "hot": "bell",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "扫落叶",
+            "map": "court",
+            "hot": "sweep",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "抄一句",
+            "map": "east",
+            "hot": "copy",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "打坐听唱诵",
+            "map": "east",
+            "hot": "zen",
+            "tag": "BUTTON"
+          },
+          {
+            "t": "听雨",
+            "map": "east",
+            "hot": "bamboo",
+            "tag": "BUTTON"
+          }
+        ],
+        "hasTaiji": true,
+        "hasHerb": true,
+        "hasStar": true,
+        "hasDan": true,
+        "hasQin": true
+      },
+      "wentTaiji": {
+        "mg": "taiji",
+        "title": "当院晨练 · 八段锦（简化）",
+        "map": true
+      },
+      "okFlag": true
+    },
+    "starDay": {
+      "info": "星宿要入夜后才能看清，北京时间 19:00 后再来 · 灰色剪影是星图预览 · 已点亮 0 / 28 宿",
+      "preview": {
+        "night": false,
+        "preview": true,
+        "hour": 10,
+        "n": 0,
+        "groups": 4
+      },
+      "okFlag": true
+    },
+    "starNight": {
+      "info": "东方青龙 · 轻触发亮的那颗星，把「角」宿连起来 · 全图 0 / 28",
+      "night": true,
+      "nx": "角",
+      "res": {
+        "open": true,
+        "title": "完成了",
+        "why": "点亮了「角」宿",
+        "got": "「角」是东方青龙七宿的第1宿。星点位置是游戏风格化简化，不是真实星位。\n星图进度 1 / 28",
+        "task": "「上观星台看看（夜里可以连星宿）」不在今天的三件小事里"
+      },
+      "lit": {
+        "n": 1,
+        "lit": [
+          "角"
+        ],
+        "info": "东方青龙 · 轻触发亮的那颗星，把「亢」宿连起来 · 全图 1 / 28"
+      },
+      "okFlag": true
+    },
+    "z8": {
+      "muyu": {
+        "hasZhanwei": false,
+        "sub": "晚课 · 跟唱敲木鱼\n结束\n光圈收拢到木鱼时轻触屏幕（或空格）。左侧签筒可求一张纸签。\n观自在菩萨行深般若波罗蜜多时\n唱诵音频制作中，先用木鱼节奏练习\n开始跟唱\n求签",
+        "src": "唱诵音频制作中，先用木鱼节奏练习",
+        "allSrc": [
+          "唱诵音频制作中，先用木鱼节奏练习"
+        ]
+      },
+      "zen": {
+        "hasZhanwei": false,
+        "mg": "禅堂 · 打坐听唱诵\n结束\n晚课默认《往生咒》 · 累计静坐 0 秒\n南无阿弥多婆夜\n往生咒（拔一切业障根本得生净土神呪） · 唱诵音频制作中，先用木鱼节奏练习\n经：往生咒\n呼吸光圈：开\n坐上蒲团",
+        "src": [
+          "往生咒（拔一切业障根本得生净土神呪） · 唱诵音频制作中，先用木鱼节奏练习"
+        ]
+      },
+      "okFlag": true
+    },
+    "reg": {
+      "bell": {
+        "title": "钟亭 · 撞钟",
+        "info": "按住蓄力，撞木荡到金色区间时松手（键盘：按住空格）",
+        "mg": "bell",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-bell-short375x667.png"
+      },
+      "zen": {
+        "title": "禅堂 · 打坐听唱诵",
+        "info": "晚课默认《往生咒》 · 累计静坐 0 秒",
+        "mg": "zen",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-zen-short375x667.png"
+      },
+      "taiji": {
+        "title": "当院晨练 · 八段锦（简化）",
+        "info": "明溪道长在前面做，你跟着比划。准备好了就点「开始」",
+        "mg": "taiji",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-taiji-short375x667.png"
+      },
+      "dan": {
+        "title": "丹房 · 煮茶缝香囊",
+        "info": "选一个方子，点「开始」。一小包晒干的薄荷叶，泡开是清清的绿色",
+        "mg": "dan",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-dan-short375x667.png"
+      },
+      "qin": {
+        "title": "琴亭 · 抄经 / 抚琴",
+        "info": "按顺序轻触下方的字（共 4 字）",
+        "mg": "qin",
+        "hasZhanwei": false,
+        "shot": "/workspace/healing-temple/shots/fix-1112-live-reg-qin-short375x667.png"
+      },
+      "qian": {
+        "open": true,
+        "text": "玄之又玄，众妙之门",
+        "ch": "《道德经》第 1 章"
+      },
+      "robe": {
+        "cur": {
+          "id": "greyblue",
+          "name": "灰蓝",
+          "days": 3,
+          "hex": "#8ea4bd"
+        },
+        "sub": "累计登录 3 天（测试 ?days=3） · 登录满指定天数解锁新袍色",
+        "list": "米白\n点击换上\n灰蓝\n穿着中\n🔒\n茶褐\n累计登录 7 天解锁\n还差 4 天\n🔒\n竹青\n累计登录 14 天解锁\n还差 11 天\n🔒\n赭红\n累计登录 30 天解锁\n还差 27 天"
+      },
+      "okFlag": true
+    },
+    "ok": true
+  },
+  "ok": true
+}

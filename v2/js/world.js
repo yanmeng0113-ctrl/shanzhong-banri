@@ -59,6 +59,15 @@ class WorldScene extends Phaser.Scene{
     this.joy=null;Game.ui.joyHide()});
   this.cameras.main.fadeIn(350,20,24,20);
   Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);Sfx.music(this.mapId);
+  // Z6：可互动处脚下光斑，走近时头顶出「！」
+  this.marks=(this.hots.filter(s=>s.game||s.qian||s.slips||s.wild||s.npc)).map(s=>{
+    const cx=s.x+s.w/2,cy=s.y+s.h-2;
+    const glow=this.add.ellipse(cx,cy,Math.max(26,s.w*.85),12,0xffe08a,.22).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({targets:glow,alpha:{from:.16,to:.42},scaleX:{from:.92,to:1.12},duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    const bang=this.add.text(cx,s.y-16,'！',{fontSize:'14px',color:'#ffd896',fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3,resolution:8}).setOrigin(.5).setDepth(9200).setVisible(false);
+    this.tweens.add({targets:bang,alpha:{from:1,to:.55},y:bang.y-4,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    return {s,glow,bang};
+  });
   this.hot=null;Game.ui.setAct(null);window.__world=this;
   this.events.emit('ready');Game.onWorldReady&&Game.onWorldReady(this);
  }
@@ -74,7 +83,7 @@ class WorldScene extends Phaser.Scene{
    if(k.UP.isDown||k.W.isDown)vy=-1;else if(k.DOWN.isDown||k.S.isDown)vy=1;
    if(vx||vy)this.target=null;
    else if(this.joy&&this.joy.on){vx=this.joy.vx||0;vy=this.joy.vy||0}
-   else if(this.target){const dx=this.target.x-h.x,dy=this.target.y-h.y;if(Math.hypot(dx,dy)<3)this.target=null;else{vx=dx;vy=dy}}
+   else if(this.target){const dx=this.target.x-h.x,dy=this.target.y-h.y;if(Math.hypot(dx,dy)<6){const after=this.target.after;this.target=null;if(after)after()}else{vx=dx;vy=dy}}
    if((Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER))&&this.hot)Game.ui.act()}
   else if(Dialog.open&&(Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER)))Dialog.next();
   const m=Math.hypot(vx,vy);
@@ -82,14 +91,16 @@ class WorldScene extends Phaser.Scene{
    this.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');h.anims.play('walk-'+this.face,true);
    this.stepT+=dt;if(this.stepT>290){this.stepT=0;Sfx.step();this.dust()}}
   else{h.setVelocity(0,0);h.anims.play('idle-'+this.face,true)}
-  if(this.target&&(h.body.blocked.left||h.body.blocked.right||h.body.blocked.up||h.body.blocked.down)){this.stuck=(this.stuck||0)+1;if(this.stuck>18){this.target=null;this.stuck=0}}else this.stuck=0;
+  if(this.target&&(h.body.blocked.left||h.body.blocked.right||h.body.blocked.up||h.body.blocked.down)){this.stuck=(this.stuck||0)+1;if(this.stuck>18){const after=this.target.after,near=Math.hypot(h.x-this.target.x,h.y-this.target.y)<56;this.target=null;this.stuck=0;if(near&&after)after()}}else this.stuck=0;
   h.setDepth(h.y);this.shadow.setPosition(Math.round(h.x),Math.round(h.y)-1).setDepth(h.y-1);
   const LF=this.M.leafFall;if(LF){this.leafT-=dt;if(this.leafT<=0){this.leafT=LF.every*(.6+Math.random()*.8);const l=this.add.image(LF.x+Math.random()*LF.w,LF.y+Math.random()*LF.h*.5,LF.keys[Math.floor(Math.random()*LF.keys.length)]).setDepth(8000).setAngle(Math.random()*360);
     l.t=0;l.ph=Math.random()*6.28;l.gy=l.y+LF.drop*(.7+Math.random()*.6);this.falling.push(l)}
    const s=dt/1000;this.falling=this.falling.filter(l=>{l.t+=s;if(l.y<l.gy){l.y+=20*s;l.x+=Math.sin(l.t*2.1+l.ph)*18*s;l.angle+=Math.cos(l.t*2.1+l.ph)*140*s;l.scaleY=.5+.5*Math.abs(Math.cos(l.t*2.7+l.ph))}else{l.setDepth(3);l.alpha-=s*.25}
     if(l.alpha<=0){l.destroy();return false}return true})}
   // 热点
-  let hot=null;for(const s of this.hots){if(h.x>s.x-4&&h.x<s.x+s.w+4&&h.y>s.y-4&&h.y<s.y+s.h+10){hot=s;break}}
+  let hot=null;for(const s of this.hots){const cx=s.x+s.w/2,cy=s.y+s.h/2,r=Math.max(42,(s.w+s.h)/2+18);
+   if(Math.hypot(h.x-cx,h.y-cy)<r||(h.x>s.x-6&&h.x<s.x+s.w+6&&h.y>s.y-8&&h.y<s.y+s.h+14)){hot=s;break}}
+  if(this.marks){this.marks.forEach(m=>{const s=m.s,cx=s.x+s.w/2,cy=s.y+s.h/2;m.bang.setVisible(Math.hypot(h.x-cx,h.y-cy)<110)})}
   if(Dialog.open)hot=null;
   if(hot!==this.hot){this.hot=hot;Game.ui.setAct(hot)}
  }

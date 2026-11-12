@@ -36,9 +36,9 @@ class ZenScene extends Phaser.Scene{
  sitBtns(){return [{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'rise',label:'起身'}]}
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,W<H?this.H/2:180)}
  async loadChant(){if(this.chant)this.chant.stop();this.chant=new Chant.ChantPlayer('audio/chant/'+this.sutra+'/');const man=await this.chant.load();if(this.chant.man!==man)return;this.man=man;
-  this.chant.onChar=(i,k)=>{if(k<=0)Chant.renderSubtitle(this.sub,man.segments[i].text,man.source+(man.placeholder?' · 占位音频':''));Chant.highlight(this.sub,k)};
+  this.chant.onChar=(i,k)=>{if(k<=0)Chant.renderSubtitle(this.sub,man.segments[i].text,Chant.audioNote(man));Chant.highlight(this.sub,k)};
   this.chant.onEnd=()=>{if(this.state==='sitting')this.time.delayedCall(2500,()=>{if(this.state==='sitting')this.chant.play(0)})};
-  Chant.renderSubtitle(this.sub,man.segments[0].text,man.title+' · '+man.source+(man.placeholder?' · 占位音频':''))}
+  Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man,true))}
  onBtn(id){
   if(id==='sutra'&&this.state==='ready'){const i=SUTRAS.findIndex(s=>s.id===this.sutra);this.sutra=SUTRAS[(i+1)%SUTRAS.length].id;Store.set('zen_sutra_'+this.lesson,this.sutra);this.loadChant();Game.ui.mgBtns(this.readyBtns());Game.ui.mgInfo(this.readyInfo())}
   if(id==='breath'){this.breathOn=!this.breathOn;Store.set('zen_breath',this.breathOn);Game.ui.mgBtns(this.state==='sitting'?this.sitBtns():this.readyBtns());if(!this.breathOn){this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('')}}
@@ -52,7 +52,9 @@ class ZenScene extends Phaser.Scene{
  commit(){const d=this.elapsed-this.saved;if(d>=1){Sit.add(d,'zen');this.saved+=Math.floor(d)}}
  rise(){this.state='done';this.commit();this.chant.stop();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');Sfx.bowl();
   this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
-  Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=Math.round(this.elapsed)}
+  Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=Math.round(this.elapsed);
+  const ok=this.elapsed>=60;Tasks.hit('zen',{quiet:true});
+  Game.ui.result({ok,why:ok?'静坐满了一分钟':'这次坐了 '+Sit.fmt(this.elapsed)+'，满一分钟会记入今日小事',got:['本次 '+Sit.fmt(this.elapsed),'累计 '+Sit.fmt(Sit.total())],taskId:'zen'})}
  cleanup(){if(this.state==='sitting')this.commit();this.chant&&this.chant.stop();this.sub.innerHTML=''}
  update(t,dt){const s=dt/1000;
   this.motes.forEach(p=>{p.x+=p.vx*s;p.y+=p.vy*s;p.alpha=.25+.25*Math.sin(t/700+p.x);if(p.y<20){p.y=220;}});

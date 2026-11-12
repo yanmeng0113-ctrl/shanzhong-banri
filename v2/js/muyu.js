@@ -19,8 +19,8 @@ class MuyuScene extends Phaser.Scene{
   this.sub=document.getElementById('subtitle');
   this.makeTong();
   Game.ui.mgOpen('晚课 · 跟唱敲木鱼','光圈收拢到木鱼时轻触屏幕（或空格）。左侧签筒可求一张纸签。',[{id:'start',label:'开始跟唱'},{id:'slip',label:'求签'}]);
-  this.chant.load().then(man=>{this.man=man;Chant.renderSubtitle(this.sub,man.segments[0].text,man.source+(man.placeholder?' · 占位音频':''))});
-  this.chant.onChar=(i,k)=>{if(k===0||k===-1){Chant.renderSubtitle(this.sub,this.man.segments[i].text,this.man.source+(this.man.placeholder?' · 占位音频':''))}Chant.highlight(this.sub,k)};
+  this.chant.load().then(man=>{this.man=man;Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man))});
+  this.chant.onChar=(i,k)=>{if(k===0||k===-1){Chant.renderSubtitle(this.sub,this.man.segments[i].text,Chant.audioNote(this.man))}Chant.highlight(this.sub,k)};
   this.chant.onEnd=()=>this.finish();
   Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin();if(id==='slip')Slips.draw()};
   this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(!this.running&&this.hitTong(w.x,w.y)){Slips.draw();return}this.strike()});
@@ -77,6 +77,10 @@ class MuyuScene extends Phaser.Scene{
  hitTong(x,y){return Math.abs(x-this.tx)<22&&y>this.ty-50&&y<this.ty+40}
  finish(){this.running=false;this.rings.forEach(r=>r.destroy());this.rings=[];const s=this.stats,tot=s.perfect+s.good+s.miss||1;
   const best=Store.get('muyu_best',0),score=Math.round((s.perfect+s.good*.6)/tot*100);if(score>best)Store.set('muyu_best',score);
-  Game.ui.mgInfo('一段唱完 · 妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss+' · 最长连击 '+s.best+' · 合拍度 '+score+'%'+(score>best?'（新纪录）':''));
-  Game.ui.mgBtns([{id:'again',label:'再来一遍'},{id:'slip',label:'求签'}]);this.lastResult={...s,score}}
+  const info='一段唱完 · 妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss+' · 最长连击 '+s.best+' · 合拍度 '+score+'%'+(score>best?'（新纪录）':'');
+  Game.ui.mgInfo(info);
+  Game.ui.mgBtns([{id:'again',label:'再来一遍'},{id:'slip',label:'求签'}]);this.lastResult={...s,score};
+  const hits=s.perfect+s.good,ok=hits>=10;
+  Tasks.hit('muyu',{quiet:true});
+  Game.ui.result({ok,why:ok?'跟唱合上了这一段':'合拍还少一点，可以再来一遍',got:['合拍度 '+score+'%'+(score>best?' · 新纪录':''),'妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss],taskId:'muyu'})}
 }

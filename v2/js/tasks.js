@@ -32,9 +32,9 @@ function pick(date){const r=rng('yunqi-'+date);const g=POOL.filter(t=>t.game),o=
 const T={POOL,
  state(){const d=today();let s=Store.get('daily',null);if(!s||s.date!==d){s={date:d,ids:pick(d),done:{}};Store.set('daily',s)}return s},
  list(){const s=T.state();return s.ids.map(id=>({...POOL.find(p=>p.id===id),done:!!s.done[id]}))},
- hit(id){const s=T.state();if(!s.ids.includes(id)||s.done[id])return false;s.done[id]=true;Store.set('daily',s);
+ hit(id,opt){const s=T.state();if(!s.ids.includes(id)||s.done[id])return false;s.done[id]=true;Store.set('daily',s);
   const n=s.ids.filter(i=>s.done[i]).length,t=POOL.find(p=>p.id===id);Sfx.task();
-  Game.ui.toast('今日小事完成 · <b>'+t.name+'</b>（'+n+'/3）'+(n===3?'<br><span style="font-size:12px;opacity:.85">今天的三件小事都做完了，慢慢逛吧</span>':''),3600);
+  if(!(opt&&opt.quiet)) Game.ui.toast('今日小事完成 · <b>'+t.name+'</b>（'+n+'/3）'+(n===3?'<br><span style="font-size:12px;opacity:.85">今天的三件小事都做完了，慢慢逛吧</span>':''),3600);
   Game.renderTasks&&Game.renderTasks();return true},
  pick
 };

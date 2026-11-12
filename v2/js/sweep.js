@@ -56,7 +56,8 @@ class SweepScene extends Phaser.Scene{
    const clean=Store.get('sweep_clean',0)+1;Store.set('sweep_clean',clean);
    const L=(Dao.daily&&Dao.daily.lines)||[];let hh=2166136261;const day=Store.localDate();for(const c of 'sw-'+day)hh=Math.imul(hh^c.charCodeAt(0),16777619);const line=L.length?L[(hh>>>0)%L.length]:null;
    const zen=line?'「'+line.text+'」':'院子清清爽爽的。';
-   this.result='落叶扫净了 · 庭院清净 +1（累计 '+clean+'）· 用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':'')+' · '+zen+'（只当寄语）';Sfx.chime();Tasks.hit('sweep');Game.ui.mgBtns([{id:'again',label:'再扫一次'}]);Game.renderBag&&Game.renderBag();
+   this.result='落叶扫净了 · 庭院清净 +1（累计 '+clean+'）· 用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':'')+' · '+zen+'（只当寄语）';Sfx.chime();Tasks.hit('sweep',{quiet:true});Game.ui.mgBtns([{id:'again',label:'再扫一次'}]);Game.renderBag&&Game.renderBag();
+    Game.ui.result({ok:true,why:'落叶扫净了',got:['庭院清净 +1（累计 '+clean+'）','用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':''),'寄语：「'+zen+'」（只当寄语）'],taskId:'sweep'});
    for(let i=0;i<10;i++){const a=i/10*Math.PI*2,q=this.add.rectangle(this.pile.x,this.pile.y-6,2,2,i%2?0xe9b440:0xd0573c).setDepth(600);this.tweens.add({targets:q,x:this.pile.x+Math.cos(a)*24,y:this.pile.y-6+Math.sin(a)*14,alpha:0,duration:700,onComplete:()=>q.destroy()})}}
   this.counter()}
 }

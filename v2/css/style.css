@@ -86,15 +86,15 @@ button{font-family:inherit;cursor:pointer}
 #sitTotal b{color:#ffd896}#sitTotal small{display:block;color:#b9b19c;font-size:11px;margin-top:3px}
 /* —— 里程碑 4：道观 —— */
 .kai{font-family:"LXGW WenKai Sub","KaiTi","STKaiti","Kaiti SC","楷体",serif}
-#qian,#slip{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#0008}
-#qian .qc,#slip .qc{width:min(86vw,360px);background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:18px 18px 16px;text-align:center;box-shadow:0 8px 30px #000a;
+#qian,#slip,#result{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#0008}
+#qian .qc,#slip .qc,#result .qc{position:relative;width:min(86vw,360px);background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:18px 18px 16px;text-align:center;box-shadow:0 8px 30px #000a;
  background-image:repeating-linear-gradient(0deg,#0000 0 31px,#c9b48f44 31px 32px)}
-#qian .qh,#slip .qh{font-size:13px;letter-spacing:.3em;color:#8a5a3a;margin-bottom:10px}
+#qian .qh,#slip .qh,#result .qh{font-size:13px;letter-spacing:.3em;color:#8a5a3a;margin-bottom:10px}
 #qianText,#slipText{font-size:min(7.2vw,30px);line-height:1.5;color:#2b1d16;margin:6px 0 10px;word-break:break-all}
 #qianText span,#slipText span{display:inline-block;animation:qin-in .5s both}
 #qianCh,#slipCh{font-size:13px;color:#6b4a32}
 #qian .qn,#slip .qn{font-size:12px;color:#8a7a62;margin:6px 0 12px}
-#qianClose,#slipClose{background:#8a5a3a;color:#fff3d6;border:0;border-radius:8px;padding:8px 26px;font-size:15px}
+#qianClose,#slipClose,#resClose{background:#8a5a3a;color:#fff3d6;border:0;border-radius:8px;padding:8px 26px;font-size:15px}
 @keyframes qin-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #daoBox h4{margin:12px 0 6px;font-size:14px;color:var(--gold);font-weight:600}#daoBox h4 small{font-size:12px;color:#c9bda2;font-weight:400;margin-left:6px}
 #daoBox .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
@@ -104,8 +104,8 @@ button{font-family:inherit;cursor:pointer}
 #daoBox .xg span,#daoBox .gr span{display:inline-block;min-width:22px;text-align:center;margin:1px 2px;padding:0 4px;border-radius:5px;background:#3a2c22;color:#7d6e5a;font-family:"LXGW WenKai Sub","KaiTi",serif}
 #daoBox .xg span.on{background:#c9a35a;color:#2b1d16}
 #daoBox .gr{font-size:12px;margin:4px 0;line-height:1.9}#daoBox .gr b{display:inline-block;width:64px;font-weight:500;font-size:13px}#daoBox .gr span{font-family:inherit}#daoBox .gr span.on{background:#6d8a5a;color:#fff}
-#daoBox .qline{font-family:"LXGW WenKai Sub","KaiTi",serif;font-size:16px;background:#f3e9d222;border:1px solid #6b5640;border-radius:10px;padding:8px 10px}
-#daoBox .qline small{display:block;font-family:system-ui,sans-serif;font-size:12px;color:#c9bda2;margin-top:3px}#daoBox .qline.un{font-family:inherit;font-size:13px;color:#9a8c76}
+#daoBox .qline,#slipList .qline{font-family:"LXGW WenKai Sub","KaiTi",serif;font-size:16px;background:#f3e9d222;border:1px solid #6b5640;border-radius:10px;padding:8px 10px}
+#daoBox .qline small,#slipList .qline small{display:block;font-family:system-ui,sans-serif;font-size:12px;color:#c9bda2;margin-top:3px}#daoBox .qline.un,#slipList .qline.un{font-family:inherit;font-size:13px;color:#9a8c76}
 /* 药圃 / 丹房选择条 */
 #mgPick{pointer-events:auto;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 70px);display:flex;gap:8px;z-index:22;flex-wrap:wrap;justify-content:center;width:min(96vw,560px)}
 #mgPick .pk{background:#2a221bee;border:1px solid #8a6f52;border-radius:10px;color:#fff3d6;padding:6px 8px;font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}
@@ -160,3 +160,40 @@ button{font-family:inherit;cursor:pointer}
 
 /* P0-Z1：宽屏把选种条放左侧，与提示「先从左侧选一种种子」一致 */
 @media (min-width:700px){#mgPick{left:12px;transform:none;bottom:calc(var(--foot) + 80px);flex-direction:column;width:auto;max-width:42vw}}
+
+/* Z5 统一结果卡、Z6 道观引导与地图活动按钮 */
+#resWhy{font-size:15px;color:#3a2a1e;margin:4px 0 8px;line-height:1.55}
+#resGot{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}
+#resGot .rg{font-size:14px;color:#5a3820;background:#efe3c8;border:1px solid #c4a06a;border-radius:8px;padding:6px 10px;text-align:left}
+#resGot .rg.dim{color:#8a7a62;border-style:dashed}
+#resTask{font-size:14px;margin:0 0 12px;line-height:1.5;color:#3a2a1e}
+#resTask .rt.ok{color:#2d6a45;font-weight:600}#resTask .rt{color:#3a2a1e}#resTask .rx{color:#6b4a32;font-size:12px;margin-top:4px}
+#daoGuide{position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;background:#1d231d66;pointer-events:auto}
+#daoGuide.hidden{display:none}
+#daoGuide .cc{max-width:360px;margin:16px;background:#2b231ee8;border:1px solid #8a6f52;border-radius:14px;padding:16px 18px 14px;color:#e9e1cc}
+#daoGuide .ch{font-size:17px;color:#ffd896;margin-bottom:8px}
+#daoGt{font-size:14px;line-height:1.6}
+#daoGuide .daoNav{display:flex;align-items:center;gap:8px;margin-top:14px}
+#daoGn{flex:1;font-size:12px;color:#a99d84}
+#daoSkip{background:transparent;border:1px solid #8a6f52;color:#c9bda2;border-radius:999px;padding:6px 12px}
+#daoNext{background:#e9b36a;color:#2b1d16;border:0;border-radius:999px;padding:6px 14px}
+.mapPl .mpA{display:flex;flex-wrap:wrap;gap:4px}
+button.mpAct{background:#3a2c22;color:#ffd896;border:1px solid #8a6f52;border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer}
+button.mpAct:hover{background:#e9b36a;color:#2b1d16}
+span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
+#fishRule{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 52px);z-index:15;font-size:12px;color:#fff3d6;background:#1d231dcc;border:1px solid #8a6f52;border-radius:999px;padding:4px 12px;pointer-events:none;max-width:90vw;text-align:center}
+#fishRule.hidden{display:none}
+
+/* 纸签右上角签等印章：只出现吉 / 小吉 / 大吉，朱红方印，略微倾斜 */
+#qian .stamp,#slip .stamp{position:absolute;top:12px;right:12px;width:56px;height:56px;box-sizing:border-box;
+  border:2.5px solid #c44536;color:#c44536;background:radial-gradient(circle at 38% 32%,#c4453622,#c4453608 62%,#c4453600);
+  box-shadow:inset 0 0 0 2px #c44536;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  font-family:"LXGW WenKai Sub","KaiTi","STKaiti",serif;font-weight:700;transform:rotate(-12deg);pointer-events:none;z-index:2;opacity:.92}
+#qian .stamp i,#slip .stamp i,.stamp-mini i{font-style:normal;font-weight:700;line-height:1;display:block;letter-spacing:0}
+#qian .stamp.one i,#slip .stamp.one i{font-size:28px}
+#qian .stamp.two i,#slip .stamp.two i{font-size:17px;line-height:1.05}
+.qline{position:relative;padding-right:42px}
+.stamp-mini{position:absolute;top:6px;right:6px;width:32px;height:32px;box-sizing:border-box;border:1.6px solid #c44536;color:#c44536;
+  box-shadow:inset 0 0 0 1.2px #c44536;border-radius:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:"LXGW WenKai Sub","KaiTi","STKaiti",serif;font-weight:700;transform:rotate(-10deg);pointer-events:none;opacity:.9;background:#c445360a}
+.stamp-mini.one i{font-size:16px}.stamp-mini.two i{font-size:10px;line-height:1.05}

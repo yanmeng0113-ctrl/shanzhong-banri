@@ -40,7 +40,9 @@ class RainScene extends Phaser.Scene{
  end(timeUp){this.state='done';this.commit();Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));
   if(timeUp)Game.ui.toast('雨还在下 · 这一程静坐结束了',3000);
-  Game.ui.mgBtns([{id:'again',label:'再听一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp}}
+  Game.ui.mgBtns([{id:'again',label:'再听一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp};
+  const ok=this.elapsed>=60;Tasks.hit('rain',{quiet:true});
+  Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.elapsed),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'rain'})}
  cleanup(){if(this.state==='sitting')this.commit();Sfx.stopAmbient()}
  update(t,dt){const s=Math.min(dt,50)/1000;
   // 阵风：竹叶摆幅与雨丝斜度一起变化

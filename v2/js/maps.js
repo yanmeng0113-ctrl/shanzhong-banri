@@ -80,13 +80,13 @@ window.MAPS={
    [0,670,212,40],[264,670,216,40],[0,710,190,80],[290,710,190,80],[0,790,205,66],[275,790,205,66]],                   // 院墙、门外树丛
   npcs:[{id:'daozhang',x:302,y:296}],
   plots:[[38,367,108,424],[38,446,109,495],[37,517,109,576]],
-  hotspots:[{id:'taiji',x:183,y:426,w:58,h:34,label:'当院晨练 · 跟道长做八段锦',game:'taiji'},
+  hotspots:[{id:'taiji',x:168,y:408,w:90,h:56,label:'当院晨练 · 跟道长做八段锦',game:'taiji'},
             {id:'herb',x:112,y:404,w:30,h:150,label:'药圃 · 种药采药',game:'herb'},
-            {id:'dan',x:56,y:330,w:44,h:22,label:'丹房 · 煮茶缝香囊',game:'dan'},
-            {id:'star',x:355,y:388,w:45,h:20,label:'上观星台',game:'star'},
-            {id:'qin',x:352,y:560,w:48,h:30,label:'琴亭 · 抄经或随手抚琴',game:'qin'},
-            {id:'qian',x:210,y:252,w:56,h:20,label:'香炉前 · 取今日一句',qian:true},
-            {id:'jingshi',x:282,y:236,w:40,h:18,label:'进静室 · 静室打坐',game:'jingshi'},
+            {id:'dan',x:48,y:314,w:60,h:40,label:'丹房 · 煮茶缝香囊',game:'dan'},
+            {id:'star',x:348,y:364,w:62,h:48,label:'上观星台',game:'star'},
+            {id:'qin',x:344,y:548,w:64,h:42,label:'琴亭 · 抄经或随手抚琴',game:'qin'},
+            {id:'qian',x:200,y:240,w:76,h:36,label:'香炉前 · 取今日一句',qian:true},
+            {id:'jingshi',x:270,y:220,w:56,h:36,label:'进静室 · 静室打坐',game:'jingshi'},
             {id:'exit',x:205,y:820,w:70,h:36,label:'下山 · 回岔路口',to:'foot',spawn:{x:414,y:176,face:'down'}}],
  }
 };

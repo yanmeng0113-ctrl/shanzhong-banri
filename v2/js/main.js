@@ -29,7 +29,28 @@ const Game={
  game:null,started:false,mg:null,
  ui:{
   _blocked:false,
-  blocked(ignoreMg){return !Game.started||!$('qian').classList.contains('hidden')||!$('slip').classList.contains('hidden')||!$('bag').classList.contains('hidden')||!$('map').classList.contains('hidden')||Dialog.open||(!ignoreMg&&!!Game.mg)},
+  blocked(ignoreMg){return !Game.started||!$('qian').classList.contains('hidden')||!$('slip').classList.contains('hidden')||!$('result').classList.contains('hidden')||!$('bag').classList.contains('hidden')||!$('map').classList.contains('hidden')||Dialog.open||(!ignoreMg&&!!Game.mg)},
+  // Z5：所有小游戏结束时的统一结果卡（成功/失败、收获、每日任务是否打勾）
+  result(o){
+    o=o||{};
+    $('resTitle').textContent=o.ok?'完成了':'还差一点';
+    $('resWhy').textContent=o.why||'';
+    const got=o.got||[];
+    $('resGot').innerHTML=got.length?got.map(g=>'<div class="rg">'+g+'</div>').join(''):'<div class="rg dim">这次没有新的收获</div>';
+    let html='';
+    if(o.taskId){
+      const L=Tasks.list(),t=L.find(x=>x.id===o.taskId),n=L.filter(x=>x.done).length;
+      if(!t) html='<div class="rt">「'+((Tasks.POOL.find(p=>p.id===o.taskId)||{}).name||o.taskId)+'」不在今天的三件小事里</div>';
+      else if(t.done) html='<div class="rt ok">每日任务已打勾 · '+t.name+'（'+n+'/3）</div>';
+      else html='<div class="rt">每日任务还没完成 · '+t.name+'（'+n+'/3）</div>';
+    }
+    if(o.extra) html+='<div class="rx">'+o.extra+'</div>';
+    $('resTask').innerHTML=html;
+    $('result').classList.remove('hidden');
+    Game.renderBag&&Game.renderBag();
+    Game.renderTasks&&Game.renderTasks();
+  },
+  closeResult(){$('result').classList.add('hidden')},
   showLogin(){const n=Store.get('nick','');$('nick').value=n;$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     $('enter').textContent=n?'继续，'+n:'进入';document.querySelector('#login h1').textContent='山中半日'},
   setPlace(p){$('place').textContent='· '+p},
@@ -68,18 +89,46 @@ const Game={
   const loop=()=>{if(!Game._mapOpen||$('map').classList.contains('hidden')){Game._mapOpen=false;return}Mini.draw($('mapCv'));requestAnimationFrame(loop)};requestAnimationFrame(loop)},
  renderMap(){const w=window.__world,cur=w&&w.mapId,seen=Store.get('visited',[]);const tg=Mini.target();
   $('mapSub').textContent=(w?w.M.name:'')+(tg?' · 金色箭头：'+tg.label+(tg.far?'（先从这里出去）':''):' · 今日小事都做完了');Mini.draw($('mapCv'),true);
-  const acts=id=>{const M=MAPS[id];return [...new Set((M.hotspots||[]).filter(h=>h.game||h.qian||h.wild||h.slips).map(h=>h.label.split(' · ').pop()))].slice(0,8).join('、')};
+  const acts=id=>{const M=MAPS[id],vis=id===cur||seen.includes(id);
+    const hs=(M.hotspots||[]).filter(h=>h.game||h.qian||h.wild||h.slips);
+    if(!hs.length)return '走走看看';
+    return hs.map(h=>{const short=h.label.split(' · ').pop();
+     return vis?'<button type="button" class="mpAct" data-map="'+id+'" data-hot="'+h.id+'">'+short+'</button>':'<span class="mpAct dim">'+short+'</span>'}).join('')};
   $('mapBody').innerHTML='<div class="mapRoute">'+Game.PLACES.map((p,i)=>{const here=p.id===cur,been=seen.includes(p.id);
    return (i?'<div class="mapLink">│</div>':'')+'<div class="mapPl'+(here?' here':'')+'"><div class="mpN">'+p.name+' <small>'+p.sub+'</small>'+(here?'<span class="tag">你在这里</span>':'')+'</div>'
     +'<div class="mpA">'+(acts(p.id)||'走走看看')+'</div><div class="mpR">怎么走：'+p.route+'</div>'+(here?'':(been?'<button class="mpGo" data-go="'+p.id+'">前往</button>':'<button class="mpGo" disabled>还没去过</button>'))+'</div>'}).join('')+'</div>';
-  $('mapBody').querySelectorAll('.mpGo[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.travel(b.dataset.go)})},
+  $('mapBody').querySelectorAll('.mpGo[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.travel(b.dataset.go)});
+  $('mapBody').querySelectorAll('.mpAct[data-hot]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goHot(b.dataset.map,b.dataset.hot)})},
+ // 点地图上的活动：切到该场景并走到入口（到了再自动互动）
+ goHot(mapId,hotId){
+  const run=()=>{const w=window.__world;if(!w||w.mapId!==mapId)return;const s=(w.hots||[]).find(h=>h.id===hotId);if(!s)return;
+   const x=s.x+s.w/2,y=s.y+s.h+6;w.target={x,y,after:()=>{w.hot=s;Game.ui.setAct(s);w.trigger(s)}};w.ring&&w.ring(x,y)};
+  $('map').classList.add('hidden');Game._mapOpen=false;
+  const w=window.__world;
+  if(w&&w.mapId===mapId&&!Game.mg){run();return}
+  if(!Store.get('visited',[]).includes(mapId)){Game.ui.toast('还没去过那里');return}
+  Game._afterTravel=run;Game.travel(mapId)},
  travel(id){const w=window.__world;$('map').classList.add('hidden');Game._mapOpen=false;if(!Store.get('visited',[]).includes(id))return;if(!w||Game.mg||!MAPS[id])return;Sfx.door&&Sfx.door();
   w.cameras.main.fadeOut(300,20,24,20);w.time.delayedCall(320,()=>w.scene.restart({map:id}))},
  // —— 第一次进入：居中提示卡（不挡点击），点「知道了」或走出一小段就收起 ——
  coach(touch){$('coachTxt').innerHTML=(touch?'<p>· <b>轻点地面</b>：走过去</p><p>· <b>按住拖动</b>：像摇杆一样走</p>':'<p>· <b>方向键 / WASD</b> 或 <b>点地面</b>：走动</p>')
    +'<p>· 走到门口、人或物件旁，下面会出现按钮，点一下就进去 / 互动</p><p>· 右上 <b>小地图</b>：红点是你，金色箭头指向今日小事；点开看大图</p>';$('coach').classList.remove('hidden');Game._coachT=performance.now()},
  coachDone(){$('coach').classList.add('hidden');Store.set('coach_done',1)},
- onWorldReady(w){Mini.setWorld(w);const v=Store.get('visited',[]);if(!v.includes(w.mapId)){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}},
+ onWorldReady(w){Mini.setWorld(w);const v=Store.get('visited',[]);if(!v.includes(w.mapId)){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}
+  if(Game._afterTravel){const f=Game._afterTravel;Game._afterTravel=null;w.time.delayedCall(280,f)}
+  if(w.mapId==='dao'&&!Store.get('dao_guide'))Game.daoGuide(0)},
+ daoGuide(step){
+  const steps=[
+   {h:'道观里可以做什么',t:'闪着「！」和脚下光斑的地方都可以互动：跟道长做八段锦、进丹房、去药圃、上观星台、在琴亭抄经或抚琴。'},
+   {h:'走近就会出现按钮',t:'走到跟前，屏幕上会出现「练八段锦」「进丹房」这样的按钮，点一下就开始。'},
+   {h:'也可以用地图带路',t:'打开「山中地图」，点活动名称，会自动带你走过去。'}
+  ];
+  if(step>=steps.length){Game.daoGuideDone();return}
+  $('daoGh').textContent=steps[step].h;$('daoGt').textContent=steps[step].t;$('daoGn').textContent=(step+1)+' / 3';
+  $('daoNext').onclick=()=>{Sfx.ui();Game.daoGuide(step+1)};
+  $('daoSkip').onclick=()=>{Sfx.ui();Game.daoGuideDone()};
+  $('daoGuide').classList.remove('hidden')},
+ daoGuideDone(){$('daoGuide').classList.add('hidden');Store.set('dao_guide',1)},
  maybeUnlock(){const p=Robe.pending||[];if(!p.length)return;Robe.markSeen();
   const w=window.__world;setTimeout(()=>{w.celebrate(p);const names=p.map(t=>'<b>'+t.name+'</b>').join('、');
    Game.ui.toast('累计登录 '+Robe.days+' 天 · 解锁新袍色 '+names+'<br><span style="font-size:12px;opacity:.8">已换上「'+p[p.length-1].name+'」，可在「行囊」里随时切换</span>',4200)},500)},
@@ -107,10 +156,10 @@ const Game={
   return cam.getWorldPoint(sx,sy);
  },
  MG:{fishing:'Fishing',muyu:'Muyu',bell:'Bell',sweep:'Sweep',copy:'Copy',zen:'Zen',rain:'Rain',taiji:'Taiji',herb:'Herb',dan:'Dan',star:'Star',qin:'Qin',jingshi:'Jingshi'},
- startMinigame(id){const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);sc.sleep('World');sc.run(Game.MG[id])},
- endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();sc.wake('World');
+ startMinigame(id){Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);sc.sleep('World');sc.run(Game.MG[id])},
+ endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();sc.wake('World');
   const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.mapId);w.hot=null;if(w.M.plots)w.drawPlots()},
- exit(){Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();$('bag').classList.add('hidden');$('qian').classList.add('hidden');$('slip').classList.add('hidden');Game.ui.setAct(null);Game.ui.showLogin()},
+ exit(){Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();$('bag').classList.add('hidden');$('qian').classList.add('hidden');$('slip').classList.add('hidden');$('result').classList.add('hidden');$('daoGuide').classList.add('hidden');Game.ui.setAct(null);Game.ui.showLogin()},
 };
 window.Game=Game;
 // —— DOM 事件 ——
@@ -126,6 +175,9 @@ $('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();$('qian').classList.add(
 $('qian').addEventListener('pointerdown',e=>e.stopPropagation());
 $('slipClose').onclick=e=>{e.stopPropagation();Sfx.ui();$('slip').classList.add('hidden')};
 $('slip').addEventListener('pointerdown',e=>e.stopPropagation());
+$('resClose').onclick=e=>{e.stopPropagation();Sfx.ui();Game.ui.closeResult()};
+$('result').addEventListener('pointerdown',e=>e.stopPropagation());
+$('daoGuide').addEventListener('pointerdown',e=>e.stopPropagation());
 $('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();Dialog.next()});
 $('btnMute').onclick=()=>{Sfx.setMuted(!Sfx.muted)};
 document.addEventListener('mute',e=>{$('btnMute').textContent=e.detail?'声音：关':'声音：开';const m=window.__muyu;if(m&&m.chant)m.chant.setMuted(e.detail)});

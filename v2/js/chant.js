@@ -23,5 +23,14 @@ class ChantPlayer{
 // 字幕渲染：每字一个 span，当前字 .on，已唱 .done
 function renderSubtitle(el,text,src){el.innerHTML=[...text].map(c=>'<span>'+c+'</span>').join('')+(src?'<span class="src">'+src+'</span>':'')}
 function highlight(el,k){const sp=el.querySelectorAll('span:not(.src)');sp.forEach((s,i)=>{s.className=i<k?'done':(i===k?'on':'')})}
-window.Chant={ChantPlayer,renderSubtitle,highlight};
+// 人声定稿前：说「制作中」，界面上不出现「占位」二字；接入后保留「AI 合成」
+function audioNote(man,withTitle){
+  if(!man)return '';
+  const head=withTitle&&man.title?man.title+' · ':'';
+  if(man.placeholder)return head+'唱诵音频制作中，先用木鱼节奏练习';
+  const src=man.source||'';
+  const ai=(man.ai!==false&&src.indexOf('AI')<0)?' · AI 合成':'';
+  return head+src+ai;
+}
+window.Chant={ChantPlayer,renderSubtitle,highlight,audioNote};
 })();

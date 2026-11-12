@@ -1,0 +1,121 @@
+// 纸签签等印章：三尺寸；两处签同一天同昵称一致；只有吉/小吉/大吉；无「不论吉凶」；底栏「纸签寄语，仅供放松」
+// node run_slip_stamp.js [baseURL]
+const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');
+const BASE=process.argv[2]||'http://localhost:18940/';
+const PRE=process.env.PREFIX||'fix-1112-';
+const OUT='/workspace/healing-temple/shots/';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fs=require('fs');
+const RANKS=['吉','小吉','大吉'];
+
+(async()=>{
+ const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+ const report={base:BASE,at:new Date().toISOString()};
+ const vps=[
+  ['desktop',{width:1280,height:800},false],
+  ['short375x667',{width:375,height:667},true],
+  ['mobile',{width:390,height:844},true],
+ ];
+ for(const [name,vp,mob] of vps){
+  const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
+  const pg=await ctx.newPage();ctx.setDefaultTimeout(20000);
+  const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('pageerror',e=>errs.push(String(e)));
+  const R=report[name]={errs:[]};
+  const shot=async n=>{const p=OUT+PRE+n+'-'+name+'.png';await pg.screenshot({path:p,fullPage:false});return p};
+  const click=async sel=>{const l=pg.locator(sel).first();await l.waitFor({state:'visible',timeout:8000});if(mob)await l.tap({force:true});else await l.click({force:true})};
+  const login=async(nick,q)=>{
+   await pg.goto(BASE+q,{waitUntil:'domcontentloaded'});
+   await pg.waitForFunction(()=>window.__booted,null,{timeout:20000});
+   await pg.fill('#nick',nick);await click('#enter');
+   await pg.waitForFunction(()=>window.__world&&window.__world.hero,null,{timeout:20000});
+   await pg.evaluate(()=>{
+    const c=document.getElementById('coach');if(c&&!c.classList.contains('hidden')){const b=document.getElementById('coachOk');if(b)b.click()}
+    Store.set('coach_done',1);Store.set('dao_guide',1);
+    Store.set('visited',['dao','foot','outer','court','east']);
+   });
+   await sleep(300);
+  };
+  const inspect=async(which)=>{
+   return pg.evaluate(w=>{
+    const id=w==='slip'?'slip':'qian';
+    const root=document.getElementById(id);
+    const stamp=document.getElementById(w==='slip'?'slipStamp':'qianStamp');
+    const note=document.getElementById(w==='slip'?'slipNote':'qianNote');
+    const body=document.body.innerText;
+    const rank=stamp?stamp.innerText.replace(/\s+/g,''):'';
+    return{
+     open:root&&!root.classList.contains('hidden'),
+     rank,cls:stamp&&stamp.className,note:note&&note.innerText,
+     text:(document.getElementById(w==='slip'?'slipText':'qianText')||{}).innerText,
+     hasJixiong:body.includes('不论吉凶')||body.includes('末吉')||body.includes('凶'),
+     hasRelax:(note&&note.innerText||'').includes('纸签寄语，仅供放松'),
+     allowed:['吉','小吉','大吉'].includes(rank)
+    };
+   },which);
+  };
+
+  // 主图：昵称「云栖」2026-11-12 → 大吉
+  await login('云栖','?reset&days=1&date=2026-11-12&hour=10');
+  const computed=await pg.evaluate(()=>({a:Slips.rankOf('2026-11-12','云栖'),b:Slips.rankOf('2026-11-12','云栖'),c:Slips.rankOf('2026-11-13','云栖')}));
+  R.computed=computed;
+  await pg.evaluate(()=>Slips.draw());
+  await sleep(500);
+  R.slip=await inspect('slip');
+  R.shots={slip:await shot('slip-stamp')};
+  // 再求同一天
+  await pg.evaluate(()=>$('slip').classList.add('hidden'));
+  await pg.evaluate(()=>Slips.draw());
+  await sleep(300);
+  R.slipAgain=await inspect('slip');
+  await pg.evaluate(()=>$('slip').classList.add('hidden'));
+  // 道观今日一句，应同一签等
+  await pg.evaluate(()=>Dao.showQian());
+  await sleep(500);
+  R.qian=await inspect('qian');
+  R.shots.qian=await shot('slip-stamp-qian');
+  await pg.evaluate(()=>$('qian').classList.add('hidden'));
+  // 签文册
+  await click('#btnBag');
+  await pg.locator('.tabs button[data-tab="slip"]').click({force:true});
+  await sleep(350);
+  R.book=await pg.evaluate(()=>{
+   const list=document.getElementById('slipList');
+   const sub=document.getElementById('slipSub');
+   const stamps=[...list.querySelectorAll('.stamp-mini')].map(s=>s.innerText.replace(/\s+/g,''));
+   return{sub:sub&&sub.innerText,list:list&&list.innerText,stamps,hasJixiong:(list.innerText+sub.innerText).includes('不论吉凶')};
+  });
+  R.shots.book=await shot('slip-stamp-book');
+  await pg.locator('#bag .x').click({force:true});
+
+  // 另外两等：山中客=小吉，阿明=吉（同日），确认三等都只从允许集合出，且两处一致
+  const others={};
+  for(const [nick,expect] of [['山中客','小吉'],['阿明','吉']]){
+   await login(nick,'?reset&days=1&date=2026-11-12&hour=10');
+   await pg.evaluate(()=>Slips.draw());
+   await sleep(350);
+   const s=await inspect('slip');
+   await pg.evaluate(()=>{$('slip').classList.add('hidden');Dao.showQian()});
+   await sleep(300);
+   const q=await inspect('qian');
+   others[nick]={expect,slip:s.rank,qian:q.rank,same:s.rank===q.rank,ok:s.rank===expect&&q.rank===expect&&s.allowed&&q.allowed&&s.hasRelax&&q.hasRelax&&!s.hasJixiong};
+   if(nick==='山中客') R.shots.xiaojii=await shot('slip-stamp-xiaojii');
+   if(nick==='阿明') R.shots.ji=await shot('slip-stamp-ji');
+   await pg.evaluate(()=>$('qian').classList.add('hidden'));
+  }
+  R.others=others;
+  R.errs=errs.slice();
+  R.ok=!!(R.slip.allowed&&R.slip.rank==='大吉'&&R.slip.hasRelax&&!R.slip.hasJixiong
+   &&R.slipAgain.rank===R.slip.rank
+   &&R.qian.rank===R.slip.rank&&R.qian.hasRelax&&!R.qian.hasJixiong
+   &&R.book.stamps.includes('大吉')&&!R.book.hasJixiong
+   &&R.computed.a===R.computed.b&&R.computed.a==='大吉'
+   &&others['山中客'].ok&&others['阿明'].ok
+   &&errs.length===0);
+  await ctx.close();
+ }
+ report.ok=['desktop','short375x667','mobile'].every(k=>report[k]&&report[k].ok);
+ fs.writeFileSync('/workspace/healing-temple/v2/test/slip-stamp-report.json',JSON.stringify(report,null,2));
+ console.log(JSON.stringify({ok:report.ok,desktop:report.desktop&&{ok:report.desktop.ok,slip:report.desktop.slip,qian:report.desktop.qian,book:report.desktop.book,others:report.desktop.others,computed:report.desktop.computed,errs:report.desktop.errs}},null,2));
+ await b.close();
+ process.exit(report.ok?0:1);
+})().catch(e=>{console.error(e);process.exit(2)});

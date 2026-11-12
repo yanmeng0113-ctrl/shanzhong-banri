@@ -37,15 +37,17 @@ const D={HERBS,GOODS,GIFT_NPC,
  daily:null,
  qianIdx(date){let h=2166136261;for(const c of 'qx-'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%D.daily.lines.length},
  qianToday(){if(!D.daily)return null;const L=D.daily.lines[D.qianIdx(D.today())];return L},
- showQian(){const L=D.qianToday();if(!L)return;Store.set('qian',{date:D.today(),ch:L.ch,text:L.text});
+ showQian(){const L=D.qianToday();if(!L)return;const rec={date:D.today(),ch:L.ch,text:L.text,rank:Slips.rankOf(D.today())};Store.set('qian',rec);
   $('qianText').innerHTML=[...L.text].map(c=>'<span>'+c+'</span>').join('');$('qianCh').textContent='《道德经》第 '+L.ch+' 章';
+  const qn=$('qianNote');if(qn)qn.textContent='纸签寄语，仅供放松。每天按日期换一句。';
+  Slips.fillStamp($('qianStamp'),Slips.safeRank(rec));
   $('qian').classList.remove('hidden');Sfx.qin&&Sfx.qin(196,{vol:.16});Tasks.hit('qian');Game.renderBag&&Game.renderBag()},
  renderTab(){const v=D.inv(),n=Object.values(v.herbs).reduce((a,b)=>a+b,0);
   const herb=Object.entries(HERBS).map(([k,h])=>'<div class="it'+(v.herbs[k]?'':' un')+'"><img src="assets/spr/'+h.tex.slice(4)+'.png"><b>'+h.name+'</b><small>× '+(v.herbs[k]||0)+'</small></div>').join('');
   const goods=Object.entries(GOODS).map(([k,g])=>'<div class="it'+(v.goods[k]?'':' un')+'"><img src="assets/spr/'+g.tex.slice(4)+'.png"><b>'+g.name+'</b><small>× '+(v.goods[k]||0)+'</small></div>').join('');
   const lit=D.lit();let stars='';if(D.xiu)stars=D.xiu.groups.map(g=>'<div class="xg"><b>'+g.dir+g.xiang+'</b> '+g.xiu.map(x=>'<span class="'+(lit.includes(x)?'on':'')+'">'+x+'</span>').join('')+'</div>').join('');
   const b=D.gifts();const gift=Object.entries(GIFT_NPC).map(([id,nm])=>'<div class="gr"><b>'+nm+'</b>'+Object.entries(GOODS).map(([k,g])=>'<span class="'+(b[id+':'+k]?'on':'')+'">'+(b[id+':'+k]?g.name:'？')+'</span>').join('')+'</div>').join('');
-  const q=Store.get('qian',null);const qd=q&&q.date===D.today()?'<div class="qline">「'+q.text+'」<small>《道德经》第 '+q.ch+' 章 · 只当寄语</small></div>':'<div class="qline un">今天还没去香炉前取一句</div>';
+  const q=Store.get('qian',null);const qd=q&&q.date===D.today()?'<div class="qline">'+Slips.badge(Slips.safeRank(q))+'「'+q.text+'」<small>《道德经》第 '+q.ch+' 章 · 仅供放松</small></div>':'<div class="qline un">今天还没去香炉前取一句</div>';
   const gn=Object.keys(b).length,tot=Object.keys(GIFT_NPC).length*Object.keys(GOODS).length;
   $('daoBox').innerHTML='<h4>今日一句</h4>'+qd+'<h4>药材 <small>共 '+n+' 份</small></h4><div class="items">'+herb+'</div><h4>成品</h4><div class="items">'+goods+'</div>'+
    '<h4>星图 <small>已点亮 '+lit.length+' / 28 宿</small></h4>'+stars+'<h4>赠礼图鉴 <small>'+gn+' / '+tot+'</small></h4>'+gift}
