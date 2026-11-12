@@ -19,9 +19,10 @@ class SweepScene extends Phaser.Scene{
   this.drift=[];this.driftT=1200;
   this.broom=this.add.image(240,470,'spr_broom').setOrigin(.5,.92).setDepth(900);this.head={x:240,y:470};this.prev={x:240,y:470};
   this.total=N;this.got=0;this.t0=0;this.done=false;this.swishT=0;
-  Game.ui.mgOpen('银杏树下 · 扫落叶','在落叶后面按住，朝右下角的叶堆拖动扫帚（键盘：方向键）',[]);
-  this.input.on('pointerdown',p=>{if(Game.ui.blocked(true))return;this.drag=true;this.aim={x:p.worldX,y:p.worldY};this.head.x=Phaser.Math.Clamp(p.worldX,100,340);this.head.y=Phaser.Math.Clamp(p.worldY,370,530);this.prev={x:this.head.x,y:this.head.y}});
-  this.input.on('pointermove',p=>{if(this.drag)this.aim={x:p.worldX,y:p.worldY}});
+  Game.ui.mgOpen('银杏树下 · 扫落叶','按住扫帚拖过落叶，归拢到右下角圆圈（键盘：方向键）',[]);
+  const wp=p=>{const w=Game.pointerWorld(this,p);return {x:w.x,y:w.y}};
+  this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;this.drag=true;const w=wp(p);this.aim=w;this.head.x=Phaser.Math.Clamp(w.x,100,340);this.head.y=Phaser.Math.Clamp(w.y,370,530);this.prev={x:this.head.x,y:this.head.y}});
+  this.input.on('pointermove',p=>{if(this.drag)this.aim=wp(p)});
   this.input.on('pointerup',()=>{this.drag=false});
   this.keys=this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT');
   Game.ui.onMgBtn=id=>{if(id==='again')this.scene.restart()};
@@ -43,16 +44,19 @@ class SweepScene extends Phaser.Scene{
   this.driftT-=dt;if(this.driftT<=0){this.driftT=1600+Math.random()*2400;const v=this.cameras.main.worldView,d=this.add.image(v.x+Math.random()*v.width,v.y-8,Math.random()<.7?'spr_leaf_ginkgo':'spr_leaf_brown').setDepth(950).setAlpha(.95);d.ph=Math.random()*6;d.t=0;d.gy=v.y+v.height*(.55+Math.random()*.4);this.drift.push(d)}
   this.drift=this.drift.filter(d=>{d.t+=s;if(d.y<d.gy){d.y+=22*s;d.x+=Math.sin(d.t*2+d.ph)*20*s;d.angle+=Math.cos(d.t*2+d.ph)*120*s;d.scaleY=.55+.45*Math.abs(Math.cos(d.t*3+d.ph))}else d.alpha-=s*.4;if(d.alpha<=0){d.destroy();return false}return true});
   this.leaves.forEach(l=>{if(l.got||l.falling)return;const d=Phaser.Math.Distance.Between(l.x,l.y,h.x,h.y);
-   if(d<18&&sp>12){const m=Math.hypot(vx,vy),c=Math.min(1,170/m),ux=vx/m,uy=vy/m,ahead=(l.x-h.x)*ux+(l.y-h.y)*uy;if(ahead<6){l.x+=ux*(6-ahead);l.y+=uy*(6-ahead)}l.vx=vx*c*1.05;l.vy=vy*c*1.05;l.spin=(Math.random()-.5)*600;if(!l.rs||t-l.rs>300){l.rs=t;Sfx.rustle()}}
+   if(d<32&&sp>6){const m=Math.hypot(vx,vy),c=Math.min(1,170/m),ux=vx/m,uy=vy/m,ahead=(l.x-h.x)*ux+(l.y-h.y)*uy;if(ahead<6){l.x+=ux*(6-ahead);l.y+=uy*(6-ahead)}l.vx=vx*c*1.05;l.vy=vy*c*1.05;l.spin=(Math.random()-.5)*600;if(!l.rs||t-l.rs>300){l.rs=t;Sfx.rustle()}}
    l.x+=l.vx*s;l.y+=l.vy*s;l.vx*=Math.pow(.04,s);l.vy*=Math.pow(.04,s);l.angle+=l.spin*s;l.spin*=Math.pow(.05,s);
    l.x=Phaser.Math.Clamp(l.x,100,340);l.y=Phaser.Math.Clamp(l.y,370,530);l.setDepth(300+l.y);
-   if(Phaser.Math.Distance.Between(l.x,l.y,this.pile.x,this.pile.y)<this.pile.r+5){this.collect(l,t)}});
+   if(Phaser.Math.Distance.Between(l.x,l.y,this.pile.x,this.pile.y)<this.pile.r+12){this.collect(l,t)}});
  }
  collect(l,t){l.got=true;this.got++;Sfx.rustle();const n=this.heap.length;
   this.tweens.add({targets:l,x:this.pile.x+(Math.random()-.5)*14,y:this.pile.y-2-Math.min(6,n*.4)+(Math.random()-.5)*4,scale:.8,duration:260,ease:'Quad.easeOut'});l.setDepth(420+n);this.heap.push(l);
   const p=this.add.circle(this.pile.x,this.pile.y,4).setStrokeStyle(1,0xffd896,.9).setDepth(500);this.tweens.add({targets:p,radius:14,alpha:0,duration:400,onComplete:()=>p.destroy()});
   if(this.got>=this.total){this.done=true;const sec=Math.max(1,Math.round((t-(this.t0||t))/1000));const best=Store.get('sweep_best',0);if(!best||sec<best)Store.set('sweep_best',sec);
-   this.result='落叶扫净了 · 用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':'')+' · 地上干干净净';Sfx.chime();Tasks.hit('sweep');Game.ui.mgBtns([{id:'again',label:'再扫一次'}]);
+   const clean=Store.get('sweep_clean',0)+1;Store.set('sweep_clean',clean);
+   const L=(Dao.daily&&Dao.daily.lines)||[];let hh=2166136261;const day=Store.localDate();for(const c of 'sw-'+day)hh=Math.imul(hh^c.charCodeAt(0),16777619);const line=L.length?L[(hh>>>0)%L.length]:null;
+   const zen=line?'「'+line.text+'」':'院子清清爽爽的。';
+   this.result='落叶扫净了 · 庭院清净 +1（累计 '+clean+'）· 用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':'')+' · '+zen+'（只当寄语）';Sfx.chime();Tasks.hit('sweep');Game.ui.mgBtns([{id:'again',label:'再扫一次'}]);Game.renderBag&&Game.renderBag();
    for(let i=0;i<10;i++){const a=i/10*Math.PI*2,q=this.add.rectangle(this.pile.x,this.pile.y-6,2,2,i%2?0xe9b440:0xd0573c).setDepth(600);this.tweens.add({targets:q,x:this.pile.x+Math.cos(a)*24,y:this.pile.y-6+Math.sin(a)*14,alpha:0,duration:700,onComplete:()=>q.destroy()})}}
   this.counter()}
 }

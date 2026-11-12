@@ -100,6 +100,7 @@ class WorldScene extends Phaser.Scene{
  trigger(s){
   if(s.info){Game.ui.toast(s.label);return}
   if(s.qian){Dao.showQian();return}
+  if(s.slips){Slips.draw();return}
   if(s.wild){if(!Dao.canWild()){Game.ui.toast('今天已经采过了，明天再来');return}const id=Dao.wild();Sfx.rustle();Game.ui.toast('采到一把 <b>'+Dao.HERBS[id].name+'</b>（药材 +1）');Tasks.hit('wild');return}
   if(s.npc){this.target=null;this.hero.setVelocity(0,0);Dialog.start(s.npc);return}
   if(s.to){Sfx.door();this.cameras.main.fadeOut(300,20,24,20);this.time.delayedCall(320,()=>this.scene.restart({map:s.to,spawn:s.spawn}));return}

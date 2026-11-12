@@ -36,15 +36,18 @@
 <!-- 行囊 -->
 <div id="bag" class="panel hidden">
   <button class="x" data-close="bag" aria-label="关闭">×</button>
-  <div class="tabs"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">鱼类图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button></div>
+  <div class="tabs"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">鱼类图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button><button data-tab="slip">签文册</button></div>
   <div id="tab-robe"><div class="sub" id="robeSub"></div><div id="robeList"></div></div>
   <div id="tab-fish" class="hidden"><div class="sub" id="fishSub"></div><div id="fishList"></div></div>
   <div id="tab-task" class="hidden"><div class="sub" id="taskSub"></div><div id="taskList"></div><div id="sitTotal"></div></div>
   <div id="tab-dao" class="hidden"><div id="daoBox"></div></div>
+  <div id="tab-slip" class="hidden"><div class="sub" id="slipSub"></div><div id="slipList"></div></div>
 </div>
 <div id="toast"></div>
 <!-- 每日一句（《道德经》原文，只当寄语） -->
 <div id="qian" class="hidden"><div class="qc"><div class="qh">今日一句</div><div id="qianText" class="kai"></div><div id="qianCh"></div><div class="qn">每天按日期换一句，只当寄语</div><button id="qianClose">收下</button></div></div>
+<!-- 大殿纸签（公版寄语，不算命） -->
+<div id="slip" class="hidden"><div class="qc"><div class="qh">纸签寄语</div><div id="slipText" class="kai"></div><div id="slipCh"></div><div class="qn" id="slipNote">只当寄语，不算命、不论吉凶。每天一张。</div><button id="slipClose">收下</button></div></div>
 <!-- NPC 对话框 -->
 <div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgMore">▼</div></div>
 <!-- 小游戏界面（DOM 叠层） -->
@@ -85,6 +88,7 @@
 <script src="js/zen.js"></script>
 <script src="js/rain.js"></script>
 <script src="js/dao.js"></script>
+<script src="js/slips.js"></script>
 <script src="js/taiji.js"></script>
 <script src="js/herb.js"></script>
 <script src="js/dan.js"></script>

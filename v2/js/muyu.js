@@ -17,12 +17,13 @@ class MuyuScene extends Phaser.Scene{
   this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this.rings=[];this.hit=new Set();this.running=false;
   this.chant=new Chant.ChantPlayer('audio/chant/xinjing/');
   this.sub=document.getElementById('subtitle');
-  Game.ui.mgOpen('晚课 · 跟唱敲木鱼','光圈收拢到木鱼时轻触屏幕（或空格）',[{id:'start',label:'开始跟唱'}]);
+  this.makeTong();
+  Game.ui.mgOpen('晚课 · 跟唱敲木鱼','光圈收拢到木鱼时轻触屏幕（或空格）。左侧签筒可求一张纸签。',[{id:'start',label:'开始跟唱'},{id:'slip',label:'求签'}]);
   this.chant.load().then(man=>{this.man=man;Chant.renderSubtitle(this.sub,man.segments[0].text,man.source+(man.placeholder?' · 占位音频':''))});
   this.chant.onChar=(i,k)=>{if(k===0||k===-1){Chant.renderSubtitle(this.sub,this.man.segments[i].text,this.man.source+(this.man.placeholder?' · 占位音频':''))}Chant.highlight(this.sub,k)};
   this.chant.onEnd=()=>this.finish();
-  Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin()};
-  this.input.on('pointerdown',p=>{if(!Game.ui.blocked(true)&&Game.onCanvas(p))this.strike()});
+  Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin();if(id==='slip')Slips.draw()};
+  this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(!this.running&&this.hitTong(w.x,w.y)){Slips.draw();return}this.strike()});
   this.input.keyboard.on('keydown-SPACE',()=>this.strike());
   this.combo=this.add.text(this.mx,this.my+38,'',{fontSize:'9px',color:'#ffd896',resolution:6}).setOrigin(.5);
   window.__muyu=this;
@@ -60,8 +61,22 @@ class MuyuScene extends Phaser.Scene{
    if(dt<-0.3&&!this.hit.has(key)){this.hit.add(key);this.stats.miss++;this.stats.combo=0;this.combo.setText('')}});
   this.rings=this.rings.filter(r=>{if(r.seg!==b.i){r.destroy();return false}const dt=r.bt-b.t;if(dt<-0.12||this.hit.has(r.key)){r.destroy();return false}
    r.setRadius(25+Math.max(0,dt/LEAD)*60);r.setStrokeStyle(2,dt<0.09?0xffd896:0xfff3d6,Math.min(1,1.2-dt/LEAD));return true})}
+ makeTong(){
+  // 程序绘制竹签筒（不调 Agnes），放在殿内左侧，可点。
+  this.tx=58;this.ty=210;
+  const g=this.add.graphics().setDepth(6);
+  g.fillStyle(0x2b1d16,.28).fillEllipse(this.tx,this.ty+28,28,8);
+  g.fillStyle(0x8a5a36,1).fillRoundedRect(this.tx-12,this.ty-28,24,54,4);
+  g.fillStyle(0xc4a06a,1).fillRoundedRect(this.tx-10,this.ty-26,20,8,2);
+  g.lineStyle(1,0x5a3820,1).strokeRoundedRect(this.tx-12,this.ty-28,24,54,4);
+  for(let i=0;i<5;i++){g.lineStyle(1,0xe8d2a0,.95);const a=-.25+i*.13;g.lineBetween(this.tx+Math.sin(a)*4,this.ty-38-i,this.tx+Math.sin(a)*3,this.ty-26)}
+  this.add.text(this.tx,this.ty+36,'求签',{fontSize:'9px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8}).setOrigin(.5).setDepth(7);
+  const mark=this.add.text(this.tx,this.ty-48,'！',{fontSize:'12px',color:'#ffd896',stroke:'#2b1d16',strokeThickness:3,resolution:8}).setOrigin(.5).setDepth(8);
+  this.tweens.add({targets:mark,y:mark.y-3,alpha:.6,duration:800,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+ }
+ hitTong(x,y){return Math.abs(x-this.tx)<22&&y>this.ty-50&&y<this.ty+40}
  finish(){this.running=false;this.rings.forEach(r=>r.destroy());this.rings=[];const s=this.stats,tot=s.perfect+s.good+s.miss||1;
   const best=Store.get('muyu_best',0),score=Math.round((s.perfect+s.good*.6)/tot*100);if(score>best)Store.set('muyu_best',score);
   Game.ui.mgInfo('一段唱完 · 妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss+' · 最长连击 '+s.best+' · 合拍度 '+score+'%'+(score>best?'（新纪录）':''));
-  Game.ui.mgBtns([{id:'again',label:'再来一遍'}]);this.lastResult={...s,score}}
+  Game.ui.mgBtns([{id:'again',label:'再来一遍'},{id:'slip',label:'求签'}]);this.lastResult={...s,score}}
 }

@@ -86,15 +86,15 @@ button{font-family:inherit;cursor:pointer}
 #sitTotal b{color:#ffd896}#sitTotal small{display:block;color:#b9b19c;font-size:11px;margin-top:3px}
 /* —— 里程碑 4：道观 —— */
 .kai{font-family:"LXGW WenKai Sub","KaiTi","STKaiti","Kaiti SC","楷体",serif}
-#qian{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#0008}
-#qian .qc{width:min(86vw,360px);background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:18px 18px 16px;text-align:center;box-shadow:0 8px 30px #000a;
+#qian,#slip{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#0008}
+#qian .qc,#slip .qc{width:min(86vw,360px);background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:18px 18px 16px;text-align:center;box-shadow:0 8px 30px #000a;
  background-image:repeating-linear-gradient(0deg,#0000 0 31px,#c9b48f44 31px 32px)}
-#qian .qh{font-size:13px;letter-spacing:.3em;color:#8a5a3a;margin-bottom:10px}
-#qianText{font-size:min(7.2vw,30px);line-height:1.5;color:#2b1d16;margin:6px 0 10px;word-break:break-all}
-#qianText span{display:inline-block;animation:qin-in .5s both}
-#qianCh{font-size:13px;color:#6b4a32}
-#qian .qn{font-size:12px;color:#8a7a62;margin:6px 0 12px}
-#qianClose{background:#8a5a3a;color:#fff3d6;border:0;border-radius:8px;padding:8px 26px;font-size:15px}
+#qian .qh,#slip .qh{font-size:13px;letter-spacing:.3em;color:#8a5a3a;margin-bottom:10px}
+#qianText,#slipText{font-size:min(7.2vw,30px);line-height:1.5;color:#2b1d16;margin:6px 0 10px;word-break:break-all}
+#qianText span,#slipText span{display:inline-block;animation:qin-in .5s both}
+#qianCh,#slipCh{font-size:13px;color:#6b4a32}
+#qian .qn,#slip .qn{font-size:12px;color:#8a7a62;margin:6px 0 12px}
+#qianClose,#slipClose{background:#8a5a3a;color:#fff3d6;border:0;border-radius:8px;padding:8px 26px;font-size:15px}
 @keyframes qin-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #daoBox h4{margin:12px 0 6px;font-size:14px;color:var(--gold);font-weight:600}#daoBox h4 small{font-size:12px;color:#c9bda2;font-weight:400;margin-left:6px}
 #daoBox .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
@@ -157,3 +157,6 @@ button{font-family:inherit;cursor:pointer}
 #qinFree .qf-s:nth-child(-n+4) b{height:3px}
 #qinFree .qf-s.ring b{animation:qfRing .9s ease-out}
 @keyframes qfRing{0%{transform:scaleY(2.6);background:#ffe3a3;box-shadow:0 0 10px #e9b36a}30%{transform:scaleY(.6)}55%{transform:scaleY(1.6)}100%{transform:none}}
+
+/* P0-Z1：宽屏把选种条放左侧，与提示「先从左侧选一种种子」一致 */
+@media (min-width:700px){#mgPick{left:12px;transform:none;bottom:calc(var(--foot) + 80px);flex-direction:column;width:auto;max-width:42vw}}

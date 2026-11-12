@@ -1,0 +1,376 @@
+{
+  "base": "https://yunqi-shanzhong-v2.vercel.app/",
+  "at": "2026-11-12T03:21:40.221Z",
+  "desktop": {
+    "errs": [],
+    "date": {
+      "shanghaiNow": "2026-11-12",
+      "withParam": "2026-11-12",
+      "taskDate": "2026-11-12",
+      "t2359": "2026-11-12",
+      "t0001": "2026-11-13",
+      "h2359": 23,
+      "h0001": 0,
+      "ok": true,
+      "taskSub": "2026-11-12 · 今日小事 0/3 · 每天按日期换新"
+    },
+    "shots": {
+      "date": "/workspace/healing-temple/shots/fix-1112-live-date-daily-desktop.png",
+      "herbPlant": "/workspace/healing-temple/shots/fix-1112-live-herb-plant-desktop.png",
+      "herbWater": "/workspace/healing-temple/shots/fix-1112-live-herb-water-desktop.png",
+      "herbReady": "/workspace/healing-temple/shots/fix-1112-live-herb-ready-desktop.png",
+      "herbHarvest": "/workspace/healing-temple/shots/fix-1112-live-herb-harvest-desktop.png",
+      "herbDan": "/workspace/healing-temple/shots/fix-1112-live-herb-dan-desktop.png",
+      "slipMap": "/workspace/healing-temple/shots/fix-1112-live-slip-map-desktop.png",
+      "slipFirst": "/workspace/healing-temple/shots/fix-1112-live-slip-first-desktop.png",
+      "slipSecond": "/workspace/healing-temple/shots/fix-1112-live-slip-second-desktop.png",
+      "slipHall": "/workspace/healing-temple/shots/fix-1112-live-slip-hall-desktop.png",
+      "slipBook": "/workspace/healing-temple/shots/fix-1112-live-slip-book-desktop.png",
+      "sweepStart": "/workspace/healing-temple/shots/fix-1112-live-sweep-start-desktop.png",
+      "sweepEnd": "/workspace/healing-temple/shots/fix-1112-live-sweep-end-desktop.png"
+    },
+    "herb": {
+      "noSelToast": "先从左侧选一种种子",
+      "selBefore": null,
+      "sel": "mint",
+      "plantToast": "种下薄荷",
+      "afterPlant": {
+        "p": {
+          "herb": "mint",
+          "date": "2026-11-12",
+          "water": false
+        },
+        "st": "seed",
+        "info": "今天 2026-11-12 · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收 · 已选 薄荷"
+      },
+      "waterToast": "浇过水了 · 再登录 1 天可收",
+      "afterWater": {
+        "p": {
+          "herb": "mint",
+          "date": "2026-11-12",
+          "water": true
+        },
+        "st": "young",
+        "water": true,
+        "info": "今天 2026-11-12 · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收 · 已选 薄荷"
+      },
+      "day2": {
+        "today": "2026-11-13",
+        "p": {
+          "herb": "mint",
+          "date": "2026-11-12",
+          "water": true
+        },
+        "st": "ready",
+        "count": 1
+      },
+      "harvestToast": "收了 薄荷 × 2，行囊里现在有 3 份，可以拿去丹房",
+      "afterHarvest": {
+        "count": 3,
+        "plots": [
+          null,
+          null,
+          null
+        ],
+        "toast": "收了 薄荷 × 2，行囊里现在有 3 份，可以拿去丹房"
+      },
+      "danPicks": [
+        {
+          "k": "tea_mint",
+          "t": "薄荷茶\n薄荷×2",
+          "dis": false
+        },
+        {
+          "k": "tea_ju",
+          "t": "菊花茶\n菊×2",
+          "dis": true
+        },
+        {
+          "k": "tea_jyh",
+          "t": "金银花茶\n金银花×2",
+          "dis": true
+        },
+        {
+          "k": "sachet_ai",
+          "t": "艾草香囊\n艾草×2",
+          "dis": true
+        },
+        {
+          "k": "sachet_mix",
+          "t": "四味香囊\n薄荷×1 菊×1 艾草×1 金银花×1",
+          "dis": false
+        }
+      ],
+      "dan": {
+        "goods": {
+          "tea_mint": 1
+        },
+        "herbs": {
+          "mint": 1,
+          "ju": 1,
+          "ai": 1,
+          "jyh": 1
+        },
+        "info": "扇火（6/6）",
+        "toast": "做好一份 薄荷茶，放进行囊\n可以送给知了、松云师父或阿墨"
+      }
+    },
+    "slip": {
+      "mapActs": {
+        "sub": "云栖小院 · 金色箭头：去竹林听雨，静坐满一分钟（先从这里出去）",
+        "body": "×\n山中地图\n云栖小院 · 金色箭头：去竹林听雨，静坐满一分钟（先从这里出去）\n青崖小观 道观\n跟道长做八段锦、种药采药、煮茶缝香囊、上观星台、抄经或随手抚琴、取今日一句、静室打坐\n怎么走：山脚右路上山\n前往\n│\n山脚岔路口 左路去佛寺，右路去道观\n路边采一把草药（每天一次）\n怎么走：山门外往下走\n还没去过\n│\n山门外 佛寺「云栖小院」门前\n走走看看\n怎么走：起点\n前往\n│\n云栖小院 佛寺院子你在这里\n跟唱敲木鱼、求签、坐下钓鱼、撞钟、扫落叶\n怎么走：山门外往上进山门\n│\n东院 抄经堂、禅堂、竹林雨亭\n抄一句、打坐听唱诵、听雨\n怎么走：小院右侧往东\n还没去过",
+        "hasQiuqian": true
+      },
+      "act": "香炉旁 · 求签",
+      "first": {
+        "shown": true,
+        "text": "玄之又玄，众妙之门",
+        "ch": "《道德经》第 1 章",
+        "note": "纸签寄语，不算命、不论吉凶。每天一张。",
+        "book": [
+          {
+            "date": "2026-11-13",
+            "ch": 1,
+            "text": "玄之又玄，众妙之门"
+          }
+        ]
+      },
+      "second": {
+        "toast": "今日已求，明日再来",
+        "shown": true,
+        "ch": "《道德经》第 1 章 · 今日已求，明日再来"
+      },
+      "hallBtn": [
+        "开始跟唱",
+        "求签"
+      ],
+      "hallSecond": "今日已求，明日再来",
+      "bookTab": {
+        "sub": "收过 1 张纸签，只当寄语，不论吉凶",
+        "list": "「玄之又玄，众妙之门」《道德经》第 1 章 · 2026-11-13 · 只当寄语"
+      }
+    },
+    "sweep": {
+      "start": "还剩 16 片落叶",
+      "n": {
+        "total": 16,
+        "got": 0,
+        "falling": 0
+      },
+      "end": {
+        "info": "落叶扫净了 · 庭院清净 +1（累计 1）· 用时 4 秒（最快一次） · 「天下之至柔，驰骋天下之至坚」（只当寄语）",
+        "got": {
+          "got": 16,
+          "total": 16,
+          "done": true,
+          "result": "落叶扫净了 · 庭院清净 +1（累计 1）· 用时 4 秒（最快一次） · 「天下之至柔，驰骋天下之至坚」（只当寄语）",
+          "clean": 1,
+          "task": true
+        }
+      }
+    },
+    "ok": {
+      "date": true,
+      "herbPlant": {
+        "herb": "mint",
+        "date": "2026-11-12",
+        "water": false
+      },
+      "herbNoSel": true,
+      "herbWater": true,
+      "herbHarvest": true,
+      "herbDan": true,
+      "slipFirst": true,
+      "slipSecond": true,
+      "slipMap": true,
+      "sweep": true,
+      "console": true
+    }
+  },
+  "short375x667": {
+    "errs": [],
+    "date": {
+      "shanghaiNow": "2026-11-12",
+      "withParam": "2026-11-12",
+      "taskDate": "2026-11-12",
+      "t2359": "2026-11-12",
+      "t0001": "2026-11-13",
+      "h2359": 23,
+      "h0001": 0,
+      "ok": true,
+      "taskSub": "2026-11-12 · 今日小事 0/3 · 每天按日期换新"
+    },
+    "shots": {
+      "date": "/workspace/healing-temple/shots/fix-1112-live-date-daily-short375x667.png",
+      "herbPlant": "/workspace/healing-temple/shots/fix-1112-live-herb-plant-short375x667.png",
+      "herbWater": "/workspace/healing-temple/shots/fix-1112-live-herb-water-short375x667.png",
+      "herbReady": "/workspace/healing-temple/shots/fix-1112-live-herb-ready-short375x667.png",
+      "herbHarvest": "/workspace/healing-temple/shots/fix-1112-live-herb-harvest-short375x667.png",
+      "herbDan": "/workspace/healing-temple/shots/fix-1112-live-herb-dan-short375x667.png",
+      "slipMap": "/workspace/healing-temple/shots/fix-1112-live-slip-map-short375x667.png",
+      "slipFirst": "/workspace/healing-temple/shots/fix-1112-live-slip-first-short375x667.png",
+      "slipSecond": "/workspace/healing-temple/shots/fix-1112-live-slip-second-short375x667.png",
+      "slipHall": "/workspace/healing-temple/shots/fix-1112-live-slip-hall-short375x667.png",
+      "slipBook": "/workspace/healing-temple/shots/fix-1112-live-slip-book-short375x667.png",
+      "sweepStart": "/workspace/healing-temple/shots/fix-1112-live-sweep-start-short375x667.png",
+      "sweepEnd": "/workspace/healing-temple/shots/fix-1112-live-sweep-end-short375x667.png"
+    },
+    "herb": {
+      "noSelToast": "先从左侧选一种种子",
+      "selBefore": null,
+      "sel": "mint",
+      "plantToast": "种下薄荷",
+      "afterPlant": {
+        "p": {
+          "herb": "mint",
+          "date": "2026-11-12",
+          "water": false
+        },
+        "st": "seed",
+        "info": "今天 2026-11-12 · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收 · 已选 薄荷"
+      },
+      "waterToast": "浇过水了 · 再登录 1 天可收",
+      "afterWater": {
+        "p": {
+          "herb": "mint",
+          "date": "2026-11-12",
+          "water": true
+        },
+        "st": "young",
+        "water": true,
+        "info": "今天 2026-11-12 · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收 · 已选 薄荷"
+      },
+      "day2": {
+        "today": "2026-11-13",
+        "p": {
+          "herb": "mint",
+          "date": "2026-11-12",
+          "water": true
+        },
+        "st": "ready",
+        "count": 1
+      },
+      "harvestToast": "收了 薄荷 × 2，行囊里现在有 3 份，可以拿去丹房",
+      "afterHarvest": {
+        "count": 3,
+        "plots": [
+          null,
+          null,
+          null
+        ],
+        "toast": "收了 薄荷 × 2，行囊里现在有 3 份，可以拿去丹房"
+      },
+      "danPicks": [
+        {
+          "k": "tea_mint",
+          "t": "薄荷茶\n薄荷×2",
+          "dis": false
+        },
+        {
+          "k": "tea_ju",
+          "t": "菊花茶\n菊×2",
+          "dis": true
+        },
+        {
+          "k": "tea_jyh",
+          "t": "金银花茶\n金银花×2",
+          "dis": true
+        },
+        {
+          "k": "sachet_ai",
+          "t": "艾草香囊\n艾草×2",
+          "dis": true
+        },
+        {
+          "k": "sachet_mix",
+          "t": "四味香囊\n薄荷×1 菊×1 艾草×1 金银花×1",
+          "dis": false
+        }
+      ],
+      "dan": {
+        "goods": {
+          "tea_mint": 1
+        },
+        "herbs": {
+          "mint": 1,
+          "ju": 1,
+          "ai": 1,
+          "jyh": 1
+        },
+        "info": "扇火（6/6）",
+        "toast": "做好一份 薄荷茶，放进行囊\n可以送给知了、松云师父或阿墨"
+      }
+    },
+    "slip": {
+      "mapActs": {
+        "sub": "云栖小院 · 金色箭头：去竹林听雨，静坐满一分钟（先从这里出去）",
+        "body": "×\n山中地图\n云栖小院 · 金色箭头：去竹林听雨，静坐满一分钟（先从这里出去）\n青崖小观 道观\n跟道长做八段锦、种药采药、煮茶缝香囊、上观星台、抄经或随手抚琴、取今日一句、静室打坐\n怎么走：山脚右路上山\n前往\n│\n山脚岔路口 左路去佛寺，右路去道观\n路边采一把草药（每天一次）\n怎么走：山门外往下走\n还没去过\n│\n山门外 佛寺「云栖小院」门前\n走走看看\n怎么走：起点\n前往\n│\n云栖小院 佛寺院子你在这里\n跟唱敲木鱼、求签、坐下钓鱼、撞钟、扫落叶\n怎么走：山门外往上进山门\n│\n东院 抄经堂、禅堂、竹林雨亭\n抄一句、打坐听唱诵、听雨\n怎么走：小院右侧往东\n还没去过",
+        "hasQiuqian": true
+      },
+      "act": "香炉旁 · 求签",
+      "first": {
+        "shown": true,
+        "text": "玄之又玄，众妙之门",
+        "ch": "《道德经》第 1 章",
+        "note": "纸签寄语，不算命、不论吉凶。每天一张。",
+        "book": [
+          {
+            "date": "2026-11-13",
+            "ch": 1,
+            "text": "玄之又玄，众妙之门"
+          }
+        ]
+      },
+      "second": {
+        "toast": "今日已求，明日再来",
+        "shown": true,
+        "ch": "《道德经》第 1 章 · 今日已求，明日再来"
+      },
+      "hallBtn": [
+        "开始跟唱",
+        "求签"
+      ],
+      "hallSecond": "今日已求，明日再来",
+      "bookTab": {
+        "sub": "收过 1 张纸签，只当寄语，不论吉凶",
+        "list": "「玄之又玄，众妙之门」《道德经》第 1 章 · 2026-11-13 · 只当寄语"
+      }
+    },
+    "sweep": {
+      "start": "还剩 16 片落叶",
+      "n": {
+        "total": 16,
+        "got": 0,
+        "falling": 0
+      },
+      "end": {
+        "info": "落叶扫净了 · 庭院清净 +1（累计 1）· 用时 4 秒（最快一次） · 「天下之至柔，驰骋天下之至坚」（只当寄语）",
+        "got": {
+          "got": 16,
+          "total": 16,
+          "done": true,
+          "result": "落叶扫净了 · 庭院清净 +1（累计 1）· 用时 4 秒（最快一次） · 「天下之至柔，驰骋天下之至坚」（只当寄语）",
+          "clean": 1,
+          "task": true
+        }
+      }
+    },
+    "ok": {
+      "date": true,
+      "herbPlant": {
+        "herb": "mint",
+        "date": "2026-11-12",
+        "water": false
+      },
+      "herbNoSel": true,
+      "herbWater": true,
+      "herbHarvest": true,
+      "herbDan": true,
+      "slipFirst": true,
+      "slipSecond": true,
+      "slipMap": true,
+      "sweep": true,
+      "console": true
+    }
+  }
+}

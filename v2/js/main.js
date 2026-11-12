@@ -29,7 +29,7 @@ const Game={
  game:null,started:false,mg:null,
  ui:{
   _blocked:false,
-  blocked(ignoreMg){return !Game.started||!$('qian').classList.contains('hidden')||!$('bag').classList.contains('hidden')||!$('map').classList.contains('hidden')||Dialog.open||(!ignoreMg&&!!Game.mg)},
+  blocked(ignoreMg){return !Game.started||!$('qian').classList.contains('hidden')||!$('slip').classList.contains('hidden')||!$('bag').classList.contains('hidden')||!$('map').classList.contains('hidden')||Dialog.open||(!ignoreMg&&!!Game.mg)},
   showLogin(){const n=Store.get('nick','');$('nick').value=n;$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     $('enter').textContent=n?'继续，'+n:'进入';document.querySelector('#login h1').textContent='山中半日'},
   setPlace(p){$('place').textContent='· '+p},
@@ -68,7 +68,7 @@ const Game={
   const loop=()=>{if(!Game._mapOpen||$('map').classList.contains('hidden')){Game._mapOpen=false;return}Mini.draw($('mapCv'));requestAnimationFrame(loop)};requestAnimationFrame(loop)},
  renderMap(){const w=window.__world,cur=w&&w.mapId,seen=Store.get('visited',[]);const tg=Mini.target();
   $('mapSub').textContent=(w?w.M.name:'')+(tg?' · 金色箭头：'+tg.label+(tg.far?'（先从这里出去）':''):' · 今日小事都做完了');Mini.draw($('mapCv'),true);
-  const acts=id=>{const M=MAPS[id];return [...new Set((M.hotspots||[]).filter(h=>h.game||h.qian||h.wild).map(h=>h.label.split(' · ').pop()))].slice(0,8).join('、')};
+  const acts=id=>{const M=MAPS[id];return [...new Set((M.hotspots||[]).filter(h=>h.game||h.qian||h.wild||h.slips).map(h=>h.label.split(' · ').pop()))].slice(0,8).join('、')};
   $('mapBody').innerHTML='<div class="mapRoute">'+Game.PLACES.map((p,i)=>{const here=p.id===cur,been=seen.includes(p.id);
    return (i?'<div class="mapLink">│</div>':'')+'<div class="mapPl'+(here?' here':'')+'"><div class="mpN">'+p.name+' <small>'+p.sub+'</small>'+(here?'<span class="tag">你在这里</span>':'')+'</div>'
     +'<div class="mpA">'+(acts(p.id)||'走走看看')+'</div><div class="mpR">怎么走：'+p.route+'</div>'+(here?'':(been?'<button class="mpGo" data-go="'+p.id+'">前往</button>':'<button class="mpGo" disabled>还没去过</button>'))+'</div>'}).join('')+'</div>';
@@ -89,7 +89,7 @@ const Game={
   const L=$('robeList');L.innerHTML='';Robe.TIERS.forEach(t=>{const ok=un.includes(t),cur=Robe.cur.id===t.id;const d=document.createElement('div');d.className='sw'+(ok?'':' lock')+(cur?' cur':'');d.dataset.id=t.id;
    d.innerHTML='<span class="chip" style="background:'+Robe.chipColor(t)+'">'+(ok?'':'🔒')+'</span><span class="nm">'+t.name+'</span><span class="cd">'+(ok?(cur?'穿着中':'点击换上'):'累计登录 '+t.days+' 天解锁<br>还差 '+(t.days-Robe.days)+' 天')+'</span>';
    if(ok)d.onclick=()=>{if(!cur){Sfx.ui();Game.setRobe(t,true)}};L.appendChild(d)});
-  Game.refreshFish();Game.renderTasks();Dao.renderTab()},
+  Game.refreshFish();Game.renderTasks();Dao.renderTab();Slips.renderBook()},
  renderTasks(){const L=Tasks.list(),n=L.filter(t=>t.done).length;$('taskSub').textContent=Tasks.state().date+' · 今日小事 '+n+'/3 · 每天按日期换新';const by=Sit.by();$('sitTotal').innerHTML='累计静坐 <b>'+Sit.fmt(Sit.total())+'</b><small>禅堂 '+Sit.fmt(by.zen||0)+' · 竹林 '+Sit.fmt(by.rain||0)+'</small>';
   $('taskList').innerHTML=L.map(t=>'<div class="task'+(t.done?' done':'')+'" data-id="'+t.id+'"><span class="ck">'+(t.done?'✓':'')+'</span><span>'+t.name+'</span></div>').join('')},
  refreshFish(){const book=Store.get('fishbook',{});const n=FISH.filter(f=>book[f.id]).length;$('fishSub').textContent='已收集 '+n+' / '+FISH.length+' 种（在小院池塘钓鱼）';
@@ -97,11 +97,20 @@ const Game={
   FISH.forEach(f=>{const e=book[f.id];const c=document.createElement('div');c.className='fc'+(e?'':' un');c.appendChild(fishImg(f,!e));
    c.insertAdjacentHTML('beforeend','<div>'+(e?f.name:'？？？')+'</div><small>'+(e?'钓到 '+e.n+' 次 · 最大 '+e.max+'cm':(f.rare>=3?'稀有':'尚未遇见'))+'</small>');g.appendChild(c)})},
  onCanvas(p){const t=p&&p.event&&p.event.target;return !t||t.tagName==='CANVAS'}, // 只认落在画布上的点按（DOM 按钮上的按下不算）
+ pointerWorld(scene,p){
+  const cam=scene.cameras.main,canvas=scene.game.canvas,r=canvas.getBoundingClientRect();
+  let sx,sy;const ev=p.event||p.originalEvent;
+  if(ev&&typeof ev.clientX==='number'&&r.width&&r.height){
+   sx=(ev.clientX-r.left)*(scene.scale.width/r.width);
+   sy=(ev.clientY-r.top)*(scene.scale.height/r.height);
+  }else{sx=p.x;sy=p.y}
+  return cam.getWorldPoint(sx,sy);
+ },
  MG:{fishing:'Fishing',muyu:'Muyu',bell:'Bell',sweep:'Sweep',copy:'Copy',zen:'Zen',rain:'Rain',taiji:'Taiji',herb:'Herb',dan:'Dan',star:'Star',qin:'Qin',jingshi:'Jingshi'},
  startMinigame(id){const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);sc.sleep('World');sc.run(Game.MG[id])},
  endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();sc.wake('World');
   const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.mapId);w.hot=null;if(w.M.plots)w.drawPlots()},
- exit(){Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();$('bag').classList.add('hidden');$('qian').classList.add('hidden');Game.ui.setAct(null);Game.ui.showLogin()},
+ exit(){Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();$('bag').classList.add('hidden');$('qian').classList.add('hidden');$('slip').classList.add('hidden');Game.ui.setAct(null);Game.ui.showLogin()},
 };
 window.Game=Game;
 // —— DOM 事件 ——
@@ -112,9 +121,11 @@ $('act').onclick=e=>{e.stopPropagation();Sfx.ui();Game.ui.act()};
 $('btnBag').onclick=()=>{Sfx.ui();$('map').classList.add('hidden');Game._mapOpen=false;$('bag').classList.toggle('hidden');Game.renderBag()};
 $('coachOk').onclick=e=>{e.stopPropagation();Sfx.ui();Game.coachDone()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.add('hidden'));
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['robe','fish','task','dao'].forEach(t=>$('tab-'+t).classList.toggle('hidden',b.dataset.tab!==t))});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['robe','fish','task','dao','slip'].forEach(t=>$('tab-'+t).classList.toggle('hidden',b.dataset.tab!==t))});
 $('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();$('qian').classList.add('hidden')};
 $('qian').addEventListener('pointerdown',e=>e.stopPropagation());
+$('slipClose').onclick=e=>{e.stopPropagation();Sfx.ui();$('slip').classList.add('hidden')};
+$('slip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();Dialog.next()});
 $('btnMute').onclick=()=>{Sfx.setMuted(!Sfx.muted)};
 document.addEventListener('mute',e=>{$('btnMute').textContent=e.detail?'声音：关':'声音：开';const m=window.__muyu;if(m&&m.chant)m.chant.setMuted(e.detail)});

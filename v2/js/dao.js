@@ -16,7 +16,7 @@ const REACT={
 const $=id=>document.getElementById(id);
 const D={HERBS,GOODS,GIFT_NPC,
  today(){return Store.P.get('date')||Store.localDate()},
- hour(){const q=Store.P.get('hour');return q!==null&&q!==''?+q:new Date().getHours()},
+ hour(){const q=Store.P.get('hour');return q!==null&&q!==''?+q:Store.shanghaiHour()},
  isNight(){const h=D.hour();return h>=19||h<5},
  inv(){return Store.get('inv',{herbs:{},goods:{}})},
  add(kind,id,n=1){const v=D.inv();v[kind][id]=(v[kind][id]||0)+n;if(v[kind][id]<=0)delete v[kind][id];Store.set('inv',v);Game.renderBag&&Game.renderBag()},

@@ -14,12 +14,13 @@ class HerbScene extends Phaser.Scene{
  create(){
   this.add.image(0,0,'map_dao').setOrigin(0);this.beds=MAPS.dao.plots;this.cx=80;this.cy=470;
   this.add.image(128,600,'spr_p_basket').setOrigin(.5,1);
-  this.imgs=[];this.zones=this.beds.map(([x0,y0,x1,y1],i)=>{const z=this.add.zone((x0+x1)/2,(y0+y1)/2,x1-x0+6,y1-y0+6).setInteractive();z.on('pointerdown',p=>{if(Game.onCanvas(p))this.tapPlot(i)});return z});
+  this.imgs=[];
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');
   Game.ui.mgOpen('药圃 · 种药采药','',[{id:'water',label:'浇水'}]);
   Game.ui.onMgBtn=id=>{if(id==='water')this.water()};
-  this.sel='mint';this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
+  this.sel=null;this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
+  this.input.on('pointerdown',p=>{if(!Game.onCanvas(p)||Game.ui.blocked(true))return;const w=Game.pointerWorld(this,p);this.lastClick={x:w.x,y:w.y};const i=this.hitPlot(w.x,w.y);if(i>=0)this.tapPlot(i)});
   if(!Store.get('herb_starter',0)){Store.set('herb_starter',1);Object.keys(Dao.HERBS).forEach(k=>Dao.add('herbs',k,1));
    this.time.delayedCall(400,()=>Game.ui.toast('明溪道长递来一小篮草药：薄荷、菊、艾草、金银花各一份<br><span style="font-size:12px;opacity:.85">可以先拿去丹房试试</span>',4200))}
   this.draw();window.__herb=this;
@@ -29,22 +30,25 @@ class HerbScene extends Phaser.Scene{
   const z=cam.zoom;this.fs=por?[8,9]:[Math.min(8,14/z),Math.min(9,15/z)];if(this.pick)this.draw()}
  draw(){const P=Dao.plots();this.imgs.forEach(i=>i.destroy());this.imgs=[];
   this.beds.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);
+   if(p&&p.water&&st!=='empty'){const wet=this.add.ellipse((x0+x1)/2,(y0+y1)/2+2,(x1-x0)*.92,(y1-y0)*.72,0x2a160c,.48);this.imgs.push(wet)}
    if(st==='empty'){const t=this.add.text((x0+x1)/2,(y0+y1)/2,'空地',{fontSize:this.fs[1]+'px',color:'#f3e3c3',resolution:8}).setOrigin(.5).setAlpha(.7);this.imgs.push(t);return}
-   const tex=st==='ready'?Dao.HERBS[p.herb].tex:(st==='young'?'spr_h_young':'spr_h_seed');
-   plantBed(this,[x0,y0,x1,y1],tex,st,this.imgs,null);
-   const lbl=st==='ready'?Dao.HERBS[p.herb].name+' · 可以收了':Dao.HERBS[p.herb].name+(st==='young'?' · 浇过水了':' · 刚种下');
+   const tex=st==='ready'?Dao.HERBS[p.herb].tex:'spr_h_young'; // 种下即见幼苗
+   plantBed(this,[x0,y0,x1,y1],tex,st==='seed'?'young':st,this.imgs,null);
+   const wait='再登录 1 天可收';
+   const lbl=st==='ready'?Dao.HERBS[p.herb].name+' · 可以收了':Dao.HERBS[p.herb].name+(st==='young'?' · 浇过水了 · '+wait:' · 刚种下 · '+wait);
    const t=this.add.text((x0+x1)/2,y0+3,lbl,{fontSize:this.fs[0]+'px',color:st==='ready'?'#ffe2a0':'#f3e3c3',stroke:'#2b1d16',strokeThickness:this.fs[0]<8?1.5:2,resolution:8}).setOrigin(.5,0).setDepth(5);this.imgs.push(t)});
   this.pick.innerHTML=Object.entries(Dao.HERBS).map(([k,h])=>'<div class="pk'+(k===this.sel?' sel':'')+'" data-k="'+k+'"><img src="assets/spr/'+h.tex.slice(4)+'.png">'+h.name+' <small>'+Dao.count('herbs',k)+'</small></div>').join('');
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw()}});
   const n=P.filter(p=>Dao.plotStage(p)==='ready').length;
-  Game.ui.mgInfo('今天 '+Dao.today()+' · 选好下面的草，点空地种下（种子道长管够）。种下的要过了今天才能收'+(n?' · 有 '+n+' 块地可以收了，点一下就收':''))}
+  Game.ui.mgInfo('今天 '+Dao.today()+' · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收'+(n?' · 有 '+n+' 块地可以收了，点一下就收':'')+(this.sel?' · 已选 '+Dao.HERBS[this.sel].name:''))}
+ hitPlot(x,y){let best=-1,bd=1e9;this.beds.forEach(([x0,y0,x1,y1],i)=>{const pad=10;if(x>=x0-pad&&x<=x1+pad&&y>=y0-pad&&y<=y1+pad){const cx=(x0+x1)/2,cy=(y0+y1)/2,d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=i}}});return best}
  tapPlot(i){if(Game.ui.blocked(true))return;const P=Dao.plots(),p=P[i],st=Dao.plotStage(p);
-  if(st==='empty'){P[i]={herb:this.sel,date:Dao.today(),water:false};Dao.setPlots(P);Sfx.rustle();this.dirt(i);Tasks.hit('herb');Game.ui.toast('种下一垄 <b>'+Dao.HERBS[this.sel].name+'</b>，过了今天再来收')}
-  else if(st==='ready'){P[i]=null;Dao.setPlots(P);Dao.add('herbs',p.herb,2);Sfx.rustle();Sfx.chime();this.dirt(i);Tasks.hit('herb');Store.set('herb_harvest',Store.get('herb_harvest',0)+1);Game.ui.toast('收了 <b>'+Dao.HERBS[p.herb].name+' × 2</b>，放进行囊')}
-  else{Sfx.soft();Game.ui.toast(Dao.HERBS[p.herb].name+'还小，明天再来看看')}
+  if(st==='empty'){if(!this.sel){Game.ui.toast('先从左侧选一种种子');return}P[i]={herb:this.sel,date:Dao.today(),water:false};Dao.setPlots(P);Sfx.rustle();this.dirt(i);Tasks.hit('herb');Game.ui.toast('种下'+Dao.HERBS[this.sel].name);Game.renderBag&&Game.renderBag()}
+  else if(st==='ready'){const n0=Dao.count('herbs',p.herb);P[i]=null;Dao.setPlots(P);Dao.add('herbs',p.herb,2);Sfx.rustle();Sfx.chime();this.dirt(i);Tasks.hit('herb');Store.set('herb_harvest',Store.get('herb_harvest',0)+1);Game.ui.toast('收了 <b>'+Dao.HERBS[p.herb].name+' × 2</b>，行囊里现在有 '+(n0+2)+' 份，可以拿去丹房');Game.renderBag&&Game.renderBag()}
+  else{Sfx.soft();Game.ui.toast(Dao.HERBS[p.herb].name+'还小，再登录 1 天可收（北京时间明天 0:00 后）')}
   this.draw()}
- water(){const P=Dao.plots();let n=0;P.forEach(p=>{if(p&&Dao.plotStage(p)==='seed'){p.water=true;n++}});Dao.setPlots(P);
-  if(!n){Game.ui.toast('没有需要浇水的地');return}Sfx.splash&&Sfx.splash(.3);
+ water(){const P=Dao.plots();let n=0;P.forEach(p=>{if(p&&(Dao.plotStage(p)==='seed'||(Dao.plotStage(p)==='young'&&!p.water))){p.water=true;n++}});Dao.setPlots(P);
+  if(!n){Game.ui.toast('没有需要浇水的地');return}Sfx.splash&&Sfx.splash(.3);Game.ui.toast('浇过水了 · 再登录 1 天可收');
   this.beds.forEach(([x0,y0,x1,y1])=>{for(let k=0;k<10;k++){const d=this.add.rectangle(x0+Math.random()*(x1-x0),y0-20,1,3,0xbfe0f0,.9);this.tweens.add({targets:d,y:y0+Math.random()*(y1-y0),alpha:0,duration:500+Math.random()*300,onComplete:()=>d.destroy()})}});
   this.time.delayedCall(500,()=>this.draw())}
  dirt(i){const [x0,y0,x1,y1]=this.beds[i];for(let k=0;k<8;k++){const p=this.add.rectangle((x0+x1)/2,(y0+y1)/2,2,2,0x7a5236);this.tweens.add({targets:p,x:p.x+(Math.random()*40-20),y:p.y-6-Math.random()*8,alpha:0,duration:500,onComplete:()=>p.destroy()})}}
