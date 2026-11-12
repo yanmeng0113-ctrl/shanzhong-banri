@@ -1,0 +1,69 @@
+/* 云栖小院 · 新中式水墨 × 暖灯 */
+:root{
+  --paper:#f3ecdf; --ink:#2b2a28; --ink2:#5a5650; --dan:#9a948a; --dai:#4c5c5a; --zhu:#b5523b; --deng:#e9b36a;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --sky1:#e9e3d6; --sky2:#f6f1e7; --sun:#d98a5c; --mist:#f3ecdf; --fg:#2b2a28; --card:rgba(250,246,238,.82); --line:rgba(43,42,40,.16);
+  --m0:#c9c6bd; --m1:#a9aba4; --m2:#7e8682; --m3:#4f5a57; --glow:rgba(233,179,106,0);
+  --safe-b:env(safe-area-inset-bottom,0px);--foot-h:calc(30px + var(--safe-b));
+}
+body[data-period=dawn]{--sky1:#e8d8cf;--sky2:#f4e6d6;--sun:#e7a27b;--mist:#f2e3d6;--m0:#d2c3bd;--m1:#b2a8a8;--m2:#867f84;--m3:#545158;--glow:rgba(233,179,106,.15)}
+body[data-period=day]{--sky1:#dfe3df;--sky2:#f5f1e6;--sun:#efc58f;--mist:#f3efe4}
+body[data-period=dusk]{--sky1:#c9a6a0;--sky2:#ecc9a4;--sun:#d9733f;--mist:#e8c3a6;--m0:#b89490;--m1:#94777b;--m2:#6b5560;--m3:#3f3540;--glow:rgba(233,160,90,.25)}
+body[data-period=night]{--sky1:#151a24;--sky2:#2a3242;--sun:#f4ecd2;--mist:#2b3343;--fg:#eae4d6;--card:rgba(30,34,44,.82);--line:rgba(234,228,214,.16);
+  --m0:#2c3446;--m1:#252c3b;--m2:#1d2330;--m3:#141821;--glow:rgba(233,179,106,.35)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--sky1);color:var(--fg);font-family:var(--sans);overscroll-behavior:none}
+body{background:linear-gradient(180deg,var(--sky1),var(--sky2));transition:background 2s}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:relative;min-height:100%;display:flex;flex-direction:column}
+#paper-grain{position:fixed;inset:0;pointer-events:none;opacity:.07;z-index:50;mix-blend-mode:multiply}
+body[data-period=night] #paper-grain{opacity:.05;mix-blend-mode:screen}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.title{flex:1;text-align:center;font-family:var(--serif);font-size:17px;letter-spacing:.3em;text-shadow:0 1px 6px var(--sky2)}
+.tb-right{display:flex;gap:6px}
+.icon{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:15px}
+.icon.off{color:var(--zhu)}
+.chip{border:1px solid var(--line);background:var(--card);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:999px;padding:8px 16px;font-size:14px;letter-spacing:.08em;transition:transform .2s,background .3s}
+.chip:active{transform:scale(.96)}
+.chip.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+body[data-period=night] .chip.primary{background:var(--deng);color:#2b2a28;border-color:var(--deng)}
+.chip.ghost{background:transparent}
+.chip.on{background:var(--dai);color:var(--paper)}
+#stage{flex:1;position:relative}
+.scene{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;padding:64px 16px calc(var(--foot-h) + 16px)}
+.scene .landscape{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.scene .fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.scene .layer{position:relative;z-index:6}
+.star{fill:#f4ecd2;animation:twinkle 4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.25}}
+.sun{filter:blur(1px);opacity:.85}
+#disclaimer{position:fixed;left:0;right:0;bottom:0;z-index:45;text-align:center;font-size:11px;letter-spacing:.12em;color:var(--fg);opacity:.62;padding:6px 8px calc(6px + var(--safe-b));min-height:var(--foot-h);background:linear-gradient(0deg,var(--sky2) 55%,transparent);pointer-events:none}
+body[data-scene=zen] #disclaimer,body[data-scene=tea][data-period=night] #disclaimer{color:#efe6d4;background:linear-gradient(0deg,#1a1512 55%,transparent)}
+#toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-10px);background:var(--ink);color:var(--paper);padding:8px 18px;border-radius:999px;font-size:14px;letter-spacing:.08em;opacity:0;transition:.4s;z-index:90;pointer-events:none;max-width:86vw;text-align:center}
+#toast.on{opacity:.92;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(20,18,16,.38);opacity:0;transition:opacity .3s;padding:20px}
+.modal.on{opacity:1}
+.modal-card{position:relative;width:min(420px,100%);max-height:84vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:14px;padding:24px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.25);transform:translateY(10px);transition:transform .3s}
+.modal.on .modal-card{transform:none}
+.modal-card h3{font-family:var(--serif);letter-spacing:.2em;margin:0 0 8px;font-weight:600}
+.modal-x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:24px;color:var(--ink2)}
+.modal .chip{background:rgba(255,255,255,.5);color:var(--ink)}
+.menu-list{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.row{display:flex;align-items:center;gap:10px;margin:12px 0}
+.row input[type=range]{flex:1}
+input[type=range]{accent-color:var(--dai)}
+.muted{opacity:.66}.small{font-size:12px;line-height:1.7}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.serif{font-family:var(--serif)}
+.timer{display:flex;flex-direction:column;align-items:center;gap:10px}
+.timer-opts{display:flex;gap:8px;justify-content:center}
+.timer-run{display:flex;align-items:center;gap:12px}
+.timer-left{font-family:var(--serif);font-size:28px;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.hint{font-size:13px;letter-spacing:.1em;opacity:.75;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media (min-width:900px){.scene{padding-top:76px}.title{font-size:19px}}
+
+body[data-scene=zen] .title,body[data-period=night][data-scene=copy] .title,body[data-period=dusk][data-scene=copy] .title{color:#efe6d4;text-shadow:0 1px 8px rgba(0,0,0,.5)}

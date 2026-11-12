@@ -1,0 +1,73 @@
+{
+ "format": "yunqi.chant.v1",
+ "id": "qingjing",
+ "title": "太上老君说常清静经（第一段）",
+ "source": "维基文库《太上老君說常清靜經》，出自正統道藏；见 texts/qingjing.simp.json",
+ "pending": true,
+ "note": "韵腔音频待 Zeno 提供：把 segNN.mp3 放进本目录，填好 src、duration、charTimes 后把 pending 改成 false 即可接入。",
+ "segments": [
+  {
+   "src": null,
+   "text": "大道无形生育天地",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "大道无情运行日月",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "大道无名长养万物",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "吾不知其名强名曰道",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "夫道者有清有浊有动有静",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "天清地浊天动地静",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "降本流末而生万物",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "清者浊之源动者静之基",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  },
+  {
+   "src": null,
+   "text": "人能常清静天地悉皆归",
+   "duration": null,
+   "charTimes": null,
+   "beats": []
+  }
+ ]
+}

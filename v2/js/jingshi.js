@@ -1,0 +1,79 @@
+// 静室打坐（道观）：素墙、矮几小香炉一缕烟、窗外松影在地上轻轻晃；蒲团打坐，呼吸光圈（吸 4 呼 6），
+// 时长 5/10/15 分钟或不限；可选跟读《清静经》前三段（texts/qingjing.simp.json，维基文库正统道藏本，verify.py 校验），
+// 字幕一句一句出现、逐字点亮（只有字幕，不配人声，不用 TTS）；时长计入累计静坐（来源 jingshi）。?fastsit 仅测试用。
+class JingshiScene extends Phaser.Scene{
+ constructor(){super('Jingshi')}
+ create(){
+  this.W=320;this.H=320;this.add.image(0,0,'bg_jingshi').setOrigin(0);
+  this.cameras.main.fadeIn(450,10,8,6);Sfx.ambient('zen');Sfx.music('jingshi');
+  // 窗光投在地上 + 松影晃动
+  this.light=this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+  this.light.fillStyle(0xfff6dc,.10);this.light.fillPoints([{x:176,y:206},{x:262,y:206},{x:318,y:300},{x:206,y:300}],true);
+  this.shade=this.add.graphics();this.shBlobs=[];for(let i=0;i<14;i++)this.shBlobs.push({x:200+Math.random()*90,y:220+Math.random()*60,r:6+Math.random()*9,ph:Math.random()*6});
+  // 一缕香烟
+  this.smoke=[];this.smokeT=0;
+  this.sitTex=new Robe.RobeTex(this,'sit_src','sit_mask','hero_sit',{fw:32,fh:42,n:2,cols:2});this.sitTex.apply(Robe.cur,Robe.cur,1);
+  new Robe.RobeTex(this,'hero_src','hero_mask','hero');
+  this.sx=168;this.sy=238;
+  this.add.ellipse(this.sx,this.sy-2,34,8,0x1a120c,.35);
+  this.cushion=this.add.image(this.sx,this.sy,'spr_cushion').setOrigin(.5,1);
+  this.stand=this.add.image(this.sx,this.sy-6,'hero',22).setOrigin(.5,45/48);
+  this.sit=this.add.image(this.sx,this.sy,'hero_sit',1).setOrigin(.5,1).setVisible(false);
+  this.ring=this.add.circle(this.sx,this.sy-22,18).setStrokeStyle(1.5,0xf2f0d8,.7).setVisible(false);
+  this.ringGlow=this.add.circle(this.sx,this.sy-22,18,0xf2f0d8,.08).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+  this.breathTxt=this.add.text(this.sx,this.sy-62,'',{fontSize:'8px',color:'#fffbe8',resolution:6}).setOrigin(.5).setAlpha(.85);
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
+  this.mins=Store.get('js_mins',10);this.breathOn=Store.get('js_breath',true);this.readOn=Store.get('js_read',false);
+  this.fast=Store.P.has('fastsit');this.state='ready';this.elapsed=0;this.saved=0;
+  this.sub=document.getElementById('subtitle');
+  fetch('texts/qingjing.simp.json').then(r=>r.json()).then(d=>{this.src=d.source;
+   this.lines=d.paras.slice(0,3).flatMap(p=>p.split(/(?<=[。；？])/).map(s=>s.trim()).filter(Boolean))});
+  Game.ui.mgOpen('静室 · 打坐',this.readyInfo(),this.readyBtns());Game.ui.onMgBtn=id=>this.onBtn(id);
+  window.__jingshi=this;
+ }
+ readyInfo(){return '选好时长，坐上蒲团 · 累计静坐 '+Sit.fmt(Sit.total())}
+ readyBtns(){return [...[5,10,15].map(m=>({id:'m'+m,label:m+' 分钟',ghost:true,on:this.mins===m})),{id:'m0',label:'不限时',ghost:true,on:this.mins===0},
+  {id:'read',label:'跟读《清静经》：'+(this.readOn?'开':'关'),ghost:true,on:this.readOn},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'sit',label:'坐上蒲团'}]}
+ sitBtns(){return [{id:'read',label:'跟读：'+(this.readOn?'开':'关'),ghost:true,on:this.readOn},{id:'breath',label:'光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'rise',label:'起身'}]}
+ fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2+(W<H?12:0),W<H?this.H/2:196)}
+ btns(){Game.ui.mgBtns(this.state==='sitting'?this.sitBtns():this.readyBtns())}
+ onBtn(id){
+  if(id[0]==='m'&&this.state==='ready'){this.mins=+id.slice(1);Store.set('js_mins',this.mins);this.btns()}
+  if(id==='breath'){this.breathOn=!this.breathOn;Store.set('js_breath',this.breathOn);this.btns();if(!this.breathOn){this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('')}}
+  if(id==='read'){this.readOn=!this.readOn;Store.set('js_read',this.readOn);this.btns();if(!this.readOn)this.sub.innerHTML='';else if(this.state==='sitting')this.startRead()}
+  if(id==='sit'&&this.state==='ready')this.sitDown();
+  if(id==='rise'&&this.state==='sitting')this.end(false);
+  if(id==='again'&&this.state==='done'){this.state='ready';this.stand.setVisible(true).setAlpha(1).setY(this.sy-6);this.cushion.setVisible(true);this.sit.setVisible(false);this.btns();Game.ui.mgInfo(this.readyInfo())}}
+ sitDown(){this.state='sitting';Sfx.soft();this.btns();
+  this.tweens.add({targets:this.stand,y:this.sy+2,scaleY:.86,alpha:0,duration:420,ease:'Quad.easeIn',onComplete:()=>{this.stand.setVisible(false).setScale(1);this.cushion.setVisible(false);
+   this.sit.setVisible(true).setScale(1.06,.92);this.tweens.add({targets:this.sit,scaleX:1,scaleY:1,duration:260,ease:'Back.easeOut'})}});
+  this.elapsed=0;this.saved=0;this.target=this.mins?this.mins*60/(this.fast?60:1):0;if(this.readOn)this.startRead()}
+ // 跟读：一句一句，每字约 0.55 秒点亮，句间停 2.2 秒；读完三段从头再来
+ startRead(){this.li=this.li||0;this.readT=0;this.readK=-1;this.showLine()}
+ showLine(){if(!this.lines)return;const L=this.lines[this.li%this.lines.length];Chant.renderSubtitle(this.sub,L,'《清静经》'+(this.li%this.lines.length+1)+'/'+this.lines.length+' · 维基文库 正统道藏本');Chant.highlight(this.sub,-1);this.readT=0;this.readK=-1}
+ tickRead(s){if(!this.readOn||!this.lines)return;const L=[...this.lines[this.li%this.lines.length]];this.readT+=s;const k=Math.floor(this.readT/.55);
+  if(k!==this.readK&&k<=L.length){this.readK=k;Chant.highlight(this.sub,k)}
+  if(this.readT>L.length*.55+2.2){this.li++;this.showLine()}}
+ commit(){const d=this.elapsed-this.saved;if(d>=1){Sit.add(d,'jingshi');this.saved+=Math.floor(d)}}
+ end(timeUp){this.state='done';this.commit();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');this.sub.innerHTML='';Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
+  this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
+  Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));
+  Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp}}
+ cleanup(){if(this.state==='sitting')this.commit();this.sub.innerHTML=''}
+ update(t,dt){const s=Math.min(dt,50)/1000;
+  // 松影
+  const g=this.shade;g.clear();const sw=Math.sin(t/2300)*4+Math.sin(t/900)*1.2;
+  this.shBlobs.forEach(b=>{g.fillStyle(0x2a2418,.16);g.fillEllipse(b.x+sw*(b.y-200)/60+Math.sin(t/1300+b.ph)*1.5,b.y,b.r*2,b.r*.8)});
+  // 香烟：细小烟点向上飘、左右摆、渐淡
+  this.smokeT-=dt;if(this.smokeT<=0){this.smokeT=110;const p=this.add.circle(117,185,1.2,0xf4f0e6,.55);p.life=0;p.ph=Math.random()*6;this.smoke.push(p)}
+  this.smoke=this.smoke.filter(p=>{p.life+=s;p.y-=7*s;p.x=117+Math.sin(p.life*1.4+p.ph*.2)*p.life*2.4;p.setRadius(1.2+p.life*.5);p.setAlpha(Math.max(0,.5-p.life*.075));if(p.life>6.5){p.destroy();return false}return true});
+  {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600),e=B.e;
+   if(this.state==='sitting'){this.sit.setScale(1+e*.015,1+e*.04);
+    if(this.breathOn){const r=16+e*22;this.ring.setVisible(true).setRadius(r).setStrokeStyle(1.5,0xf2f0d8,.35+.45*e);this.ringGlow.setVisible(true).setRadius(r).setAlpha(.04+.08*e);
+     this.breathTxt.setText(B.inh?'吸 ……':'呼 ……').setY(this.sy-50-e*18);const ph=B.inh?'in':'out';if(ph!==this._ph){this._ph=ph;Sfx.breath(B.inh)}}}}
+  if(this.state!=='sitting')return;
+  this.elapsed+=s;if(this.elapsed-this.saved>=10)this.commit();if(this.elapsed>=60)Tasks.hit('jingshi');this.tickRead(s);
+  const tot=Sit.fmt(Sit.total()+this.elapsed-this.saved);
+  if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+tot);if(left<=0)this.end(true)}
+  else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+tot)}
+}

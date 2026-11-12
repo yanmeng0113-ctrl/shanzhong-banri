@@ -1,0 +1,158 @@
+{
+  "schema": "generate2dmap.hibit_plate.v1",
+  "tool": {
+    "name": "hibit_plate",
+    "version": "0.5.0"
+  },
+  "hibit": "forge.hibit.v1",
+  "source": {
+    "path": "../gen/zen2_t1.png",
+    "sha256": "92a51c9b3dc51d1111a7923b7bfd905f40e7a659d0bd02a0eccd9802ae166ab1",
+    "bytes": 983783,
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  "size": [
+    320,
+    320
+  ],
+  "crop": [
+    0,
+    0,
+    1024,
+    1024
+  ],
+  "focus": [
+    0.5,
+    0.5
+  ],
+  "colors": 32,
+  "palette": [
+    "#0a0504",
+    "#180805",
+    "#120e0d",
+    "#230d08",
+    "#21130e",
+    "#1c1917",
+    "#2f130e",
+    "#251c16",
+    "#3f1711",
+    "#26221f",
+    "#2f221a",
+    "#2f2722",
+    "#531c15",
+    "#392a1f",
+    "#352d27",
+    "#4c271d",
+    "#3e3128",
+    "#65251d",
+    "#46362b",
+    "#4e3c2f",
+    "#792e23",
+    "#653829",
+    "#554133",
+    "#5d4737",
+    "#664d3c",
+    "#6f5340",
+    "#916447",
+    "#a57651",
+    "#b6865e",
+    "#c5966e",
+    "#d5ac8e",
+    "#ebc8b1"
+  ],
+  "paletteGiven": false,
+  "seed": 0,
+  "smooth": 0,
+  "previewScale": 4,
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "draw at whole-number zoom (480x270 x4 = 1920x1080); never filter the plate"
+  },
+  "warnings": [],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_plate v1 (forge_hibit, the hi-bit studio recipe): cover crop of the painting to the plate aspect; one palette (k-means++ on luminance-weighted RGB, or a given palette); every source pixel indexed to its nearest palette colour and every plate pixel the colour covering most of its cell (majority, never a blend); forge_hibit.clean_isolated (lone pixels take the 4-neighbour majority unless 90 apart in luminance-weighted RGB); 3x3 majority smoothing passes; opaque; nearest preview only for review",
+    "notProven": [
+      "That the painting reads as the intended scene at the plate size (look at plate-x4.png at gameplay scale).",
+      "That characters and FX read against it: finish the sprites with their own palettes and look at a mock-up.",
+      "Where the walkable ground is: the tool does not find the floor line in the art."
+    ],
+    "checks": [
+      {
+        "id": "size",
+        "status": "pass",
+        "value": [
+          320,
+          320
+        ],
+        "threshold": [
+          320,
+          320
+        ]
+      },
+      {
+        "id": "opaque",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "colours",
+        "status": "pass",
+        "value": 32,
+        "threshold": 32
+      },
+      {
+        "id": "lone-pixels",
+        "status": "info",
+        "value": 0.00866,
+        "threshold": null,
+        "note": "share of plate pixels with no 4-neighbour of their colour (kept features: lights, stars, eyes)"
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 3.2,
+        "threshold": 2.0,
+        "note": "painting px per plate px; under 2x the majority has little to vote"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../gen/zen2_t1.png",
+        "sha256": "92a51c9b3dc51d1111a7923b7bfd905f40e7a659d0bd02a0eccd9802ae166ab1",
+        "bytes": 983783
+      }
+    ],
+    "outputs": [
+      {
+        "path": "plate.png",
+        "sha256": "c5fe137b6d041e216a580f17cf0c17ffd085e277267cfd8a4e97143aa06f36d1",
+        "bytes": 39574
+      },
+      {
+        "path": "plate-x4.png",
+        "sha256": "362c798f1b14b7481017202f60b88ce2aa4ade47c4728545624bdbd133c8b692",
+        "bytes": 68965
+      },
+      {
+        "path": "palette.json",
+        "sha256": "d57fea8d7a798b0ed5031e3411fd83a3d5b71a31e991bb8d82750aa8675bc011",
+        "bytes": 1362
+      },
+      {
+        "path": "shade-maps.json",
+        "sha256": "c763b887e755e9bd0b443d6b34b0f157e105435a1d3197211589e3d0177a5b4c",
+        "bytes": 1246
+      }
+    ],
+    "tool": {
+      "name": "hibit_plate",
+      "version": "0.5.0"
+    }
+  }
+}

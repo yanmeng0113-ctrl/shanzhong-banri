@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#080808"
+    },
+    {
+      "hex": "#0e0b0a"
+    },
+    {
+      "hex": "#140e0c"
+    },
+    {
+      "hex": "#1a1310"
+    },
+    {
+      "hex": "#201814"
+    },
+    {
+      "hex": "#271b16"
+    },
+    {
+      "hex": "#2e1f19"
+    },
+    {
+      "hex": "#272525"
+    },
+    {
+      "hex": "#36241b"
+    },
+    {
+      "hex": "#352f2d"
+    },
+    {
+      "hex": "#482f22"
+    },
+    {
+      "hex": "#3f3834"
+    },
+    {
+      "hex": "#4c3e37"
+    },
+    {
+      "hex": "#5d3c28"
+    },
+    {
+      "hex": "#3c4946"
+    },
+    {
+      "hex": "#5b463a"
+    },
+    {
+      "hex": "#495552"
+    },
+    {
+      "hex": "#6c4d3c"
+    },
+    {
+      "hex": "#5c6561"
+    },
+    {
+      "hex": "#7d807f"
+    },
+    {
+      "hex": "#8b8b88"
+    },
+    {
+      "hex": "#9e9891"
+    },
+    {
+      "hex": "#b5a79a"
+    },
+    {
+      "hex": "#bfaf9d"
+    },
+    {
+      "hex": "#cab79f"
+    },
+    {
+      "hex": "#d0bc9f"
+    },
+    {
+      "hex": "#d7c1a1"
+    },
+    {
+      "hex": "#ddc6a3"
+    },
+    {
+      "hex": "#e4cba2"
+    },
+    {
+      "hex": "#edd0a2"
+    },
+    {
+      "hex": "#f5d7a1"
+    },
+    {
+      "hex": "#f9e0a3"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of bell_t1.png, 32 colours, seed 0"
+}

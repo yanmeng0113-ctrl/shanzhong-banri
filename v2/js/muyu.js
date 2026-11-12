@@ -1,0 +1,67 @@
+// 跟唱敲木鱼：播放分段唱诵（mp3 接口），字幕逐字高亮；每个字一拍，光圈收拢到木鱼时敲击。
+class MuyuScene extends Phaser.Scene{
+ constructor(){super('Muyu')}
+ create(){
+  const W=320,H=320;this.W=W;this.H=H;
+  this.add.image(0,0,'bg_hall').setOrigin(0);           // Agnes 像素风殿内景（hibit_plate 量化）
+  // 灯火微光
+  this.lamps=[];[[34,108],[286,108],[46,52],[274,52]].forEach(([x,y])=>{const l=this.add.circle(x,y,16,0xe9b36a,.14).setBlendMode(Phaser.BlendModes.ADD);this.lamps.push(l);this.tweens.add({targets:l,alpha:.05,duration:1100+Math.random()*600,yoyo:true,repeat:-1})});
+  // 木鱼与木槌（Agnes 道具图）
+  this.mx=160;this.my=186;this.muyu=this.add.image(this.mx,this.my+27,'spr_muyu').setOrigin(.5,1);
+  // 木槌：握柄末端为支点，平时略抬起，敲击时下落、回弹
+  this.mallet=this.add.image(this.mx+42,this.my+12,'spr_mallet').setOrigin(.88,.9).setFlipX(true).setAngle(this.MAL_UP=36).setDepth(5);
+  this.tweens.add({targets:this.mallet,angle:this.MAL_UP+4,duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  this.target=this.add.circle(this.mx,this.my,25).setStrokeStyle(1,0xfff3d6,.35);
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
+  this.cameras.main.fadeIn(400,10,8,6);Sfx.ambient('hall');Sfx.music('muyu');
+  this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this.rings=[];this.hit=new Set();this.running=false;
+  this.chant=new Chant.ChantPlayer('audio/chant/xinjing/');
+  this.sub=document.getElementById('subtitle');
+  Game.ui.mgOpen('晚课 · 跟唱敲木鱼','光圈收拢到木鱼时轻触屏幕（或空格）',[{id:'start',label:'开始跟唱'}]);
+  this.chant.load().then(man=>{this.man=man;Chant.renderSubtitle(this.sub,man.segments[0].text,man.source+(man.placeholder?' · 占位音频':''))});
+  this.chant.onChar=(i,k)=>{if(k===0||k===-1){Chant.renderSubtitle(this.sub,this.man.segments[i].text,this.man.source+(this.man.placeholder?' · 占位音频':''))}Chant.highlight(this.sub,k)};
+  this.chant.onEnd=()=>this.finish();
+  Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin()};
+  this.input.on('pointerdown',p=>{if(!Game.ui.blocked(true)&&Game.onCanvas(p))this.strike()});
+  this.input.keyboard.on('keydown-SPACE',()=>this.strike());
+  this.combo=this.add.text(this.mx,this.my+38,'',{fontSize:'9px',color:'#ffd896',resolution:6}).setOrigin(.5);
+  window.__muyu=this;
+ }
+ fit(){const W=this.scale.width,H=this.scale.height;const z=Math.max(W/this.W,H/this.H);const cam=this.cameras.main;cam.setZoom(z);cam.centerOn(this.W/2,H/W>1.3?178:170)}
+ cleanup(){this.chant.stop();this.sub.innerHTML='';}
+ begin(){if(!this.man)return;this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
+ beatsNow(){const i=this.chant.seg;if(i<0)return null;return{i,beats:this.man.segments[i].beats,t:this.chant.time()}}
+ strike(){if(!this.running){Sfx.tok(false);this.bonk();return}
+  const b=this.beatsNow();this.bonk();Sfx.tok(true);if(!b)return;
+  let best=null;b.beats.forEach((bt,j)=>{const key=b.i+':'+j;if(this.hit.has(key))return;const d=b.t-bt;if(best===null||Math.abs(d)<Math.abs(best.d))best={d,key}});
+  if(!best||Math.abs(best.d)>0.32)return;
+  this.hit.add(best.key);const ad=Math.abs(best.d);
+  if(ad<0.09){this.stats.perfect++;this.judge('妙',0xffd896)}else if(ad<0.18){this.stats.good++;this.judge('好',0xf3ecdf)}else{this.stats.miss++;this.stats.combo=-1;this.judge(best.d<0?'早':'晚',0x9a948a)}
+  if(this.stats.perfect+this.stats.good>=10)Tasks.hit('muyu');
+  this.stats.combo++;this.stats.best=Math.max(this.stats.best,this.stats.combo);this.combo.setText(this.stats.combo>1?this.stats.combo+' 连击':'')}
+ bonk(){this.tweens.killTweensOf(this.muyu);this.muyu.setScale(1.06,.92);this.tweens.add({targets:this.muyu,scaleX:1,scaleY:1,duration:160,ease:'Back.easeOut'});
+  this.tweens.killTweensOf(this.mallet);this.mallet.setAngle(this.MAL_UP+10);
+  this.tweens.add({targets:this.mallet,angle:10,duration:65,ease:'Quad.easeIn',onComplete:()=>{
+   this.waves();
+   this.tweens.add({targets:this.mallet,angle:this.MAL_UP,duration:260,ease:'Back.easeOut'})}});
+}
+ // 敲击反馈：三道由木鱼向外扩散的声波圈（扁椭圆，淡米色）+ 两三粒木屑
+ waves(){const cy=this.my-2;this.waveN=(this.waveN||0)+1;
+  for(let k=0;k<3;k++){const w=this.add.ellipse(this.mx,cy,40,30).setStrokeStyle(1.5-k*.3,0xf3e3c3,.75-k*.15).setDepth(4);
+   this.tweens.add({targets:w,scaleX:1.9+k*.35,scaleY:1.7+k*.3,alpha:0,delay:k*90,duration:620,ease:'Sine.easeOut',onComplete:()=>w.destroy()})}
+  for(let k=0;k<2+Math.floor(Math.random()*2);k++){const p=this.add.rectangle(this.mx+10+Math.random()*10,cy-16,2,1,0x8a5a36).setDepth(6);
+   this.tweens.add({targets:p,x:p.x+(Math.random()-.2)*14,y:p.y+8+Math.random()*6,angle:Math.random()*180,alpha:0,duration:520,ease:'Quad.easeIn',onComplete:()=>p.destroy()})}}
+ judge(t,c){const x=this.add.text(this.mx,this.my-30,t,{fontSize:'14px',color:'#'+c.toString(16).padStart(6,'0'),fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3,resolution:6}).setOrigin(.5);
+  this.tweens.add({targets:x,y:x.y-12,alpha:0,duration:700,onComplete:()=>x.destroy()});
+  if(t==='妙'){const w=this.add.ellipse(this.mx,this.my,46,34).setStrokeStyle(2,0xffd896,.8);this.tweens.add({targets:w,scaleX:1.6,scaleY:1.5,alpha:0,duration:520,onComplete:()=>w.destroy()})}}
+ update(){if(!this.running)return;const b=this.beatsNow();if(!b)return;const LEAD=0.9;
+  b.beats.forEach((bt,j)=>{const key=b.i+':'+j;const dt=bt-b.t;
+   if(dt<LEAD&&dt>-0.05&&!this.rings.find(r=>r.key===key)){const r=this.add.circle(this.mx,this.my,25+60).setStrokeStyle(2,0xfff3d6,.9);r.key=key;r.bt=bt;r.seg=b.i;this.rings.push(r)}
+   if(dt<-0.3&&!this.hit.has(key)){this.hit.add(key);this.stats.miss++;this.stats.combo=0;this.combo.setText('')}});
+  this.rings=this.rings.filter(r=>{if(r.seg!==b.i){r.destroy();return false}const dt=r.bt-b.t;if(dt<-0.12||this.hit.has(r.key)){r.destroy();return false}
+   r.setRadius(25+Math.max(0,dt/LEAD)*60);r.setStrokeStyle(2,dt<0.09?0xffd896:0xfff3d6,Math.min(1,1.2-dt/LEAD));return true})}
+ finish(){this.running=false;this.rings.forEach(r=>r.destroy());this.rings=[];const s=this.stats,tot=s.perfect+s.good+s.miss||1;
+  const best=Store.get('muyu_best',0),score=Math.round((s.perfect+s.good*.6)/tot*100);if(score>best)Store.set('muyu_best',score);
+  Game.ui.mgInfo('一段唱完 · 妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss+' · 最长连击 '+s.best+' · 合拍度 '+score+'%'+(score>best?'（新纪录）':''));
+  Game.ui.mgBtns([{id:'again',label:'再来一遍'}]);this.lastResult={...s,score}}
+}

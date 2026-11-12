@@ -1,0 +1,6 @@
+dpl_peQYeoyKWvLHs47DwLfKu3yqQkik 2026-11-11 15:21:30
+M4b dpl_FgUEoWYaS8xXKrDMxa2YeSJHYbqE yunqi-shanzhong-v2-djidawu7j-yanmeng0113-1576.vercel.app 2026-11-11 15:52:56
+M4c dpl_6tcMpoy9SqB4de3Zx9DDDQsTFxKE yunqi-shanzhong-v2-58duzeox6-yanmeng0113-1576.vercel.app 2026-11-11 16:42:06
+M5a dpl_BunFFpVfexYgwPiR9mujWKRiPfwz 2026-11-11 17:50:00 minimap+coach+signposts+music
+M5b dpl_Eaxhqkuw7c1fwR1fBuRWxgqtSCEQ 2026-11-11 18:23:50 jingshi+qin free+hum candidates
+M5c dpl_AENdp8UDk8mFhRZUxuFfgBzE4S7m 2026-11-11 22:42:27 real chant candidates (static only)

@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#1f1008"
+    },
+    {
+      "hex": "#0b1e15"
+    },
+    {
+      "hex": "#13291c"
+    },
+    {
+      "hex": "#432110"
+    },
+    {
+      "hex": "#292c28"
+    },
+    {
+      "hex": "#1d3521"
+    },
+    {
+      "hex": "#2a3e24"
+    },
+    {
+      "hex": "#612c12"
+    },
+    {
+      "hex": "#3d3d3a"
+    },
+    {
+      "hex": "#364927"
+    },
+    {
+      "hex": "#43532a"
+    },
+    {
+      "hex": "#524e48"
+    },
+    {
+      "hex": "#345c62"
+    },
+    {
+      "hex": "#903e20"
+    },
+    {
+      "hex": "#515f2e"
+    },
+    {
+      "hex": "#755029"
+    },
+    {
+      "hex": "#666056"
+    },
+    {
+      "hex": "#616c33"
+    },
+    {
+      "hex": "#437379"
+    },
+    {
+      "hex": "#a94f2a"
+    },
+    {
+      "hex": "#727838"
+    },
+    {
+      "hex": "#7c7764"
+    },
+    {
+      "hex": "#848640"
+    },
+    {
+      "hex": "#cb6c33"
+    },
+    {
+      "hex": "#938972"
+    },
+    {
+      "hex": "#98964a"
+    },
+    {
+      "hex": "#a79882"
+    },
+    {
+      "hex": "#b4a38d"
+    },
+    {
+      "hex": "#bead96"
+    },
+    {
+      "hex": "#c8c7b5"
+    },
+    {
+      "hex": "#dcd4b9"
+    },
+    {
+      "hex": "#eadebe"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of outer_t1.png, 32 colours, seed 0"
+}

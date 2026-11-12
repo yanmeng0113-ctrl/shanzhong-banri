@@ -1,0 +1,115 @@
+{
+ "m_coach": true,
+ "m_tasks": [
+  "herb",
+  "muyu",
+  "talk_daozhang"
+ ],
+ "m_target": {
+  "x": 235,
+  "y": 844,
+  "label": "在药圃种下或收获一次草药",
+  "far": true
+ },
+ "m_coachAfterWalk": false,
+ "m_rects": {
+  "mini": [
+   294,
+   48,
+   382,
+   199
+  ],
+  "mute": [
+   254,
+   6,
+   328,
+   39
+  ],
+  "exit": [
+   334,
+   6,
+   382,
+   39
+  ],
+  "foot": [
+   0,
+   814,
+   390,
+   844
+  ],
+  "act": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "m_places": [
+  "青崖小观:还没去过",
+  "山脚岔路口:还没去过",
+  "山门外:前往",
+  "云栖小院:here",
+  "东院:还没去过"
+ ],
+ "m_travel": "outer",
+ "m_min": true,
+ "m_miniInMg": "none",
+ "m_errs": [],
+ "d_coach": true,
+ "d_tasks": [
+  "herb",
+  "muyu",
+  "talk_daozhang"
+ ],
+ "d_target": {
+  "x": 235,
+  "y": 844,
+  "label": "在药圃种下或收获一次草药",
+  "far": true
+ },
+ "d_coachAfterWalk": false,
+ "d_rects": {
+  "mini": [
+   1118,
+   52,
+   1268,
+   313
+  ],
+  "mute": [
+   1144,
+   6,
+   1218,
+   39
+  ],
+  "exit": [
+   1224,
+   6,
+   1272,
+   39
+  ],
+  "foot": [
+   0,
+   770,
+   1280,
+   800
+  ],
+  "act": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "d_places": [
+  "青崖小观:还没去过",
+  "山脚岔路口:还没去过",
+  "山门外:前往",
+  "云栖小院:here",
+  "东院:还没去过"
+ ],
+ "d_travel": "outer",
+ "d_min": true,
+ "d_miniInMg": "none",
+ "d_errs": []
+}
+exit 0

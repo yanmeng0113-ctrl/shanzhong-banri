@@ -1,0 +1,26 @@
+{
+  "schema": "generate2dsprite.animation_clips.v2",
+  "frames": [
+    "frames/frame-00.png",
+    "frames/frame-01.png",
+    "frames/frame-02.png",
+    "frames/frame-03.png"
+  ],
+  "anchor_px": [
+    24,
+    46
+  ],
+  "clips": {
+    "walk_side": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "ticks": 9,
+      "tick_hz": 60,
+      "loop_policy": "cycle"
+    }
+  }
+}

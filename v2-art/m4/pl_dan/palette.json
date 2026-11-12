@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#0c0702"
+    },
+    {
+      "hex": "#1a1309"
+    },
+    {
+      "hex": "#271a0e"
+    },
+    {
+      "hex": "#1d241d"
+    },
+    {
+      "hex": "#342113"
+    },
+    {
+      "hex": "#282e26"
+    },
+    {
+      "hex": "#432418"
+    },
+    {
+      "hex": "#3d2d1c"
+    },
+    {
+      "hex": "#502b1e"
+    },
+    {
+      "hex": "#32382f"
+    },
+    {
+      "hex": "#3c4036"
+    },
+    {
+      "hex": "#503a25"
+    },
+    {
+      "hex": "#633325"
+    },
+    {
+      "hex": "#44483d"
+    },
+    {
+      "hex": "#733c2b"
+    },
+    {
+      "hex": "#4d5043"
+    },
+    {
+      "hex": "#644a31"
+    },
+    {
+      "hex": "#834733"
+    },
+    {
+      "hex": "#585949"
+    },
+    {
+      "hex": "#79583a"
+    },
+    {
+      "hex": "#616555"
+    },
+    {
+      "hex": "#6e6248"
+    },
+    {
+      "hex": "#9a5b3e"
+    },
+    {
+      "hex": "#7d6d50"
+    },
+    {
+      "hex": "#767a65"
+    },
+    {
+      "hex": "#917e5e"
+    },
+    {
+      "hex": "#9c8f72"
+    },
+    {
+      "hex": "#b29c7a"
+    },
+    {
+      "hex": "#c0aa8a"
+    },
+    {
+      "hex": "#cfb795"
+    },
+    {
+      "hex": "#ddc8a7"
+    },
+    {
+      "hex": "#f6edd5"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of dan_t1.png, 32 colours, seed 0"
+}

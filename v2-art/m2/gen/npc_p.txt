@@ -1,0 +1,6 @@
+Create ONE square sprite sheet image on a flat pure magenta (#FF00FF) background: a 2 by 2 grid of character sprites for a cozy top-down Chinese temple RPG, each character standing (or sitting) facing the viewer (front view, slight top-down), full body, centred in its own cell with lots of magenta space around it, nothing touching the cell borders. Same chibi proportions as the attached reference character (big head, about 2.5 heads tall) and the same 16-bit pixel art style with dark outline and 3-tone shading:
+(1) top left: a cheerful little novice monk boy, shaved head, round face, simple grey robe with wide sleeves, cloth shoes, holding his hands together politely.
+(2) top right: a small fluffy BLACK cat with bright yellow-green eyes sitting upright, tail curled around its paws.
+(3) bottom left: a kind elderly monk, bald head, long white eyebrows and short white beard, warm smile, ochre brown robe with a darker outer sash, holding a wooden walking staff.
+(4) bottom right: the same black cat lying down curled up sleepily, eyes closed.
+No text, no letters, no numbers, no shadow on the background, no grid lines, no border.

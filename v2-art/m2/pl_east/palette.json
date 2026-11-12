@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#050607"
+    },
+    {
+      "hex": "#0e1311"
+    },
+    {
+      "hex": "#102712"
+    },
+    {
+      "hex": "#1f2125"
+    },
+    {
+      "hex": "#351f15"
+    },
+    {
+      "hex": "#6c0e0b"
+    },
+    {
+      "hex": "#223a18"
+    },
+    {
+      "hex": "#323438"
+    },
+    {
+      "hex": "#4c3223"
+    },
+    {
+      "hex": "#374f1e"
+    },
+    {
+      "hex": "#444448"
+    },
+    {
+      "hex": "#9d201b"
+    },
+    {
+      "hex": "#69432d"
+    },
+    {
+      "hex": "#565453"
+    },
+    {
+      "hex": "#4e6425"
+    },
+    {
+      "hex": "#c9382f"
+    },
+    {
+      "hex": "#6a655f"
+    },
+    {
+      "hex": "#62772b"
+    },
+    {
+      "hex": "#777844"
+    },
+    {
+      "hex": "#827a73"
+    },
+    {
+      "hex": "#7a8b32"
+    },
+    {
+      "hex": "#8f8954"
+    },
+    {
+      "hex": "#8d9e41"
+    },
+    {
+      "hex": "#978e85"
+    },
+    {
+      "hex": "#9f9b60"
+    },
+    {
+      "hex": "#a69b92"
+    },
+    {
+      "hex": "#b0ab6b"
+    },
+    {
+      "hex": "#baada3"
+    },
+    {
+      "hex": "#c2b77a"
+    },
+    {
+      "hex": "#d2bd85"
+    },
+    {
+      "hex": "#d3c6b7"
+    },
+    {
+      "hex": "#e4d6c9"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of east_t1.png, 32 colours, seed 0"
+}

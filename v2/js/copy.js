@@ -1,0 +1,33 @@
+// 抄经堂：逐字点选 + 描红。纸上先显示淡红色底字（描红），按顺序点下方的字，墨字逐个落在格子里。
+// 句子只取 data/copy_lines.json（构建时已校验为 CBETA T0251 原文子串）。
+class CopyScene extends Phaser.Scene{
+ constructor(key){super(key||'Copy');this.cfg={bg:'bg_copy',url:'data/copy_lines.json',idx:'copy_idx',count:'copied',task:'copy',amb:'hall',title:'抄经堂 · 抄一句'}}
+ create(){
+  const C=this.cfg;this.W=320;this.H=320;this.add.image(0,0,C.bg).setOrigin(0);
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
+  this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient(C.amb);Sfx.music(C.task);
+  Game.ui.mgOpen(C.title,'按顺序轻触下方的字，把这一句抄到纸上',[]);
+  this.paper=document.createElement('div');this.paper.id='copyPaper';document.getElementById('mg').appendChild(this.paper);
+  Game.ui.onMgBtn=id=>{if(id==='next'&&!this.free)this.loadLine(1);else this.onBtn&&this.onBtn(id)};
+  fetch(C.url).then(r=>r.json()).then(d=>{this.data=d;this.loadLine(0)});
+  this.setup&&this.setup();window['__'+C.task]=this;
+ }
+ fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,this.H/2)}
+ cleanup(){this.paper&&this.paper.remove()}
+ loadLine(step){const L=this.data.lines;const C=this.cfg;let i=Store.get(C.idx,0)%L.length;if(step)i=(i+1)%L.length;Store.set(C.idx,i);
+  this.paper.classList.remove('fin');this.line=L[i];this.k=0;const chars=[...this.line.text];
+  const pool=[...new Set(L.flatMap(l=>[...l.text]).filter(c=>!chars.includes(c)))];
+  const extra=[];while(extra.length<Math.min(3,pool.length)){const c=pool[Math.floor(Math.random()*pool.length)];if(!extra.includes(c))extra.push(c)}
+  const tiles=[...chars.map((c,j)=>({c,j})),...extra.map(c=>({c,j:-1}))].sort(()=>Math.random()-.5);
+  this.paper.innerHTML='<div class="sheet">'+chars.map((c,j)=>'<span class="cell" data-j="'+j+'"><i class="guide">'+c+'</i><b class="ink">'+c+'</b></span>').join('')+'</div>'+
+   '<div class="src">'+(this.srcOf?this.srcOf(this.line):this.data.source)+'</div><div class="tiles">'+tiles.map((t,n)=>'<button class="tile" data-n="'+n+'">'+t.c+'</button>').join('')+'</div>';
+  this.tiles=tiles;this.paper.querySelectorAll('.tile').forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();this.tap(+b.dataset.n,b)}});
+  Game.ui.mgBtns(this.btns?this.btns():[]);Game.ui.mgInfo('按顺序轻触下方的字（共 '+chars.length+' 字）');this.paper.querySelector('.cell').classList.add('next')}
+ tap(n,b){const chars=[...this.line.text];if(this.k>=chars.length)return;const t=this.tiles[n];
+  if(t.c===chars[this.k]&&!b.disabled){const cell=this.paper.querySelector('.cell[data-j="'+this.k+'"]');cell.classList.remove('next');cell.classList.add('done');b.disabled=true;b.classList.add('used');this.onChar?this.onChar(this.k):Sfx.brush();
+   this.k++;const nx=this.paper.querySelector('.cell[data-j="'+this.k+'"]');if(nx)nx.classList.add('next');
+   if(this.k>=chars.length)this.finish()}
+  else{Sfx.soft();b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');Game.ui.mgInfo('这一格是「'+chars[this.k]+'」，照着淡红的底字找找看')}}
+ finish(){const C=this.cfg,n=Store.get(C.count,0)+1;Store.set(C.count,n);this.onFinish?this.onFinish():Sfx.chime();Tasks.hit(C.task);this.paper.classList.add('fin');
+  Game.ui.mgInfo('抄成一句：「'+this.line.text+'」 · 累计抄了 '+n+' 句');Game.ui.mgBtns([{id:'next',label:'再抄一句'},...(this.btns?this.btns():[])]);this.lastDone=this.line.text}
+}

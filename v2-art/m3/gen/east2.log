@@ -1,0 +1,1 @@
+{"ts": "2026-11-11 13:35:06", "model": "agnes-image-2.5-flash", "mode": "i2i", "ref": "../../m2/gen/east_t1.png", "size_req": "864x1536", "size_got": [863, 1538], "prompt_file": "east2_p.txt", "out": "east2_t1.png", "task_id": "task_X3K6tSOwhqXY4iBZgsHCVDrSYCnmiLCI", "sha256": "4e1e70d75c1e28ec405ee128ec8f4ecb0663e3bde65e3559a4ce5dc584b56d7c", "secs": 13.0}

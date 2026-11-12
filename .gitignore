@@ -1,0 +1,52 @@
+# 截图与第三方/老板原始素材（已备份到 Google Drive「山中半日」）
+shots/
+research-audio/
+
+# 构建产物
+dist/
+v2-deploy/dist/
+v2-deploy/site/
+v2-deploy/b64/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# 依赖与虚拟环境
+**/node_modules/
+.venv/
+venv/
+
+# 视频与密钥
+*.mov
+*.mp4
+.env
+.env.*
+*.pem
+!.env.example
+
+# 本机与打包临时
+.DS_Store
+_drive_zips/
+*.zip
+
+# 单文件超过 50MB（当前最大为 v2-art/m3/font/LXGWWenKai-Regular.ttf ≈ 25MB，已另放入 Drive art-originals）
+# v2-art：只收脚本和最终用到的图；中间原图与生成试验图不入库
+v2-art/work/**/*.png
+v2-art/work/**/*.gif
+v2-art/work/**/*.jpg
+v2-art/work/**/*.jpeg
+v2-art/work/**/*.webp
+v2-art/source/**/*.png
+v2-art/source/**/*.gif
+v2-art/source/**/*.jpg
+v2-art/m2/gen/**/*.png
+v2-art/m3/gen/**/*.png
+v2-art/m4/gen/**/*.png
+v2-art/**/*.ttf
+v2-art/**/*_raw.png
+v2-art/**/*_t1.png
+v2-art/**/*_t2.png
+v2-art/**/*_t3.png
+v2-art/**/*_t4.png
+v2-art/**/*_t5.png
+v2-art/**/*_before.png

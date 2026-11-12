@@ -1,0 +1,412 @@
+{
+ "mobile": {
+  "tasks": [
+   "rain",
+   "zen",
+   "east"
+  ],
+  "courtFalling": [
+   {
+    "k": "spr_leaf_ginkgo",
+    "a": -56
+   },
+   {
+    "k": "spr_leaf_brown",
+    "a": 2
+   },
+   {
+    "k": "spr_leaf_brown",
+    "a": -119
+   }
+  ],
+  "muyuTex": {
+   "muyu": "spr_muyu 50x56",
+   "mallet": "spr_mallet 33x36",
+   "idle": 39
+  },
+  "muyuAnim": {
+   "min": 10,
+   "max": 46,
+   "end": 36,
+   "squashMin": 0.92,
+   "frames": 32
+  },
+  "bellBands": {
+   "top": [
+    23.2,
+    0.02
+   ],
+   "upper": [
+    14.6,
+    0.81
+   ],
+   "lower": [
+    27,
+    0
+   ],
+   "bottom": [
+    74.2,
+    0
+   ]
+  },
+  "sweepFall0": {
+   "n": 16,
+   "falling": 16,
+   "keys": [
+    "spr_leaf_ginkgo",
+    "spr_leaf_maple",
+    "spr_leaf_brown"
+   ]
+  },
+  "sweepFall1": {
+   "falling": 0,
+   "angles": 8
+  },
+  "copyFont": {
+   "faces": [
+    "LXGW WenKai Sub:loaded"
+   ],
+   "check": true,
+   "tile": "\"LXGW WenKai Sub\", KaiTi, STKaiti, \"Kaiti SC\", 楷体, serif",
+   "cell": "\"LXGW WenKai Sub\", KaiTi, STKaiti, \"Kaiti SC\", 楷体, serif"
+  },
+  "eastDecor": {
+   "n": 23,
+   "keys": 10,
+   "shadows": 7
+  },
+  "eastFalling": 3,
+  "zenAct": "入禅堂 · 打坐听唱诵",
+  "zenReady": {
+   "lesson": "morning",
+   "sutra": "xinjing",
+   "info": "早课默认《心经》 · 累计静坐 0 秒",
+   "btns": [
+    "经：心经",
+    "呼吸光圈：开",
+    "坐上蒲团"
+   ]
+  },
+  "zenSutra2": {
+   "sutra": "wangsheng",
+   "info": "早课 · 已选《往生咒》 · 累计静坐 0 秒"
+  },
+  "zenSutra3": "xinjing",
+  "zenBreath0": true,
+  "zenSit": {
+   "state": "sitting",
+   "elapsed": 5,
+   "sitVis": true,
+   "sitFrame": 1,
+   "ring": true,
+   "breathTxt": "呼 ……",
+   "playing": true,
+   "src": "xinjing/seg01.mp3",
+   "sub": "观自在菩萨行深般若波罗蜜多时\nCBETA T0251 唐 玄奘 译 · 占位音频",
+   "on": 1,
+   "done": 6,
+   "amb": "zen"
+  },
+  "zenBreathOff": {
+   "on": false,
+   "ring": false,
+   "stored": false
+  },
+  "zenTask": {
+   "id": "zen",
+   "name": "在禅堂静坐满一分钟",
+   "game": 1,
+   "done": true
+  },
+  "zenEnd": {
+   "state": "done",
+   "last": 62,
+   "info": "本次静坐 1 分 2 秒 · 累计 1 分 2 秒",
+   "sitBy": {
+    "zen": 62
+   },
+   "total": 62
+  },
+  "rainAct": "进竹林 · 听雨",
+  "rainReady": {
+   "btns": [
+    "5 分钟",
+    "10 分钟*",
+    "15 分钟",
+    "不限时",
+    "开始静坐"
+   ],
+   "drops": 170,
+   "leaves": 100,
+   "amb": "rain"
+  },
+  "rainM10": {
+   "mins": 10,
+   "stored": 10,
+   "on": "10 分钟"
+  },
+  "rainAnim": {
+   "leafMoved": 97,
+   "ripples": 6,
+   "splash": 3
+  },
+  "rain5": {
+   "last": {
+    "sec": 5,
+    "timeUp": true
+   },
+   "info": "时间到了，慢慢睁开眼睛 · 本次静坐 5 秒 · 累计 1 分 7 秒",
+   "bowls": 2
+  },
+  "rainToast": [
+   "雨还在下 · 这一程静坐结束了"
+  ],
+  "rainTask": {
+   "id": "rain",
+   "name": "去竹林听雨，静坐满一分钟",
+   "game": 1,
+   "done": true
+  },
+  "rainEnd": {
+   "last": {
+    "sec": 62,
+    "timeUp": false
+   },
+   "sitBy": {
+    "zen": 62,
+    "rain": 67
+   },
+   "total": 129
+  },
+  "bag": {
+   "sit": "累计静坐 2 分 9 秒\n禅堂 1 分 2 秒 · 竹林 1 分 7 秒",
+   "rows": [
+    "[✓] ✓ 去竹林听雨，静坐满一分钟",
+    "[✓] ✓ 在禅堂静坐满一分钟",
+    "[✓] ✓ 穿过月洞门去东院走走"
+   ]
+  },
+  "persistSit": 129,
+  "zenEvening": {
+   "lesson": "evening",
+   "sutra": "wangsheng",
+   "sub": "南无阿弥多婆夜\n往生咒（拔一切业障根本得生净土神呪） · C"
+  },
+  "mute": true,
+  "exit": true,
+  "footer": "仅供放松，非宗教服务或心理治疗",
+  "toasts": [
+   "欢迎，山中客。慢慢走，随处看看。",
+   "今日小事完成 ·  穿过月洞门去东院走走 （1/3）",
+   "今日小事完成 ·  在禅堂静坐满一分钟 （2/3）",
+   "雨还在下 · 这一程静坐结束了",
+   "今日小事完成 ·  去竹林听雨，静坐满一分钟 （3/3）  今天的三件小事都做完了，慢慢逛吧 "
+  ],
+  "errs": []
+ },
+ "desktop": {
+  "tasks": [
+   "rain",
+   "zen",
+   "east"
+  ],
+  "courtFalling": [
+   {
+    "k": "spr_leaf_ginkgo",
+    "a": 23
+   },
+   {
+    "k": "spr_leaf_ginkgo",
+    "a": 14
+   },
+   {
+    "k": "spr_leaf_brown",
+    "a": 88
+   }
+  ],
+  "muyuTex": {
+   "muyu": "spr_muyu 50x56",
+   "mallet": "spr_mallet 33x36",
+   "idle": 39
+  },
+  "muyuAnim": {
+   "min": 10,
+   "max": 46,
+   "end": 36,
+   "squashMin": 0.92,
+   "frames": 20
+  },
+  "bellBands": {
+   "top": [
+    49.6,
+    0.08
+   ],
+   "upper": [
+    70.2,
+    0.39
+   ],
+   "lower": [
+    93.6,
+    0
+   ],
+   "bottom": [
+    70.9,
+    0.1
+   ]
+  },
+  "sweepFall0": {
+   "n": 16,
+   "falling": 16,
+   "keys": [
+    "spr_leaf_ginkgo",
+    "spr_leaf_maple",
+    "spr_leaf_brown"
+   ]
+  },
+  "sweepFall1": {
+   "falling": 0,
+   "angles": 11
+  },
+  "copyFont": {
+   "faces": [
+    "LXGW WenKai Sub:loaded"
+   ],
+   "check": true,
+   "tile": "\"LXGW WenKai Sub\", KaiTi, STKaiti, \"Kaiti SC\", 楷体, serif",
+   "cell": "\"LXGW WenKai Sub\", KaiTi, STKaiti, \"Kaiti SC\", 楷体, serif"
+  },
+  "eastDecor": {
+   "n": 23,
+   "keys": 10,
+   "shadows": 7
+  },
+  "eastFalling": 3,
+  "zenAct": "入禅堂 · 打坐听唱诵",
+  "zenReady": {
+   "lesson": "morning",
+   "sutra": "xinjing",
+   "info": "早课默认《心经》 · 累计静坐 0 秒",
+   "btns": [
+    "经：心经",
+    "呼吸光圈：开",
+    "坐上蒲团"
+   ]
+  },
+  "zenSutra2": {
+   "sutra": "wangsheng",
+   "info": "早课 · 已选《往生咒》 · 累计静坐 0 秒"
+  },
+  "zenSutra3": "xinjing",
+  "zenBreath0": true,
+  "zenSit": {
+   "state": "sitting",
+   "elapsed": 5,
+   "sitVis": true,
+   "sitFrame": 1,
+   "ring": true,
+   "breathTxt": "呼 ……",
+   "playing": true,
+   "src": "xinjing/seg01.mp3",
+   "sub": "观自在菩萨行深般若波罗蜜多时\nCBETA T0251 唐 玄奘 译 · 占位音频",
+   "on": 1,
+   "done": 6,
+   "amb": "zen"
+  },
+  "zenBreathOff": {
+   "on": false,
+   "ring": false,
+   "stored": false
+  },
+  "zenTask": {
+   "id": "zen",
+   "name": "在禅堂静坐满一分钟",
+   "game": 1,
+   "done": true
+  },
+  "zenEnd": {
+   "state": "done",
+   "last": 62,
+   "info": "本次静坐 1 分 2 秒 · 累计 1 分 2 秒",
+   "sitBy": {
+    "zen": 62
+   },
+   "total": 62
+  },
+  "rainAct": "进竹林 · 听雨",
+  "rainReady": {
+   "btns": [
+    "5 分钟",
+    "10 分钟*",
+    "15 分钟",
+    "不限时",
+    "开始静坐"
+   ],
+   "drops": 170,
+   "leaves": 100,
+   "amb": "rain"
+  },
+  "rainM10": {
+   "mins": 10,
+   "stored": 10,
+   "on": "10 分钟"
+  },
+  "rainAnim": {
+   "leafMoved": 100,
+   "ripples": 6,
+   "splash": 5
+  },
+  "rain5": {
+   "last": {
+    "sec": 5,
+    "timeUp": true
+   },
+   "info": "时间到了，慢慢睁开眼睛 · 本次静坐 5 秒 · 累计 1 分 7 秒",
+   "bowls": 2
+  },
+  "rainToast": [
+   "雨还在下 · 这一程静坐结束了"
+  ],
+  "rainTask": {
+   "id": "rain",
+   "name": "去竹林听雨，静坐满一分钟",
+   "game": 1,
+   "done": true
+  },
+  "rainEnd": {
+   "last": {
+    "sec": 62,
+    "timeUp": false
+   },
+   "sitBy": {
+    "zen": 62,
+    "rain": 67
+   },
+   "total": 129
+  },
+  "bag": {
+   "sit": "累计静坐 2 分 9 秒\n禅堂 1 分 2 秒 · 竹林 1 分 7 秒",
+   "rows": [
+    "[✓] ✓ 去竹林听雨，静坐满一分钟",
+    "[✓] ✓ 在禅堂静坐满一分钟",
+    "[✓] ✓ 穿过月洞门去东院走走"
+   ]
+  },
+  "persistSit": 129,
+  "zenEvening": {
+   "lesson": "evening",
+   "sutra": "wangsheng",
+   "sub": "南无阿弥多婆夜\n往生咒（拔一切业障根本得生净土神呪） · C"
+  },
+  "mute": true,
+  "exit": true,
+  "footer": "仅供放松，非宗教服务或心理治疗",
+  "toasts": [
+   "欢迎，山中客。慢慢走，随处看看。",
+   "今日小事完成 ·  穿过月洞门去东院走走 （1/3）",
+   "今日小事完成 ·  在禅堂静坐满一分钟 （2/3）",
+   "雨还在下 · 这一程静坐结束了",
+   "今日小事完成 ·  去竹林听雨，静坐满一分钟 （3/3）  今天的三件小事都做完了，慢慢逛吧 "
+  ],
+  "errs": []
+ }
+}

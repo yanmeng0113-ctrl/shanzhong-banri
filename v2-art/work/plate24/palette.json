@@ -1,0 +1,80 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#181a18"
+    },
+    {
+      "hex": "#0b281d"
+    },
+    {
+      "hex": "#36241a"
+    },
+    {
+      "hex": "#1f3029"
+    },
+    {
+      "hex": "#5d251f"
+    },
+    {
+      "hex": "#284029"
+    },
+    {
+      "hex": "#4c3824"
+    },
+    {
+      "hex": "#3b4240"
+    },
+    {
+      "hex": "#384f2c"
+    },
+    {
+      "hex": "#8f3325"
+    },
+    {
+      "hex": "#4d5547"
+    },
+    {
+      "hex": "#775230"
+    },
+    {
+      "hex": "#62664d"
+    },
+    {
+      "hex": "#c24b32"
+    },
+    {
+      "hex": "#49817f"
+    },
+    {
+      "hex": "#98693e"
+    },
+    {
+      "hex": "#7a7f4a"
+    },
+    {
+      "hex": "#988c6c"
+    },
+    {
+      "hex": "#979d42"
+    },
+    {
+      "hex": "#ed7446"
+    },
+    {
+      "hex": "#aea080"
+    },
+    {
+      "hex": "#b6b15f"
+    },
+    {
+      "hex": "#c0af91"
+    },
+    {
+      "hex": "#d4c391"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of gate_t2.png, 24 colours, seed 0"
+}

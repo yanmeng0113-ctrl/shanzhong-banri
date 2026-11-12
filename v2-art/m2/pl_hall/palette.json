@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#080606"
+    },
+    {
+      "hex": "#0f0d0d"
+    },
+    {
+      "hex": "#121111"
+    },
+    {
+      "hex": "#161414"
+    },
+    {
+      "hex": "#1c1210"
+    },
+    {
+      "hex": "#1b1818"
+    },
+    {
+      "hex": "#221714"
+    },
+    {
+      "hex": "#2e140f"
+    },
+    {
+      "hex": "#211b19"
+    },
+    {
+      "hex": "#291a15"
+    },
+    {
+      "hex": "#281f1c"
+    },
+    {
+      "hex": "#3e1812"
+    },
+    {
+      "hex": "#2f1f19"
+    },
+    {
+      "hex": "#2d231e"
+    },
+    {
+      "hex": "#382117"
+    },
+    {
+      "hex": "#32251f"
+    },
+    {
+      "hex": "#382821"
+    },
+    {
+      "hex": "#402619"
+    },
+    {
+      "hex": "#501f16"
+    },
+    {
+      "hex": "#3e2c22"
+    },
+    {
+      "hex": "#452f22"
+    },
+    {
+      "hex": "#63271a"
+    },
+    {
+      "hex": "#5a3721"
+    },
+    {
+      "hex": "#7a331f"
+    },
+    {
+      "hex": "#734628"
+    },
+    {
+      "hex": "#8d572f"
+    },
+    {
+      "hex": "#a1673a"
+    },
+    {
+      "hex": "#b07b4f"
+    },
+    {
+      "hex": "#ce9567"
+    },
+    {
+      "hex": "#dcab86"
+    },
+    {
+      "hex": "#eeb278"
+    },
+    {
+      "hex": "#fac886"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of hall_t1.png, 32 colours, seed 0"
+}

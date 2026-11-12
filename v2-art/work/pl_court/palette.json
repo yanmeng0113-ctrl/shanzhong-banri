@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#100c07"
+    },
+    {
+      "hex": "#141a19"
+    },
+    {
+      "hex": "#25170d"
+    },
+    {
+      "hex": "#1f2422"
+    },
+    {
+      "hex": "#362013"
+    },
+    {
+      "hex": "#23351b"
+    },
+    {
+      "hex": "#2d2e2f"
+    },
+    {
+      "hex": "#472d1b"
+    },
+    {
+      "hex": "#353b31"
+    },
+    {
+      "hex": "#414439"
+    },
+    {
+      "hex": "#604220"
+    },
+    {
+      "hex": "#4e4c48"
+    },
+    {
+      "hex": "#355b5e"
+    },
+    {
+      "hex": "#804127"
+    },
+    {
+      "hex": "#4e5a2c"
+    },
+    {
+      "hex": "#5c5952"
+    },
+    {
+      "hex": "#835c14"
+    },
+    {
+      "hex": "#676459"
+    },
+    {
+      "hex": "#687134"
+    },
+    {
+      "hex": "#767060"
+    },
+    {
+      "hex": "#9d7223"
+    },
+    {
+      "hex": "#828646"
+    },
+    {
+      "hex": "#8e826f"
+    },
+    {
+      "hex": "#9a9951"
+    },
+    {
+      "hex": "#9e917c"
+    },
+    {
+      "hex": "#c4982a"
+    },
+    {
+      "hex": "#aea085"
+    },
+    {
+      "hex": "#b7a991"
+    },
+    {
+      "hex": "#bdaf96"
+    },
+    {
+      "hex": "#cebb9e"
+    },
+    {
+      "hex": "#edc044"
+    },
+    {
+      "hex": "#e3dbc0"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of court_t1.png, 32 colours, seed 0"
+}

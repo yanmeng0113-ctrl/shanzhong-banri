@@ -1,0 +1,1 @@
+{"status": "warn", "check": "spill", "output": "qc/propsB", "metadata": "qc/propsB/sheet-qc.json", "failed": [], "warnings": ["safe_frame"]}

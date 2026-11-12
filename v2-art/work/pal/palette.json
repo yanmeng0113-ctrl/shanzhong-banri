@@ -1,0 +1,70 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "name": "hero",
+  "colors": [
+    {
+      "hex": "#2a1e17",
+      "reserved": true
+    },
+    {
+      "hex": "#200a0e"
+    },
+    {
+      "hex": "#24130e"
+    },
+    {
+      "hex": "#361216"
+    },
+    {
+      "hex": "#3c221a"
+    },
+    {
+      "hex": "#412c22"
+    },
+    {
+      "hex": "#4a3429"
+    },
+    {
+      "hex": "#39483b"
+    },
+    {
+      "hex": "#613d28"
+    },
+    {
+      "hex": "#744f34"
+    },
+    {
+      "hex": "#856244"
+    },
+    {
+      "hex": "#9b7552"
+    },
+    {
+      "hex": "#ae875f"
+    },
+    {
+      "hex": "#bf976d"
+    },
+    {
+      "hex": "#d0a778"
+    },
+    {
+      "hex": "#dab88a"
+    },
+    {
+      "hex": "#eeb17f"
+    },
+    {
+      "hex": "#eec594"
+    },
+    {
+      "hex": "#f2d0a0"
+    },
+    {
+      "hex": "#f8d9a9"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "palette_tool build: OKLab k-means++ of 12 image(s), 20 colours, seed 0"
+}

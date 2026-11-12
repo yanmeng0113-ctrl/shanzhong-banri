@@ -1,0 +1,1 @@
+{"ts": "2026-11-11 12:44:34", "model": "agnes-image-2.5-flash", "mode": "i2i", "ref": "../../work/gen/ref_front.png", "size_req": "1024x1024", "size_got": [1024, 1024], "prompt_file": "npc_p.txt", "out": "npc_t1.png", "task_id": "task_eTkCn0i0aaro4UCXxZN5pTOn3IuRdynm", "sha256": "de4b95165dda28a18064043784291e27bef78b4376206f989702309b12866642", "secs": 11.9}

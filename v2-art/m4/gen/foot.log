@@ -1,0 +1,1 @@
+{"ts": "2026-11-11 14:25:13", "model": "agnes-image-2.5-flash", "size_req": "864x1536", "size_got": [736, 1312], "prompt_file": "foot_p.txt", "out": "foot_t1.png", "task_id": "task_uQQSjxchtIT2m9Z9YyijW3ljjkjU26Bd", "sha256": "99ca02a155c91c1634de8313f78f652318495f678b8061690a36555793b2f448", "secs": 13.9}

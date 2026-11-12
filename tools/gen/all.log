@@ -1,0 +1,21 @@
+==> tools/gen/all.log <==
+
+==> tools/gen/bamboo.log <==
+bamboo ok 13045 {'prompt_tokens': 16287, 'completion_tokens': 6101, 'total_tokens': 22388, 'cost': 0, 'is_byok': False, 'prompt_tokens_details': {'cached_tokens': 0, 'cache_write_tokens': 0, 'audio_tokens': 0, 'video_tokens': 0}, 'cost_details': {'upstream_inference_cost': 0, 'upstream_inference_prompt_cost': 0, 'upstream_inference_completions_cost': 0}, 'completion_tokens_details': {'reasoning_tokens': 1514, 'image_tokens': 0, 'audio_tokens': 0}}
+
+==> tools/gen/bell.log <==
+bell ok 15564 {'prompt_tokens': 16340, 'completion_tokens': 8918, 'total_tokens': 25258, 'cost': 0, 'is_byok': False, 'prompt_tokens_details': {'cached_tokens': 0, 'cache_write_tokens': 0, 'audio_tokens': 0, 'video_tokens': 0}, 'cost_details': {'upstream_inference_cost': 0, 'upstream_inference_prompt_cost': 0, 'upstream_inference_completions_cost': 0}, 'completion_tokens_details': {'reasoning_tokens': 3340, 'image_tokens': 0, 'audio_tokens': 0}}
+
+==> tools/gen/lantern.log <==
+lantern ok 10943 {'prompt_tokens': 16377, 'completion_tokens': 8533, 'total_tokens': 24910, 'cost': 0, 'is_byok': False, 'prompt_tokens_details': {'cached_tokens': 0, 'cache_write_tokens': 0, 'audio_tokens': 0, 'video_tokens': 0}, 'cost_details': {'upstream_inference_cost': 0, 'upstream_inference_prompt_cost': 0, 'upstream_inference_completions_cost': 0}, 'completion_tokens_details': {'reasoning_tokens': 4547, 'image_tokens': 0, 'audio_tokens': 0}}
+
+==> tools/gen/pond.log <==
+pond ok 24567 {'prompt_tokens': 16476, 'completion_tokens': 9468, 'total_tokens': 25944, 'cost': 0, 'is_byok': False, 'prompt_tokens_details': {'cached_tokens': 0, 'cache_write_tokens': 0, 'audio_tokens': 0, 'video_tokens': 0}, 'cost_details': {'upstream_inference_cost': 0, 'upstream_inference_prompt_cost': 0, 'upstream_inference_completions_cost': 0}, 'completion_tokens_details': {'reasoning_tokens': 1002, 'image_tokens': 0, 'audio_tokens': 0}}
+
+==> tools/gen/sweep.log <==
+  File "/usr/lib/python3.13/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 402: Payment Required
+
+==> tools/gen/tea.log <==
+tea ok 28506 {'prompt_tokens': 16507, 'completion_tokens': 11265, 'total_tokens': 27772, 'cost': 0, 'is_byok': False, 'prompt_tokens_details': {'cached_tokens': 0, 'cache_write_tokens': 0, 'audio_tokens': 0, 'video_tokens': 0}, 'cost_details': {'upstream_inference_cost': 0, 'upstream_inference_prompt_cost': 0, 'upstream_inference_completions_cost': 0}, 'completion_tokens_details': {'reasoning_tokens': 1497, 'image_tokens': 0, 'audio_tokens': 0}}

@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#040405"
+    },
+    {
+      "hex": "#0c1212"
+    },
+    {
+      "hex": "#0c240f"
+    },
+    {
+      "hex": "#4e0504"
+    },
+    {
+      "hex": "#211d1d"
+    },
+    {
+      "hex": "#18350f"
+    },
+    {
+      "hex": "#7b0a0a"
+    },
+    {
+      "hex": "#2a2e33"
+    },
+    {
+      "hex": "#482a1a"
+    },
+    {
+      "hex": "#27460e"
+    },
+    {
+      "hex": "#373a3e"
+    },
+    {
+      "hex": "#a41716"
+    },
+    {
+      "hex": "#444645"
+    },
+    {
+      "hex": "#385910"
+    },
+    {
+      "hex": "#51504b"
+    },
+    {
+      "hex": "#c12922"
+    },
+    {
+      "hex": "#4d6a15"
+    },
+    {
+      "hex": "#645d56"
+    },
+    {
+      "hex": "#676e33"
+    },
+    {
+      "hex": "#65821a"
+    },
+    {
+      "hex": "#776e66"
+    },
+    {
+      "hex": "#7e8639"
+    },
+    {
+      "hex": "#8b8378"
+    },
+    {
+      "hex": "#8a9d38"
+    },
+    {
+      "hex": "#9a9289"
+    },
+    {
+      "hex": "#9f9b53"
+    },
+    {
+      "hex": "#b0a398"
+    },
+    {
+      "hex": "#b7af64"
+    },
+    {
+      "hex": "#bdb0a4"
+    },
+    {
+      "hex": "#cfb97d"
+    },
+    {
+      "hex": "#d4c5b3"
+    },
+    {
+      "hex": "#e2d5c6"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of east2_t1.png, 32 colours, seed 0"
+}

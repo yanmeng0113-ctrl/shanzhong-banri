@@ -1,0 +1,152 @@
+{
+  "schema": "generate2dmap.hibit_plate.v1",
+  "tool": {
+    "name": "hibit_plate",
+    "version": "0.5.0"
+  },
+  "hibit": "forge.hibit.v1",
+  "source": {
+    "path": "../gen/gate_t2.png",
+    "sha256": "c3c754d2a840980879cf90ae596fcb9a3ed788eae7298aa033fe448d010b0b67",
+    "bytes": 1714819,
+    "size": [
+      1312,
+      736
+    ]
+  },
+  "size": [
+    480,
+    270
+  ],
+  "crop": [
+    2,
+    0,
+    1310,
+    736
+  ],
+  "focus": [
+    0.5,
+    0.5
+  ],
+  "colors": 24,
+  "palette": [
+    "#181a18",
+    "#0b281d",
+    "#36241a",
+    "#1f3029",
+    "#5d251f",
+    "#284029",
+    "#4c3824",
+    "#3b4240",
+    "#384f2c",
+    "#8f3325",
+    "#4d5547",
+    "#775230",
+    "#62664d",
+    "#c24b32",
+    "#49817f",
+    "#98693e",
+    "#7a7f4a",
+    "#988c6c",
+    "#979d42",
+    "#ed7446",
+    "#aea080",
+    "#b6b15f",
+    "#c0af91",
+    "#d4c391"
+  ],
+  "paletteGiven": false,
+  "seed": 0,
+  "smooth": 1,
+  "previewScale": 4,
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "draw at whole-number zoom (480x270 x4 = 1920x1080); never filter the plate"
+  },
+  "warnings": [
+    "the painting has transparent pixels; they are read as their RGB (a plate is opaque)"
+  ],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_plate v1 (forge_hibit, the hi-bit studio recipe): cover crop of the painting to the plate aspect; one palette (k-means++ on luminance-weighted RGB, or a given palette); every source pixel indexed to its nearest palette colour and every plate pixel the colour covering most of its cell (majority, never a blend); forge_hibit.clean_isolated (lone pixels take the 4-neighbour majority unless 90 apart in luminance-weighted RGB); 3x3 majority smoothing passes; opaque; nearest preview only for review",
+    "notProven": [
+      "That the painting reads as the intended scene at the plate size (look at plate-x4.png at gameplay scale).",
+      "That characters and FX read against it: finish the sprites with their own palettes and look at a mock-up.",
+      "Where the walkable ground is: the tool does not find the floor line in the art."
+    ],
+    "checks": [
+      {
+        "id": "size",
+        "status": "pass",
+        "value": [
+          480,
+          270
+        ],
+        "threshold": [
+          480,
+          270
+        ]
+      },
+      {
+        "id": "opaque",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "colours",
+        "status": "pass",
+        "value": 24,
+        "threshold": 24
+      },
+      {
+        "id": "lone-pixels",
+        "status": "info",
+        "value": 0.00605,
+        "threshold": null,
+        "note": "share of plate pixels with no 4-neighbour of their colour (kept features: lights, stars, eyes)"
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 2.725,
+        "threshold": 2.0,
+        "note": "painting px per plate px; under 2x the majority has little to vote"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../gen/gate_t2.png",
+        "sha256": "c3c754d2a840980879cf90ae596fcb9a3ed788eae7298aa033fe448d010b0b67",
+        "bytes": 1714819
+      }
+    ],
+    "outputs": [
+      {
+        "path": "plate.png",
+        "sha256": "9644c7afa2118544c756a109707032fdc5b8ef9ff0c1bffb8ce2ba54e45a01ce",
+        "bytes": 52119
+      },
+      {
+        "path": "plate-x4.png",
+        "sha256": "6a24ebe7e2225dea86894515709876f8dc74b081ba2233db13e77281638cec0b",
+        "bytes": 86292
+      },
+      {
+        "path": "palette.json",
+        "sha256": "5d7001417f8c63fa62a619f6c864a5cde974b56d37258eaaae19a7a8d814e607",
+        "bytes": 1074
+      },
+      {
+        "path": "shade-maps.json",
+        "sha256": "a4870eaf9c08059abf32c09991d5ef9d1d5a01870eadcdc73ff7e9acb21cbbe7",
+        "bytes": 1001
+      }
+    ],
+    "tool": {
+      "name": "hibit_plate",
+      "version": "0.5.0"
+    }
+  }
+}

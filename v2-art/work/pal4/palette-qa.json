@@ -1,0 +1,263 @@
+{
+  "status": "pass",
+  "method": "forge_palette.build_palette (weighted k-means++ in OKLab over unique colours, reserved colours fixed, coverage skipping) then forge_palette.fit_report of every input: OKLab dE of each pixel with alpha >= the threshold to its nearest palette colour",
+  "notProven": [
+    "Visual quality of the palette: look at swatches.png and an applied frame.",
+    "Colours of pixels below the alpha threshold were not sampled or measured.",
+    "No --max-delta-e gate was set."
+  ],
+  "checks": [
+    {
+      "id": "palette_colors",
+      "status": "pass",
+      "value": 28,
+      "threshold": 28
+    },
+    {
+      "id": "inputs_without_samples",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": []
+    },
+    {
+      "id": "max_delta_e",
+      "status": "skipped",
+      "value": 0.060243,
+      "threshold": null
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../eyes4/down-0.png",
+      "sha256": "fbf5f7616d2d878043cb3a250df84a0e36e26a5f1ce6ac9f1bea9a0b8914573c",
+      "bytes": 2159
+    },
+    {
+      "path": "../eyes4/down-1.png",
+      "sha256": "d6ea4adef66b70a6c5a70e14e801972b4dfafc5afa650c785b07267d706c61b7",
+      "bytes": 2371
+    },
+    {
+      "path": "../eyes4/down-2.png",
+      "sha256": "723e3a09f21acd112b0cfb60880817c7d2d2648e95e8772af8e2e8c2b8534d2f",
+      "bytes": 2312
+    },
+    {
+      "path": "../eyes4/down-3.png",
+      "sha256": "d97f8ef81a096efb98e1a5ea361de5e2824ec5af1c05dd70caa9b0cc8a852f74",
+      "bytes": 2371
+    },
+    {
+      "path": "../eyes4/right-0.png",
+      "sha256": "3cc10478a04e149813fc3fd6cb1179baab9b00ec023ee1cec4051aed4d7f0355",
+      "bytes": 2813
+    },
+    {
+      "path": "../eyes4/right-1.png",
+      "sha256": "6335c7d03c2e191c8bb8f2341e459fb0c1584028c409833afaee260f3c287285",
+      "bytes": 1918
+    },
+    {
+      "path": "../eyes4/right-2.png",
+      "sha256": "8ccc613305d5619487267f0824c31135f12d6c4322ce83dc15a43c067958e8b3",
+      "bytes": 2740
+    },
+    {
+      "path": "../eyes4/right-3.png",
+      "sha256": "110f0e2e0ea58f15cd6db5031a842dff40b09dcac661e173d2c77d968a6164e5",
+      "bytes": 1936
+    },
+    {
+      "path": "../eyes4/up-0.png",
+      "sha256": "c8064e434772b8cbb79f334424ba59b2f300322fe1ea7f6fa95a590673394005",
+      "bytes": 2084
+    },
+    {
+      "path": "../eyes4/up-1.png",
+      "sha256": "89272052637f8bc277bec8173c50c5c74e6f6c5a795e7e1f39146f057a1d9240",
+      "bytes": 2208
+    },
+    {
+      "path": "../eyes4/up-2.png",
+      "sha256": "0be0a311616e29edb99a17f47bf83f3b81a80d20fddda2c8c31cfde945d398aa",
+      "bytes": 2172
+    },
+    {
+      "path": "../eyes4/up-3.png",
+      "sha256": "5c5e446f41ef15cd0befbbd2d7d4605d36134ace6ed913cb8ac232ece447293c",
+      "bytes": 2172
+    }
+  ],
+  "outputs": [
+    {
+      "path": "palette.json",
+      "sha256": "aa332d29c96de4fa4bb7683809b5996f7dce8dc2a70ae4c1b241fd984a6f0ffc",
+      "bytes": 1295
+    },
+    {
+      "path": "palette.gpl",
+      "sha256": "064325289f224c2402a00fc2311cc410bdc82da328f62d619386df042224bac5",
+      "bytes": 598
+    },
+    {
+      "path": "palette.hex",
+      "sha256": "c866a40d05557ac62aca28eb4551a3aae0c6a5b303803b0a94667f9597fcc9fc",
+      "bytes": 196
+    },
+    {
+      "path": "swatches.png",
+      "sha256": "eb6648881d157294ace0de3921b58cd3e132b257dead794d21466e8d995e3913",
+      "bytes": 482
+    }
+  ],
+  "tool": {
+    "name": "palette_tool",
+    "version": "0.5.0"
+  },
+  "palette": {
+    "colors": 28,
+    "reserved": 3,
+    "transparent_index": 255,
+    "seed": 0
+  },
+  "fit": {
+    "../eyes4/down-0.png": {
+      "measured_px": 494,
+      "alpha_threshold": 128,
+      "off_palette_px": 489,
+      "partial_alpha_px": 116,
+      "colors": 452,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.014324,
+      "p95_delta_e": 0.028808,
+      "max_delta_e": 0.053556
+    },
+    "../eyes4/down-1.png": {
+      "measured_px": 504,
+      "alpha_threshold": 128,
+      "off_palette_px": 499,
+      "partial_alpha_px": 154,
+      "colors": 461,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.014227,
+      "p95_delta_e": 0.029176,
+      "max_delta_e": 0.048478
+    },
+    "../eyes4/down-2.png": {
+      "measured_px": 508,
+      "alpha_threshold": 128,
+      "off_palette_px": 502,
+      "partial_alpha_px": 141,
+      "colors": 477,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.01395,
+      "p95_delta_e": 0.029498,
+      "max_delta_e": 0.051193
+    },
+    "../eyes4/down-3.png": {
+      "measured_px": 509,
+      "alpha_threshold": 128,
+      "off_palette_px": 505,
+      "partial_alpha_px": 152,
+      "colors": 469,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.01417,
+      "p95_delta_e": 0.028957,
+      "max_delta_e": 0.058152
+    },
+    "../eyes4/right-0.png": {
+      "measured_px": 578,
+      "alpha_threshold": 128,
+      "off_palette_px": 575,
+      "partial_alpha_px": 235,
+      "colors": 491,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.015901,
+      "p95_delta_e": 0.035403,
+      "max_delta_e": 0.05471
+    },
+    "../eyes4/right-1.png": {
+      "measured_px": 416,
+      "alpha_threshold": 128,
+      "off_palette_px": 412,
+      "partial_alpha_px": 126,
+      "colors": 361,
+      "palette_colors_used": 26,
+      "mean_delta_e": 0.014777,
+      "p95_delta_e": 0.034707,
+      "max_delta_e": 0.059949
+    },
+    "../eyes4/right-2.png": {
+      "measured_px": 546,
+      "alpha_threshold": 128,
+      "off_palette_px": 543,
+      "partial_alpha_px": 225,
+      "colors": 472,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.015974,
+      "p95_delta_e": 0.035283,
+      "max_delta_e": 0.055195
+    },
+    "../eyes4/right-3.png": {
+      "measured_px": 411,
+      "alpha_threshold": 128,
+      "off_palette_px": 406,
+      "partial_alpha_px": 132,
+      "colors": 353,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.014807,
+      "p95_delta_e": 0.034284,
+      "max_delta_e": 0.054705
+    },
+    "../eyes4/up-0.png": {
+      "measured_px": 481,
+      "alpha_threshold": 128,
+      "off_palette_px": 481,
+      "partial_alpha_px": 135,
+      "colors": 387,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.012936,
+      "p95_delta_e": 0.028237,
+      "max_delta_e": 0.053363
+    },
+    "../eyes4/up-1.png": {
+      "measured_px": 497,
+      "alpha_threshold": 128,
+      "off_palette_px": 496,
+      "partial_alpha_px": 141,
+      "colors": 410,
+      "palette_colors_used": 26,
+      "mean_delta_e": 0.013514,
+      "p95_delta_e": 0.029169,
+      "max_delta_e": 0.059285
+    },
+    "../eyes4/up-2.png": {
+      "measured_px": 493,
+      "alpha_threshold": 128,
+      "off_palette_px": 493,
+      "partial_alpha_px": 141,
+      "colors": 397,
+      "palette_colors_used": 26,
+      "mean_delta_e": 0.012929,
+      "p95_delta_e": 0.028174,
+      "max_delta_e": 0.060243
+    },
+    "../eyes4/up-3.png": {
+      "measured_px": 496,
+      "alpha_threshold": 128,
+      "off_palette_px": 495,
+      "partial_alpha_px": 139,
+      "colors": 406,
+      "palette_colors_used": 26,
+      "mean_delta_e": 0.013017,
+      "p95_delta_e": 0.027517,
+      "max_delta_e": 0.047905
+    }
+  },
+  "totals": {
+    "max_delta_e": 0.060243,
+    "worst_p95_delta_e": 0.035403,
+    "off_palette_px": 5896
+  }
+}

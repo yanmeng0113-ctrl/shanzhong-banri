@@ -1,0 +1,53 @@
+// 当院晨练：跟明溪道长做简化的八段锦。道长先摆出动作，屏幕上出现方向提示，
+// 在提示条走完前划屏 / 按方向键 / 点方向按钮，做对了主角就跟着摆出同一个动作。只计“跟上几拍”，不写任何功效。
+class TaijiScene extends Phaser.Scene{
+ constructor(){super('Taiji')}
+ create(){
+  this.MOVES={up:{f:1,name:'两手托天',arr:'↑'},right:{f:2,name:'单手上举',arr:'→'},down:{f:3,name:'马步冲拳',arr:'↓'},left:{f:4,name:'合掌收势',arr:'←'}};
+  this.SEQ=['up','right','down','left','up','down','right','left'];this.BEAT=2600;this.WIN=1800;
+  this.add.image(0,0,'map_dao').setOrigin(0);
+  this.cx=211;this.cy=410;
+  const sh=(x)=>this.add.ellipse(x,455,22,7,0x2b1d16,.3);sh(182);sh(240);
+  this.dao=this.add.sprite(182,456,'daozhang',0).setOrigin(.5,54/56);
+  this.robe=new Robe.RobeTex(this,'lian_src','lian_mask','hero_lian',{fw:56,fh:56,n:5,cols:5});this.robe.apply(Robe.cur,Robe.cur,1);
+  this.hero=this.add.sprite(240,456,'hero_lian',0).setOrigin(.5,54/56);
+  this.fx=this.add.graphics().setDepth(50);
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
+  this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');
+  Game.ui.mgOpen('当院晨练 · 八段锦（简化）','明溪道长在前面做，你跟着比划。准备好了就点「开始」',[{id:'go',label:'开始'}]);
+  this.cue=document.createElement('div');this.cue.className='taiji-cue';document.getElementById('mg').appendChild(this.cue);
+  this.pad=document.createElement('div');this.pad.className='taiji-pad';this.pad.innerHTML=['up','left','down','right'].map(d=>'<button data-d="'+d+'">'+this.MOVES[d].arr+'</button>').join('');
+  document.getElementById('mg').appendChild(this.pad);this.pad.style.display='none';
+  this.pad.querySelectorAll('button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.stopPropagation();this.input_(b.dataset.d,'pad')})});
+  Game.ui.onMgBtn=id=>{if(id==='go')this.begin()};
+  const K=this.input.keyboard;[['UP','up'],['W','up'],['DOWN','down'],['S','down'],['LEFT','left'],['A','left'],['RIGHT','right'],['D','right']].forEach(([k,d])=>K.on('keydown-'+k,()=>this.input_(d)));
+  this.input.on('pointerdown',p=>{this.sw=Game.onCanvas(p)?{x:p.x,y:p.y}:null});
+  this.input.on('pointerup',p=>{if(!this.sw)return;const dx=p.x-this.sw.x,dy=p.y-this.sw.y;this.sw=null;if(Math.hypot(dx,dy)<30)return;
+   this.input_(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'),'swipe')});
+  this.state='ready';this.i=-1;this.ok=0;this.log=[];window.__taiji=this;
+ }
+ fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/320,H/320)*(W<H?1.15:1));cam.centerOn(this.cx,this.cy)}
+ cleanup(){this.cue&&this.cue.remove();this.pad&&this.pad.remove()}
+ begin(){this.state='play';this.i=-1;this.ok=0;this.log=[];Game.ui.mgBtns([]);this.pad.style.display='';
+  Game.ui.mgInfo('划屏、方向键或下面的按钮都可以 · 慢一点也没关系');this.next()}
+ next(){this.dao.setFrame(0);this.hero.setFrame(0);this.i++;
+  if(this.i>=this.SEQ.length){this.finish();return}
+  this.time.delayedCall(500,()=>{const d=this.SEQ[this.i],m=this.MOVES[d];this.cur={d,t0:this.time.now,done:false};
+   this.dao.setFrame(m.f);Sfx.tok&&Sfx.tok();
+   this.cue.innerHTML='<div class="arr">'+m.arr+'</div><div class="nm">'+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
+   this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('慢一点也没关系，下一个');this.cue.querySelector('.bar i').style.width='0%'}});
+   this.time.delayedCall(this.BEAT-500,()=>this.next())})}
+ input_(d,how){if(this.state!=='play'||!this.cur||this.cur.done)return;this.lastHow=how||'key';
+  if(d!==this.cur.d){Sfx.soft();this.say('道长做的是「'+this.MOVES[this.cur.d].name+'」');return}
+  this.cur.done=true;this.ok++;this.log.push(1);this.hero.setFrame(this.MOVES[d].f);
+  Sfx.qin([196,220,246.9,293.7][this.ok%4],{vol:.12});this.glow();this.say('跟上了 · '+this.MOVES[d].name);
+  this.tweens.add({targets:this.hero,y:{from:458,to:456},duration:220,ease:'Quad.easeOut'})}
+ say(t){Game.ui.mgInfo(t)}
+ glow(){for(let k=0;k<2;k++){const c=this.add.ellipse(240,452,16,5).setStrokeStyle(1,0xfff3d6,.8).setDepth(40);this.tweens.add({targets:c,scaleX:3.4,scaleY:3.4,alpha:0,delay:k*160,duration:800,onComplete:()=>c.destroy()})}}
+ finish(){this.state='done';this.pad.style.display='none';this.cue.innerHTML='';this.dao.setFrame(4);this.hero.setFrame(this.ok?4:0);
+  const n=this.ok,tot=this.SEQ.length;Store.set('taiji_total',Store.get('taiji_total',0)+1);
+  if(n>=5)Tasks.hit('taiji');
+  Game.ui.mgInfo('一套做完 · 跟上 '+n+' / '+tot+' 拍'+(n>=5?'。道长点点头：“明天再来。”':'。道长说：“不急，跟着走就好。”'));
+  Sfx.qin(196,{vol:.14,glide:2});Game.ui.mgBtns([{id:'go',label:'再来一套'}])}
+ update(){if(this.state==='play'&&this.cur&&!this.cur.done){const b=this.cue.querySelector('.bar i');if(b)b.style.width=Math.max(0,100-(this.time.now-this.cur.t0)/this.WIN*100)+'%'}}
+}

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>山中半日 v2 打样 · 山门</title>
+<style>
+ html,body{margin:0;height:100%;background:#1d231d;color:#e9e1cc;font-family:system-ui,"PingFang SC","Noto Sans SC",sans-serif;overflow:hidden}
+ #wrap{position:fixed;inset:0 0 calc(34px + env(safe-area-inset-bottom)) 0;display:flex;align-items:center;justify-content:center}
+ #game canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+ #hud{position:fixed;left:0;right:0;top:calc(8px + env(safe-area-inset-top));text-align:center;font-size:13px;opacity:.85;pointer-events:none}
+ footer{position:fixed;left:0;right:0;bottom:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));text-align:center;font-size:12px;color:#b9b19c;background:#1d231d}
+ #bagbtn{position:fixed;right:12px;top:calc(34px + env(safe-area-inset-top));z-index:5;background:#3a2c22e6;color:#fff3d6;border:1px solid #8a6f52;border-radius:10px;padding:7px 12px;font-size:14px}
+ #panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(44px + env(safe-area-inset-bottom));width:min(92vw,420px);background:#2a221be8;border:1px solid #8a6f52;border-radius:14px;padding:12px 14px;z-index:6;display:none;box-shadow:0 8px 30px #0008}
+ #panel h3{margin:0 0 4px;font-size:15px;color:#fff3d6;font-weight:600} #panel .sub{font-size:12px;color:#c9bda2;margin-bottom:10px}
+ .sw{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;margin:4px 0;cursor:pointer;border:1px solid transparent}
+ .sw.cur{border-color:#e9b36a;background:#e9b36a1f} .sw.lock{opacity:.55;cursor:default}
+ .sw .chip{width:26px;height:26px;border-radius:7px;border:2px solid #2b1d16;flex:none;position:relative}
+ .sw .chip i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px}
+ .sw .nm{font-size:14px;color:#f3ecdf} .sw .cd{font-size:12px;color:#b9b19c;margin-left:auto}
+ #panel .x{position:absolute;right:10px;top:8px;background:none;border:0;color:#c9bda2;font-size:18px}
+ #toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translate(-50%,-10px);opacity:0;transition:all .4s;z-index:7;background:#3a2c22f0;color:#fff3d6;border:1px solid #e9b36a;border-radius:12px;padding:10px 16px;font-size:14px;text-align:center;pointer-events:none;box-shadow:0 0 24px #e9b36a55}
+ #toast.on{opacity:1;transform:translate(-50%,0)} #toast b{color:#ffd896}
+ #start{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#1d231dcc;color:#fff3d6;font-size:16px;letter-spacing:2px}
+</style></head><body>
+<div id="hud">v2 美术打样 · 方向键/WASD 或点地移动</div>
+<div id="wrap"><div id="game"></div></div>
+<button id="bagbtn">行囊</button>
+<div id="panel"><button class="x" aria-label="关闭">×</button><h3>行囊 · 袍色</h3><div class="sub" id="psub"></div><div id="swl"></div></div>
+<div id="toast"></div>
+<div id="start">轻触开始</div>
+<footer>仅供放松，非宗教服务或心理治疗</footer>
+<script src="lib/phaser.min.js"></script>
+<script src="robe.js"></script>
+<script>
+const W=480,H=270;
+// blockers in plate pixels (x,y,w,h), measured on gate_sample.png
+const BLOCKS=[[95,0,269,108],[0,0,480,20],[156,134,16,20],[306,134,16,20],[114,120,30,22],[330,120,32,22],
+ [56,140,16,26],[432,170,18,36],[400,222,50,40],[0,196,34,74],[182,108,8,62],[288,108,8,62]];
+const DOOR={x:238,y:112};
+class Gate extends Phaser.Scene{
+ constructor(){super('gate')}
+ preload(){
+  this.load.image('gate','assets/gate_sample.png');
+  this.load.image('hero_src','assets/hero_sheet.png');
+  this.load.image('hero_mask','assets/hero_robe_mask.png');
+ }
+ create(){
+  this.add.image(0,0,'gate').setOrigin(0);
+  this.walls=this.physics.add.staticGroup();
+  for(const [x,y,w,h] of BLOCKS){const r=this.add.zone(x+w/2,y+h/2,w,h);this.physics.add.existing(r,true);this.walls.add(r);}
+  this.robe=new Robe.RobeTex(this,'hero_src','hero_mask','hero');
+  const dirs=['down','left','right','up'];
+  dirs.forEach((d,r)=>{
+   this.anims.create({key:'walk-'+d,frames:[0,1,2,3].map(i=>({key:'hero',frame:r*6+i})),frameRate:7,repeat:-1});
+   this.anims.create({key:'idle-'+d,frames:[4,4,5].map(i=>({key:'hero',frame:r*6+i})),frameRate:2,repeat:-1});
+  });
+  this.hero=this.physics.add.sprite(240,236,'hero',4).setOrigin(0.5,45/48);
+  this.hero.body.setSize(14,8).setOffset(17,37);
+  this.shadow=this.add.ellipse(240,236,18,6,0x2b1d16,0.28);
+  this.hero.setCollideWorldBounds(true);
+  this.physics.world.setBounds(0,0,W,H);
+  this.physics.add.collider(this.hero,this.walls);
+  this.face='up'; this.hero.anims.play('idle-up');
+  this.keys=this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D');
+  this.target=null;
+  this.input.on('pointerdown',p=>{this.target={x:p.worldX,y:p.worldY};this.ring(p.worldX,p.worldY)});
+  this.hint=this.add.text(DOOR.x,DOOR.y+34,'山门 · 进入（待做）',{fontSize:'10px',color:'#fff6dc',backgroundColor:'#3a2c22cc',padding:{x:4,y:2},resolution:4}).setOrigin(0.5).setDepth(999).setVisible(false);
+  this.initRobe();
+  window.__game=this;
+ }
+ initRobe(){
+  const R=Robe;this.days=R.loginDays();const un=R.unlocked(this.days);
+  let cur=R.ls.get('robe','cream');if(!un.find(t=>t.id===cur))cur='cream';
+  this.curTier=R.TIERS.find(t=>t.id===cur);this.robe.apply(this.curTier,this.curTier,1);
+  const seen=R.ls.get('robe_seen',['cream']);this.pendingUnlocks=un.filter(t=>!seen.includes(t.id));
+  this.renderPanel();
+ }
+ setRobe(tier,anim){
+  const from=this.curTier;this.curTier=tier;Robe.ls.set('robe',tier.id);
+  if(!anim){this.robe.apply(tier,tier,1);this.renderPanel();return}
+  const o={t:0};this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.easeInOut',onUpdate:()=>this.robe.apply(from,tier,o.t)});
+  this.renderPanel();
+ }
+ celebrate(tier){ // 光晕 + 光点 + 袍色渐变 + 铃声 + 提示
+  const h=this.hero,c=Phaser.Display.Color.HexStringToColor(tier.hex||'#f3ecdf').color;
+  for(let k=0;k<3;k++){const g=this.add.circle(h.x,h.y-20,6,0xfff2c8,0.0).setStrokeStyle(2,k?c:0xfff2c8,0.9).setDepth(2000);
+   this.tweens.add({targets:g,radius:30+k*8,alpha:0,delay:k*220,duration:900,ease:'Cubic.easeOut',onComplete:()=>g.destroy()})}
+  const glow=this.add.circle(h.x,h.y-20,22,0xfff2c8,0.35).setDepth(h.depth-2).setBlendMode(Phaser.BlendModes.ADD);
+  this.tweens.add({targets:glow,alpha:0,scale:1.6,duration:1500,onComplete:()=>glow.destroy()});
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2,p=this.add.rectangle(h.x,h.y-20,2,2,k%2?c:0xfff2c8).setDepth(2001);
+   this.tweens.add({targets:p,x:h.x+Math.cos(a)*26,y:h.y-20+Math.sin(a)*20-8,alpha:0,duration:1000+Math.random()*400,ease:'Quad.easeOut',onComplete:()=>p.destroy()})}
+  this.tweens.add({targets:h,y:h.y-3,yoyo:true,duration:180,repeat:1});
+  Robe.chime();this.setRobe(tier,true);
+  const el=document.getElementById('toast');el.innerHTML='累计登录 '+tier.days+' 天 · 解锁新袍色 <b>'+tier.name+'</b><br><span style="font-size:12px;opacity:.8">已换上，可在「行囊」里随时切换</span>';
+  el.classList.add('on');clearTimeout(this._tt);this._tt=setTimeout(()=>el.classList.remove('on'),3200);
+ }
+ runUnlocks(){ // 首次轻触后依次播放未看过的解锁
+  const list=this.pendingUnlocks||[];this.pendingUnlocks=[];const seen=Robe.ls.get('robe_seen',['cream']);
+  list.forEach((t,i)=>{seen.push(t.id);this.time.delayedCall(400+i*1900,()=>this.celebrate(t))});
+  Robe.ls.set('robe_seen',seen);
+ }
+ renderPanel(){
+  const R=Robe,un=R.unlocked(this.days);
+  document.getElementById('psub').textContent='累计登录 '+this.days+' 天'+(R.TEST?'（测试：?days='+this.days+'）':'');
+  const box=document.getElementById('swl');box.innerHTML='';
+  R.TIERS.forEach(t=>{const ok=un.includes(t);const col=t.hex?('rgb('+R.mapColor(R.hex2rgb('#f8dcab'),t).join(',')+')'):'#f8dcab';
+   const d=document.createElement('div');d.className='sw'+(ok?'':' lock')+(this.curTier.id===t.id?' cur':'');d.dataset.id=t.id;
+   d.innerHTML='<span class="chip" style="background:'+col+'">'+(ok?'':'<i>🔒</i>')+'</span><span class="nm">'+t.name+'</span><span class="cd">'+
+    (ok?(this.curTier.id===t.id?'穿着中':'点击换上'):('累计登录 '+t.days+' 天解锁 · 还差 '+(t.days-this.days)+' 天'))+'</span>';
+   if(ok)d.onclick=()=>{if(this.curTier.id!==t.id)this.setRobe(t,true)};box.appendChild(d)});
+ }
+ ring(x,y){const c=this.add.circle(x,y,3,0xfff2c8,0).setStrokeStyle(1,0xfff2c8,.9).setDepth(998);
+  this.tweens.add({targets:c,radius:9,alpha:0,duration:420,onComplete:()=>c.destroy()});}
+ update(){
+  const k=this.keys,sp=70;let vx=0,vy=0;
+  if(k.LEFT.isDown||k.A.isDown)vx=-1;else if(k.RIGHT.isDown||k.D.isDown)vx=1;
+  if(k.UP.isDown||k.W.isDown)vy=-1;else if(k.DOWN.isDown||k.S.isDown)vy=1;
+  if(vx||vy)this.target=null;
+  else if(this.target){const dx=this.target.x-this.hero.x,dy=this.target.y-this.hero.y;
+   if(Math.hypot(dx,dy)<3)this.target=null;else{vx=dx;vy=dy;}}
+  const m=Math.hypot(vx,vy);
+  if(m){vx=vx/m*sp;vy=vy/m*sp;this.hero.setVelocity(vx,vy);
+   this.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');
+   this.hero.anims.play('walk-'+this.face,true);}
+  else{this.hero.setVelocity(0,0);this.hero.anims.play('idle-'+this.face,true);}
+  if(this.target&&this.hero.body.blocked&&(this.hero.body.blocked.left||this.hero.body.blocked.right||this.hero.body.blocked.up||this.hero.body.blocked.down)){this.stuck=(this.stuck||0)+1;if(this.stuck>20){this.target=null;this.stuck=0}}else this.stuck=0;
+  this.hero.setDepth(this.hero.y);this.shadow.setPosition(Math.round(this.hero.x),Math.round(this.hero.y)-1).setDepth(this.hero.y-1);
+  this.hint.setVisible(Phaser.Math.Distance.Between(this.hero.x,this.hero.y,DOOR.x,DOOR.y)<26);
+ }
+}
+document.getElementById('bagbtn').onclick=()=>{const p=document.getElementById('panel');p.style.display=p.style.display==='block'?'none':'block'};
+document.querySelector('#panel .x').onclick=()=>document.getElementById('panel').style.display='none';
+document.getElementById('start').addEventListener('click',e=>{e.currentTarget.remove();Robe.audio();const g=window.__game;if(g)g.runUnlocks()});
+new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
+ physics:{default:'arcade',arcade:{debug:/debug/.test(location.search)}},
+ scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,parent:'game',width:W,height:H},scene:[Gate]});
+</script></body></html>

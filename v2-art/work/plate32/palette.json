@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#141614"
+    },
+    {
+      "hex": "#0b251d"
+    },
+    {
+      "hex": "#25201c"
+    },
+    {
+      "hex": "#163422"
+    },
+    {
+      "hex": "#3e251b"
+    },
+    {
+      "hex": "#272f2f"
+    },
+    {
+      "hex": "#294228"
+    },
+    {
+      "hex": "#62271f"
+    },
+    {
+      "hex": "#4e3824"
+    },
+    {
+      "hex": "#3a413f"
+    },
+    {
+      "hex": "#39502c"
+    },
+    {
+      "hex": "#4a504a"
+    },
+    {
+      "hex": "#933426"
+    },
+    {
+      "hex": "#526042"
+    },
+    {
+      "hex": "#785330"
+    },
+    {
+      "hex": "#68655a"
+    },
+    {
+      "hex": "#c44c32"
+    },
+    {
+      "hex": "#6b783c"
+    },
+    {
+      "hex": "#49827f"
+    },
+    {
+      "hex": "#9a6a3f"
+    },
+    {
+      "hex": "#817b62"
+    },
+    {
+      "hex": "#868e3f"
+    },
+    {
+      "hex": "#9a8d6e"
+    },
+    {
+      "hex": "#979e42"
+    },
+    {
+      "hex": "#ed7446"
+    },
+    {
+      "hex": "#a99c7b"
+    },
+    {
+      "hex": "#a9a852"
+    },
+    {
+      "hex": "#b7a78b"
+    },
+    {
+      "hex": "#bab264"
+    },
+    {
+      "hex": "#c5b395"
+    },
+    {
+      "hex": "#cebe78"
+    },
+    {
+      "hex": "#ddcea1"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of gate_t2.png, 32 colours, seed 0"
+}

@@ -1,0 +1,201 @@
+{
+ "mobile": {
+  "audioCtxBeforeTap": false,
+  "audioAfterTap": "running",
+  "toast": "累计登录 30 天 · 解锁新袍色 灰蓝、茶褐、竹青、赭红\n已换上「赭红」，可在「行囊」里随时切换",
+  "robeRows": [
+   "米白 点击换上",
+   "灰蓝 点击换上",
+   "茶褐 点击换上",
+   "竹青 点击换上",
+   "赭红 穿着中"
+  ],
+  "robeCur": "bamboo/bamboo",
+  "joyVisible": true,
+  "camera": {
+   "before": {
+    "sy": 292,
+    "z": 1.4444444444444444,
+    "vw": 270,
+    "vh": 564,
+    "y": 820
+   },
+   "after": {
+    "sy": 218,
+    "y": 493.6266666666554,
+    "anim": "walk-up"
+   }
+  },
+  "canvas": {
+   "css": [
+    390,
+    814
+   ],
+   "view": [
+    270,
+    564
+   ],
+   "mapInsideView": true
+  },
+  "tapMove": {
+   "x": 299,
+   "y": 421
+  },
+  "gateAct": "进入山门",
+  "map": "court",
+  "pondAct": "坐下钓鱼",
+  "afterPond": {
+   "mg": "fishing",
+   "f": true,
+   "st": "idle",
+   "hot": "pond",
+   "x": 118,
+   "y": 640
+  },
+  "fish": {
+   "state": "done",
+   "last": {
+    "id": "jin",
+    "size": 34,
+    "isNew": true
+   },
+   "info": "钓到 黄金鲤（34 cm） · 已记入鱼类图鉴，轻轻放回池中",
+   "book": {
+    "jin": {
+     "n": 1,
+     "max": 34
+    }
+   }
+  },
+  "hallAct": "入殿 · 跟唱敲木鱼",
+  "muyuMid": {
+   "seg": 0,
+   "t": 4.171151,
+   "stats": {
+    "perfect": 6,
+    "good": 0,
+    "miss": 0,
+    "combo": 6,
+    "best": 6
+   },
+   "on": "行",
+   "done": 5,
+   "playing": true
+  },
+  "mute": {
+   "muted": true,
+   "label": "声音：关",
+   "stored": true
+  },
+  "exit": {
+   "login": true,
+   "ctx": "suspended"
+  },
+  "footer": {
+   "text": "仅供放松，非宗教服务或心理治疗",
+   "top": 814,
+   "h": 30
+  },
+  "toast8": "累计登录 8 天 · 解锁新袍色 灰蓝、茶褐\n已换上「茶褐」，可在「行囊」里随时切换",
+  "errs": []
+ },
+ "desktop": {
+  "audioCtxBeforeTap": false,
+  "audioAfterTap": "running",
+  "toast": "累计登录 30 天 · 解锁新袍色 灰蓝、茶褐、竹青、赭红\n已换上「赭红」，可在「行囊」里随时切换",
+  "robeRows": [
+   "米白 点击换上",
+   "灰蓝 点击换上",
+   "茶褐 点击换上",
+   "竹青 点击换上",
+   "赭红 穿着中"
+  ],
+  "robeCur": "bamboo/bamboo",
+  "camera": {
+   "before": {
+    "sy": 567,
+    "z": 2.6666666666666665,
+    "vw": 480,
+    "vh": 289,
+    "y": 820
+   },
+   "after": {
+    "sy": 358,
+    "y": 494.79999999998864,
+    "anim": "idle-up"
+   }
+  },
+  "canvas": {
+   "css": [
+    1280,
+    770
+   ],
+   "view": [
+    480,
+    289
+   ],
+   "mapInsideView": true
+  },
+  "tapMove": {
+   "x": 298,
+   "y": 419
+  },
+  "gateAct": "进入山门",
+  "map": "court",
+  "pondAct": "坐下钓鱼",
+  "afterPond": {
+   "mg": "fishing",
+   "f": true,
+   "st": "idle",
+   "hot": "pond",
+   "x": 118,
+   "y": 640
+  },
+  "fish": {
+   "state": "done",
+   "last": {
+    "id": "jil",
+    "size": 31,
+    "isNew": true
+   },
+   "info": "钓到 红白锦鲤（31 cm） · 已记入鱼类图鉴，轻轻放回池中",
+   "book": {
+    "jil": {
+     "n": 1,
+     "max": 31
+    }
+   }
+  },
+  "hallAct": "入殿 · 跟唱敲木鱼",
+  "muyuMid": {
+   "seg": 0,
+   "t": 4.191762,
+   "stats": {
+    "perfect": 6,
+    "good": 0,
+    "miss": 0,
+    "combo": 6,
+    "best": 6
+   },
+   "on": "行",
+   "done": 5,
+   "playing": true
+  },
+  "mute": {
+   "muted": true,
+   "label": "声音：关",
+   "stored": true
+  },
+  "exit": {
+   "login": true,
+   "ctx": "suspended"
+  },
+  "footer": {
+   "text": "仅供放松，非宗教服务或心理治疗",
+   "top": 770,
+   "h": 30
+  },
+  "toast8": "累计登录 8 天 · 解锁新袍色 灰蓝、茶褐\n已换上「茶褐」，可在「行囊」里随时切换",
+  "errs": []
+ }
+}

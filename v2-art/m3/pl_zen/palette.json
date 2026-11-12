@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#100b0b"
+    },
+    {
+      "hex": "#1a1412"
+    },
+    {
+      "hex": "#29100b"
+    },
+    {
+      "hex": "#221c19"
+    },
+    {
+      "hex": "#28221f"
+    },
+    {
+      "hex": "#401d15"
+    },
+    {
+      "hex": "#2f2620"
+    },
+    {
+      "hex": "#332b25"
+    },
+    {
+      "hex": "#3a2f27"
+    },
+    {
+      "hex": "#522920"
+    },
+    {
+      "hex": "#40342c"
+    },
+    {
+      "hex": "#47392f"
+    },
+    {
+      "hex": "#4f3e33"
+    },
+    {
+      "hex": "#64352b"
+    },
+    {
+      "hex": "#584437"
+    },
+    {
+      "hex": "#754135"
+    },
+    {
+      "hex": "#604b3c"
+    },
+    {
+      "hex": "#695140"
+    },
+    {
+      "hex": "#814f40"
+    },
+    {
+      "hex": "#735845"
+    },
+    {
+      "hex": "#8c5c49"
+    },
+    {
+      "hex": "#826754"
+    },
+    {
+      "hex": "#9c6c51"
+    },
+    {
+      "hex": "#98795f"
+    },
+    {
+      "hex": "#ab815c"
+    },
+    {
+      "hex": "#b99068"
+    },
+    {
+      "hex": "#c6a079"
+    },
+    {
+      "hex": "#cfb291"
+    },
+    {
+      "hex": "#dec6a9"
+    },
+    {
+      "hex": "#eed8bb"
+    },
+    {
+      "hex": "#faeacf"
+    },
+    {
+      "hex": "#fef9e5"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of zen_t1.png, 32 colours, seed 0"
+}

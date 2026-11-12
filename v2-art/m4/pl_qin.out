@@ -1,0 +1,2 @@
+warning: the painting has transparent pixels; they are read as their RGB (a plate is opaque)
+{"status": "needs-visual-review", "output": "/workspace/healing-temple/v2-art/m4/pl_qin", "plate": "/workspace/healing-temple/v2-art/m4/pl_qin/plate.png", "preview": "/workspace/healing-temple/v2-art/m4/pl_qin/plate-x4.png", "palette": "/workspace/healing-temple/v2-art/m4/pl_qin/palette.json", "metadata": "/workspace/healing-temple/v2-art/m4/pl_qin/plate.json", "size": [320, 320], "colors": 32, "crop": [0, 0, 1024, 1024]}

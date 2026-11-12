@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#030201"
+    },
+    {
+      "hex": "#0e0907"
+    },
+    {
+      "hex": "#1b120d"
+    },
+    {
+      "hex": "#2a1a13"
+    },
+    {
+      "hex": "#1b2125"
+    },
+    {
+      "hex": "#292829"
+    },
+    {
+      "hex": "#3a2317"
+    },
+    {
+      "hex": "#313134"
+    },
+    {
+      "hex": "#462d20"
+    },
+    {
+      "hex": "#36393d"
+    },
+    {
+      "hex": "#523526"
+    },
+    {
+      "hex": "#3f4042"
+    },
+    {
+      "hex": "#48494a"
+    },
+    {
+      "hex": "#654333"
+    },
+    {
+      "hex": "#545352"
+    },
+    {
+      "hex": "#5e5a54"
+    },
+    {
+      "hex": "#7d4f3b"
+    },
+    {
+      "hex": "#656561"
+    },
+    {
+      "hex": "#6f6454"
+    },
+    {
+      "hex": "#727067"
+    },
+    {
+      "hex": "#81786d"
+    },
+    {
+      "hex": "#75816f"
+    },
+    {
+      "hex": "#838e7a"
+    },
+    {
+      "hex": "#91877a"
+    },
+    {
+      "hex": "#a2927c"
+    },
+    {
+      "hex": "#989c8d"
+    },
+    {
+      "hex": "#b4a28b"
+    },
+    {
+      "hex": "#aeb5a5"
+    },
+    {
+      "hex": "#cfb99e"
+    },
+    {
+      "hex": "#bfc7b7"
+    },
+    {
+      "hex": "#cfd3c3"
+    },
+    {
+      "hex": "#eaecd9"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of qin_t1.png, 32 colours, seed 0"
+}

@@ -1,0 +1,9 @@
+Create exactly ONE square image (1024x1024): a 2x2 grid of 4 equal cells on a flat solid pure magenta (#FF00FF) background, showing a walking animation in strict side profile facing RIGHT. Each cell shows a DIFFERENT leg pose; the four poses must be clearly different from each other:
+cell 1 (top left): WIDE STRIDE, front foot far forward with heel down, back foot far behind on its toes, legs form an upside-down V, arms swinging wide opposite to the legs.
+cell 2 (top right): PASSING, both legs straight down close together under the body, one foot lifted slightly, arms hanging down by the sides.
+cell 3 (bottom left): WIDE STRIDE again but the OTHER leg is in front, upside-down V legs, arms swinging the other way.
+cell 4 (bottom right): PASSING again with the other foot lifted, arms by the sides.
+The SAME character in all four cells, same size, same head position, feet on the same ground line, character about 50 percent of the cell height, nothing touches any cell border.
+Character: an original cute chibi young traveler, big round head about half the body height, short dark brown hair with a small top bun, gentle smile, rosy cheek, loose beige-cream cross-collar linen robe with a muted teal sash, robe ends at the knees so the legs are visible, brown cloth shoes, small brown satchel on the hip. Not a monk, no religious symbols.
+Style: premium 16-bit pixel art (SNES era cozy farming RPG), crisp chunky pixels, limited warm palette, dark brown outline, 3-tone cel shading, no gradients, no blur.
+No shadow, no ground, no text, no letters, no logo, no watermark, no UI, no border, no grid lines, no checkerboard.

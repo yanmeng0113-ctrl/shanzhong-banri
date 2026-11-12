@@ -1,0 +1,5 @@
+Create ONE square sprite sheet image on a flat pure magenta (#FF00FF) background, a 3 by 3 grid of NINE separate game item sprites, each centred in its own cell with lots of magenta space around it, nothing touching the cell borders, all items the same consistent 16-bit pixel art style with a dark outline and 3-tone shading:
+row 1: (1) a large bronze Chinese temple bell (tall bell shape with raised knobs pattern bands and a hanging loop on top, front view), (2) a thick horizontal wooden striking log (bell ram) hanging from two ropes, side view, (3) a round red-brown wooden fish temple block (muyu) on a small round cushion, front view.
+row 2: (4) a short wooden mallet with a round padded head, (5) a traditional Chinese bamboo broom with long twig bristles, (6) a small cluster of three golden yellow fan-shaped ginkgo leaves.
+row 3: (7) a small cluster of three red maple leaves, (8) a calligraphy brush lying diagonally, (9) a small round black ink stone.
+No text, no letters, no numbers, no shadow on the background, no grid lines, no border.

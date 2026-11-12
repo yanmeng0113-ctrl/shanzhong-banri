@@ -1,0 +1,405 @@
+{
+ "mobile": {
+  "audioBeforeTap": false,
+  "tasks0": {
+   "date": "2026-11-11",
+   "list": [
+    "fish:在池塘钓到一条鱼:false",
+    "bell:去钟亭撞一次钟:false",
+    "talk_zhiliao:和小和尚知了聊聊天:false"
+   ]
+  },
+  "who": {
+   "text": "山中客· 山门外",
+   "bg": "rgba(22, 18, 14, 0.72)",
+   "pad": "5px 10px",
+   "radius": "9px",
+   "w": 115,
+   "h": 32
+  },
+  "robeCheck": {
+   "maskPx": 3086,
+   "res": {
+    "cream": {
+     "changedNonMask": 0,
+     "changedMask": 0
+    },
+    "greyblue": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    },
+    "tea": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    },
+    "bamboo": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    },
+    "ochre": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    }
+   }
+  },
+  "zhiliaoAct": "和知了说话",
+  "dlgTyping": {
+   "open": true,
+   "typing": true,
+   "partial": "施主早！我叫知了",
+   "full": "施主早！我叫知了——夏天总在树下背书，师兄们就这么叫我了。"
+  },
+  "zhiliao": [
+   "施主早！我叫知了——夏天总在树下背书，师兄们就这么叫我了。",
+   "院里的银杏又掉叶子啦，扫帚靠在树下，想帮忙随时来。"
+  ],
+  "afterTalk": {
+   "open": false,
+   "act": "hidden",
+   "hot": null
+  },
+  "atGate": {
+   "open": false,
+   "act": "",
+   "hot": "gate",
+   "y": 240,
+   "mg": null,
+   "bag": "panel hidden"
+  },
+  "amoAct": "摸摸阿墨",
+  "amo": [
+   "（阿墨眯起眼睛看了你一眼）",
+   "喵——",
+   "（它把尾巴卷到爪子前，继续晒太阳）"
+  ],
+  "sweepAct": "拿起扫帚 · 扫落叶",
+  "sweep": {
+   "iter": 16,
+   "done": true,
+   "got": "16/16",
+   "info": "落叶扫净了 · 用时 15 秒（最快一次） · 地上干干净净",
+   "btn": "再扫一次"
+  },
+  "bellAct": "上钟亭 · 撞钟",
+  "bellStrikes": [
+   {
+    "p": 0.82,
+    "q": "浑厚"
+   },
+   {
+    "p": 0.3,
+    "q": "轻了"
+   },
+   {
+    "p": 0.98,
+    "q": "太急了"
+   }
+  ],
+  "bellEnd": {
+   "state": "done",
+   "info": "三声钟响 · 最好的一声：「浑厚」 · 余音还在山谷里",
+   "btn": "再撞三声"
+  },
+  "eastWalk": {
+   "x": 473,
+   "y": 566,
+   "hot": "east"
+  },
+  "eastAct": "往东院 · 抄经堂",
+  "eastPlace": "山中客· 东院 · 抄经堂",
+  "masterAct": "和松云师父说话",
+  "master": [
+   "来了啊。山路不好走，先歇一歇再逛。",
+   "这院子不大：东边写字，池边看鱼，钟亭听风，都随你。"
+  ],
+  "copyAct": "入抄经堂 · 抄一句",
+  "copyLine": "观自在菩萨",
+  "copyWrong": {
+   "info": "这一格是「观」，照着淡红的底字找找看",
+   "k": 0
+  },
+  "copyEnd": {
+   "k": 5,
+   "info": "抄成一句：「观自在菩萨」 · 累计抄了 1 句",
+   "fin": true,
+   "btn": "再抄一句",
+   "copied": 1
+  },
+  "copyInSutra": {
+   "n": 16,
+   "source": "《般若波罗蜜多心经》唐 玄奘 译 · CBETA T0251"
+  },
+  "copyNext": {
+   "line": "照见五蕴皆空",
+   "fin": false
+  },
+  "copyPaperRemoved": true,
+  "westAct": "回小院",
+  "fish": {
+   "state": "done",
+   "last": {
+    "id": "jin",
+    "size": 28,
+    "isNew": true
+   },
+   "toastImg": null
+  },
+  "muyu": {
+   "stats": {
+    "perfect": 6,
+    "good": 0,
+    "miss": 0,
+    "combo": 6,
+    "best": 6
+   },
+   "playing": true,
+   "src": "xinjing/seg01.mp3"
+  },
+  "book": [
+   "fish_jil_sil.png",
+   "fish_jin.png",
+   "fish_ji_sil.png",
+   "fish_qing_sil.png",
+   "fish_mo_sil.png"
+  ],
+  "taskTab": {
+   "sub": "2026-11-11 · 今日小事 3/3 · 每天按日期换新",
+   "rows": [
+    "[✓] ✓ 在池塘钓到一条鱼",
+    "[✓] ✓ 去钟亭撞一次钟",
+    "[✓] ✓ 和小和尚知了聊聊天"
+   ]
+  },
+  "taskToasts": [
+   "今日小事完成 · 和小和尚知了聊聊天（1/3）",
+   "今日小事完成 · 去钟亭撞一次钟（2/3）",
+   "今日小事完成 · 在池塘钓到一条鱼（3/3）\n今天的三件小事都做完了，慢慢逛吧"
+  ],
+  "fishToast": [
+   "[img] 新图鉴！黄金鲤 · 28 cm"
+  ],
+  "tasksEnd": [
+   "fish:true",
+   "bell:true",
+   "talk_zhiliao:true"
+  ],
+  "persist": "{\"date\":\"2026-11-11\",\"ids\":[\"fish\",\"bell\",\"talk_zhiliao\"],\"done\":{\"talk_zhiliao\":true,\"bell\":true,\"fish\":true}}",
+  "dateSeeds": null,
+  "d1112": [
+   "muyu",
+   "fish",
+   "talk_amo"
+  ],
+  "d1113": [
+   "rain",
+   "zen",
+   "talk_amo"
+  ],
+  "mute": true,
+  "exit": true,
+  "footer": "仅供放松，非宗教服务或心理治疗",
+  "errs": []
+ },
+ "desktop": {
+  "audioBeforeTap": false,
+  "tasks0": {
+   "date": "2026-11-11",
+   "list": [
+    "fish:在池塘钓到一条鱼:false",
+    "bell:去钟亭撞一次钟:false",
+    "talk_zhiliao:和小和尚知了聊聊天:false"
+   ]
+  },
+  "who": {
+   "text": "山中客· 山门外",
+   "bg": "rgba(22, 18, 14, 0.72)",
+   "pad": "5px 10px",
+   "radius": "9px",
+   "w": 115,
+   "h": 32
+  },
+  "robeCheck": {
+   "maskPx": 3086,
+   "res": {
+    "cream": {
+     "changedNonMask": 0,
+     "changedMask": 0
+    },
+    "greyblue": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    },
+    "tea": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    },
+    "bamboo": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    },
+    "ochre": {
+     "changedNonMask": 0,
+     "changedMask": 3086
+    }
+   }
+  },
+  "zhiliaoAct": "和知了说话",
+  "dlgTyping": {
+   "open": true,
+   "typing": true,
+   "partial": "施主早！我叫知了—",
+   "full": "施主早！我叫知了——夏天总在树下背书，师兄们就这么叫我了。"
+  },
+  "zhiliao": [
+   "施主早！我叫知了——夏天总在树下背书，师兄们就这么叫我了。",
+   "院里的银杏又掉叶子啦，扫帚靠在树下，想帮忙随时来。"
+  ],
+  "afterTalk": {
+   "open": false,
+   "act": "",
+   "hot": "npc_zhiliao"
+  },
+  "atGate": {
+   "open": false,
+   "act": "",
+   "hot": "gate",
+   "y": 240,
+   "mg": null,
+   "bag": "panel hidden"
+  },
+  "amoAct": "摸摸阿墨",
+  "amo": [
+   "（阿墨眯起眼睛看了你一眼）",
+   "喵——",
+   "（它把尾巴卷到爪子前，继续晒太阳）"
+  ],
+  "sweepAct": "拿起扫帚 · 扫落叶",
+  "sweep": {
+   "iter": 22,
+   "done": true,
+   "got": "16/16",
+   "info": "落叶扫净了 · 用时 28 秒（最快一次） · 地上干干净净",
+   "btn": "再扫一次"
+  },
+  "bellAct": "上钟亭 · 撞钟",
+  "bellStrikes": [
+   {
+    "p": 0.82,
+    "q": "浑厚"
+   },
+   {
+    "p": 0.32,
+    "q": "轻了"
+   },
+   {
+    "p": 0.98,
+    "q": "太急了"
+   }
+  ],
+  "bellEnd": {
+   "state": "done",
+   "info": "三声钟响 · 最好的一声：「浑厚」 · 余音还在山谷里",
+   "btn": "再撞三声"
+  },
+  "eastWalk": {
+   "x": 473,
+   "y": 566,
+   "hot": "east"
+  },
+  "eastAct": "往东院 · 抄经堂",
+  "eastPlace": "山中客· 东院 · 抄经堂",
+  "masterAct": "和松云师父说话",
+  "master": [
+   "来了啊。山路不好走，先歇一歇再逛。",
+   "这院子不大：东边写字，池边看鱼，钟亭听风，都随你。"
+  ],
+  "copyAct": "入抄经堂 · 抄一句",
+  "copyLine": "观自在菩萨",
+  "copyWrong": {
+   "info": "这一格是「观」，照着淡红的底字找找看",
+   "k": 0
+  },
+  "copyEnd": {
+   "k": 5,
+   "info": "抄成一句：「观自在菩萨」 · 累计抄了 1 句",
+   "fin": true,
+   "btn": "再抄一句",
+   "copied": 1
+  },
+  "copyInSutra": {
+   "n": 16,
+   "source": "《般若波罗蜜多心经》唐 玄奘 译 · CBETA T0251"
+  },
+  "copyNext": {
+   "line": "照见五蕴皆空",
+   "fin": false
+  },
+  "copyPaperRemoved": true,
+  "westAct": "回小院",
+  "fish": {
+   "state": "done",
+   "last": {
+    "id": "ji",
+    "size": 13,
+    "isNew": true
+   },
+   "toastImg": null
+  },
+  "muyu": {
+   "stats": {
+    "perfect": 5,
+    "good": 0,
+    "miss": 1,
+    "combo": 5,
+    "best": 5
+   },
+   "playing": true,
+   "src": "xinjing/seg01.mp3"
+  },
+  "book": [
+   "fish_jil_sil.png",
+   "fish_jin_sil.png",
+   "fish_ji.png",
+   "fish_qing_sil.png",
+   "fish_mo_sil.png"
+  ],
+  "taskTab": {
+   "sub": "2026-11-11 · 今日小事 3/3 · 每天按日期换新",
+   "rows": [
+    "[✓] ✓ 在池塘钓到一条鱼",
+    "[✓] ✓ 去钟亭撞一次钟",
+    "[✓] ✓ 和小和尚知了聊聊天"
+   ]
+  },
+  "taskToasts": [
+   "今日小事完成 · 和小和尚知了聊聊天（1/3）",
+   "今日小事完成 · 去钟亭撞一次钟（2/3）",
+   "今日小事完成 · 在池塘钓到一条鱼（3/3）\n今天的三件小事都做完了，慢慢逛吧"
+  ],
+  "fishToast": [
+   "[img] 新图鉴！鲫鱼 · 13 cm"
+  ],
+  "tasksEnd": [
+   "fish:true",
+   "bell:true",
+   "talk_zhiliao:true"
+  ],
+  "persist": "{\"date\":\"2026-11-11\",\"ids\":[\"fish\",\"bell\",\"talk_zhiliao\"],\"done\":{\"talk_zhiliao\":true,\"bell\":true,\"fish\":true}}",
+  "dateSeeds": null,
+  "d1112": [
+   "muyu",
+   "fish",
+   "talk_amo"
+  ],
+  "d1113": [
+   "rain",
+   "zen",
+   "talk_amo"
+  ],
+  "mute": true,
+  "exit": true,
+  "footer": "仅供放松，非宗教服务或心理治疗",
+  "errs": []
+ }
+}
+EXIT 0

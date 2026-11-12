@@ -1,0 +1,327 @@
+{
+  "status": "pass",
+  "method": "forge_palette.build_palette (weighted k-means++ in OKLab over unique colours, reserved colours fixed, coverage skipping) then forge_palette.fit_report of every input: OKLab dE of each pixel with alpha >= the threshold to its nearest palette colour",
+  "notProven": [
+    "Visual quality of the palette: look at swatches.png and an applied frame.",
+    "Colours of pixels below the alpha threshold were not sampled or measured.",
+    "No --max-delta-e gate was set."
+  ],
+  "checks": [
+    {
+      "id": "palette_colors",
+      "status": "pass",
+      "value": 30,
+      "threshold": 30
+    },
+    {
+      "id": "inputs_without_samples",
+      "status": "pass",
+      "value": 0,
+      "threshold": 0,
+      "files": []
+    },
+    {
+      "id": "max_delta_e",
+      "status": "skipped",
+      "value": 0.077146,
+      "threshold": null
+    }
+  ],
+  "inputs": [
+    {
+      "path": "../raw6/down-0.png",
+      "sha256": "9df92c560f04802dcf1b9a9567245521bbaca8685b4d59960fbaf34e8b9b8076",
+      "bytes": 2220
+    },
+    {
+      "path": "../raw6/down-1.png",
+      "sha256": "4b392a6c3e8f2cacca02f70bfaa6ed889182fa574e8a5bbb30da7e1c84da315d",
+      "bytes": 2361
+    },
+    {
+      "path": "../raw6/down-2.png",
+      "sha256": "56c32c22878faa42720f75b9f099bd4146f553c690683e4d952e8c3a8713d490",
+      "bytes": 2236
+    },
+    {
+      "path": "../raw6/down-3.png",
+      "sha256": "80295f2c1032862ab889d65468f8374050246498a2398d25b72b10db4748dc81",
+      "bytes": 2389
+    },
+    {
+      "path": "../raw6/left-0.png",
+      "sha256": "60ecdbca894457c62da2dcddde16f31a0d994f2735d458d02cfb16a792dfc812",
+      "bytes": 2669
+    },
+    {
+      "path": "../raw6/left-1.png",
+      "sha256": "ed3e590c9058dda279e55c69140001792748c107e32f264548a08800b4d4415a",
+      "bytes": 2097
+    },
+    {
+      "path": "../raw6/left-2.png",
+      "sha256": "a4174b3c2c2b8fc7f7a64276fba33ad41731dfb1d4a6451902403063a31daf25",
+      "bytes": 2660
+    },
+    {
+      "path": "../raw6/left-3.png",
+      "sha256": "607149af2d17c50c27c7f3e376bfa2ac2e951ff30d18988dbd1317248f4c1df3",
+      "bytes": 2360
+    },
+    {
+      "path": "../raw6/right-0.png",
+      "sha256": "00b798f4186644289d7cd5c44bb3902e42a39c17bf569827e8c184c286f5e389",
+      "bytes": 2451
+    },
+    {
+      "path": "../raw6/right-1.png",
+      "sha256": "4de8a533410f9b896e8b91eb4418682743d4a4940512b0561869b0db9c7df813",
+      "bytes": 2086
+    },
+    {
+      "path": "../raw6/right-2.png",
+      "sha256": "ebf69da17b88c043ed012f038fb04d3f682638410f74b455579fd570e4296ee2",
+      "bytes": 2415
+    },
+    {
+      "path": "../raw6/right-3.png",
+      "sha256": "4de8a533410f9b896e8b91eb4418682743d4a4940512b0561869b0db9c7df813",
+      "bytes": 2086
+    },
+    {
+      "path": "../raw6/up-0.png",
+      "sha256": "c3f06366fdd25e6ee32bdc6e2c2ec9ad2c2db25c51673bc30886dbea28abb860",
+      "bytes": 2073
+    },
+    {
+      "path": "../raw6/up-1.png",
+      "sha256": "a963bceed60d0e0266e0c6898f6222a37bbd4ea05db0d9d58291ab3feaa352dc",
+      "bytes": 2182
+    },
+    {
+      "path": "../raw6/up-2.png",
+      "sha256": "7e670d9a95a4b782981be1e730c94833db26aed226c3361f580beb08db20c89f",
+      "bytes": 2142
+    },
+    {
+      "path": "../raw6/up-3.png",
+      "sha256": "0d89557393534aa9c1af09dbce54724c21bf232536f80dd1eacc8d56b88ed066",
+      "bytes": 2174
+    }
+  ],
+  "outputs": [
+    {
+      "path": "palette.json",
+      "sha256": "988414c097712632d2a48bac97e6adb55537a7dc09337ab0fe57000683cafa0d",
+      "bytes": 1367
+    },
+    {
+      "path": "palette.gpl",
+      "sha256": "6938ac6864bb27a91120246a73cfb865ea612e463ffb3d5115af2c7665dd0633",
+      "bytes": 638
+    },
+    {
+      "path": "palette.hex",
+      "sha256": "e67b0621f72a333e15885ca0669c62e5acd59c14c62870d4cc34688eb712886e",
+      "bytes": 210
+    },
+    {
+      "path": "swatches.png",
+      "sha256": "41e3e23fdeefa158af8bcccb9937fa0ff240b0f71d3e4d9c1bfaa631d99101f7",
+      "bytes": 496
+    }
+  ],
+  "tool": {
+    "name": "palette_tool",
+    "version": "0.5.0"
+  },
+  "palette": {
+    "colors": 30,
+    "reserved": 3,
+    "transparent_index": 255,
+    "seed": 0
+  },
+  "fit": {
+    "../raw6/down-0.png": {
+      "measured_px": 492,
+      "alpha_threshold": 128,
+      "off_palette_px": 491,
+      "partial_alpha_px": 129,
+      "colors": 450,
+      "palette_colors_used": 29,
+      "mean_delta_e": 0.013927,
+      "p95_delta_e": 0.028007,
+      "max_delta_e": 0.054192
+    },
+    "../raw6/down-1.png": {
+      "measured_px": 509,
+      "alpha_threshold": 128,
+      "off_palette_px": 509,
+      "partial_alpha_px": 155,
+      "colors": 483,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.015322,
+      "p95_delta_e": 0.030432,
+      "max_delta_e": 0.05675
+    },
+    "../raw6/down-2.png": {
+      "measured_px": 490,
+      "alpha_threshold": 128,
+      "off_palette_px": 489,
+      "partial_alpha_px": 123,
+      "colors": 456,
+      "palette_colors_used": 29,
+      "mean_delta_e": 0.014079,
+      "p95_delta_e": 0.028588,
+      "max_delta_e": 0.058247
+    },
+    "../raw6/down-3.png": {
+      "measured_px": 501,
+      "alpha_threshold": 128,
+      "off_palette_px": 501,
+      "partial_alpha_px": 149,
+      "colors": 476,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.015176,
+      "p95_delta_e": 0.02934,
+      "max_delta_e": 0.045024
+    },
+    "../raw6/left-0.png": {
+      "measured_px": 547,
+      "alpha_threshold": 128,
+      "off_palette_px": 546,
+      "partial_alpha_px": 201,
+      "colors": 469,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.012848,
+      "p95_delta_e": 0.027103,
+      "max_delta_e": 0.051114
+    },
+    "../raw6/left-1.png": {
+      "measured_px": 457,
+      "alpha_threshold": 128,
+      "off_palette_px": 457,
+      "partial_alpha_px": 135,
+      "colors": 412,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013719,
+      "p95_delta_e": 0.029399,
+      "max_delta_e": 0.043276
+    },
+    "../raw6/left-2.png": {
+      "measured_px": 548,
+      "alpha_threshold": 128,
+      "off_palette_px": 547,
+      "partial_alpha_px": 205,
+      "colors": 483,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013353,
+      "p95_delta_e": 0.029279,
+      "max_delta_e": 0.050774
+    },
+    "../raw6/left-3.png": {
+      "measured_px": 502,
+      "alpha_threshold": 128,
+      "off_palette_px": 501,
+      "partial_alpha_px": 170,
+      "colors": 443,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013773,
+      "p95_delta_e": 0.030401,
+      "max_delta_e": 0.043194
+    },
+    "../raw6/right-0.png": {
+      "measured_px": 489,
+      "alpha_threshold": 128,
+      "off_palette_px": 488,
+      "partial_alpha_px": 190,
+      "colors": 403,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013219,
+      "p95_delta_e": 0.026527,
+      "max_delta_e": 0.048426
+    },
+    "../raw6/right-1.png": {
+      "measured_px": 457,
+      "alpha_threshold": 128,
+      "off_palette_px": 457,
+      "partial_alpha_px": 137,
+      "colors": 398,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013381,
+      "p95_delta_e": 0.028966,
+      "max_delta_e": 0.047602
+    },
+    "../raw6/right-2.png": {
+      "measured_px": 489,
+      "alpha_threshold": 128,
+      "off_palette_px": 486,
+      "partial_alpha_px": 181,
+      "colors": 404,
+      "palette_colors_used": 27,
+      "mean_delta_e": 0.013589,
+      "p95_delta_e": 0.029125,
+      "max_delta_e": 0.047324
+    },
+    "../raw6/right-3.png": {
+      "measured_px": 457,
+      "alpha_threshold": 128,
+      "off_palette_px": 457,
+      "partial_alpha_px": 137,
+      "colors": 398,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013381,
+      "p95_delta_e": 0.028966,
+      "max_delta_e": 0.047602
+    },
+    "../raw6/up-0.png": {
+      "measured_px": 475,
+      "alpha_threshold": 128,
+      "off_palette_px": 474,
+      "partial_alpha_px": 139,
+      "colors": 370,
+      "palette_colors_used": 29,
+      "mean_delta_e": 0.012645,
+      "p95_delta_e": 0.028811,
+      "max_delta_e": 0.04928
+    },
+    "../raw6/up-1.png": {
+      "measured_px": 487,
+      "alpha_threshold": 128,
+      "off_palette_px": 487,
+      "partial_alpha_px": 150,
+      "colors": 408,
+      "palette_colors_used": 28,
+      "mean_delta_e": 0.013055,
+      "p95_delta_e": 0.024642,
+      "max_delta_e": 0.052999
+    },
+    "../raw6/up-2.png": {
+      "measured_px": 480,
+      "alpha_threshold": 128,
+      "off_palette_px": 480,
+      "partial_alpha_px": 137,
+      "colors": 392,
+      "palette_colors_used": 29,
+      "mean_delta_e": 0.01275,
+      "p95_delta_e": 0.025627,
+      "max_delta_e": 0.077146
+    },
+    "../raw6/up-3.png": {
+      "measured_px": 491,
+      "alpha_threshold": 128,
+      "off_palette_px": 491,
+      "partial_alpha_px": 141,
+      "colors": 400,
+      "palette_colors_used": 29,
+      "mean_delta_e": 0.013135,
+      "p95_delta_e": 0.025536,
+      "max_delta_e": 0.068082
+    }
+  },
+  "totals": {
+    "max_delta_e": 0.077146,
+    "worst_p95_delta_e": 0.030432,
+    "off_palette_px": 7861
+  }
+}

@@ -1,0 +1,3 @@
+warning: the painting has transparent pixels; they are read as their RGB (a plate is opaque)
+warning: reduction: 1.533 (threshold 2.0)
+{"status": "needs-visual-review", "output": "/workspace/healing-temple/v2-art/m4/pl_dao", "plate": "/workspace/healing-temple/v2-art/m4/pl_dao/plate.png", "preview": "/workspace/healing-temple/v2-art/m4/pl_dao/plate-x4.png", "palette": "/workspace/healing-temple/v2-art/m4/pl_dao/palette.json", "metadata": "/workspace/healing-temple/v2-art/m4/pl_dao/plate.json", "size": [480, 856], "colors": 32, "crop": [0, 0, 736, 1312]}

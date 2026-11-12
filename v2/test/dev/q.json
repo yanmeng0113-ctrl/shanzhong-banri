@@ -1,0 +1,66 @@
+{
+ "m_target": {
+  "x": 302,
+  "y": 245,
+  "label": "去道观静室打坐满一分钟"
+ },
+ "m_act": "进静室 · 静室打坐",
+ "m_music": "jingshi",
+ "m_sub": "老君曰：大道无形，生育天地； | 《清静经》1/42 · 维基文库 正统道藏本",
+ "m_jsEnd": {
+  "sec": 5,
+  "timeUp": true
+ },
+ "m_sitAdd": [
+  5,
+  5
+ ],
+ "m_jsTask": true,
+ "m_plucks": 4,
+ "m_qinTask": true,
+ "m_qinRect": [
+  233,
+  533,
+  760
+ ],
+ "m_pineOff": null,
+ "m_pineOn": "qin",
+ "m_back": [
+  false,
+  ""
+ ],
+ "m_daoActs": "青崖小观 道观你在这里 跟道长做八段锦、种药采药、煮茶缝香囊、上观星台、抄经或随手抚琴、取今日一句、静室打坐 怎么走：山脚右路上山",
+ "m_errs": [],
+ "d_target": {
+  "x": 302,
+  "y": 245,
+  "label": "去道观静室打坐满一分钟"
+ },
+ "d_act": "进静室 · 静室打坐",
+ "d_music": "jingshi",
+ "d_sub": "老君曰：大道无形，生育天地； | 《清静经》1/42 · 维基文库 正统道藏本",
+ "d_jsEnd": {
+  "sec": 5,
+  "timeUp": true
+ },
+ "d_sitAdd": [
+  5,
+  5
+ ],
+ "d_jsTask": true,
+ "d_plucks": 11,
+ "d_qinTask": true,
+ "d_qinRect": [
+  212,
+  512,
+  716
+ ],
+ "d_pineOff": null,
+ "d_pineOn": "qin",
+ "d_back": [
+  false,
+  ""
+ ],
+ "d_daoActs": "青崖小观 道观你在这里 跟道长做八段锦、种药采药、煮茶缝香囊、上观星台、抄经或随手抚琴、取今日一句、静室打坐 怎么走：山脚右路上山",
+ "d_errs": []
+}

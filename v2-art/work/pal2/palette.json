@@ -1,0 +1,96 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "name": "hero",
+  "colors": [
+    {
+      "hex": "#2b1d16",
+      "reserved": true
+    },
+    {
+      "hex": "#17110e",
+      "reserved": true
+    },
+    {
+      "hex": "#4d8a82",
+      "reserved": true
+    },
+    {
+      "hex": "#270a13"
+    },
+    {
+      "hex": "#29120f"
+    },
+    {
+      "hex": "#391417"
+    },
+    {
+      "hex": "#3c241b"
+    },
+    {
+      "hex": "#432b21"
+    },
+    {
+      "hex": "#2d392e"
+    },
+    {
+      "hex": "#493429"
+    },
+    {
+      "hex": "#5b3824"
+    },
+    {
+      "hex": "#455040"
+    },
+    {
+      "hex": "#69442c"
+    },
+    {
+      "hex": "#794f32"
+    },
+    {
+      "hex": "#7e5d41"
+    },
+    {
+      "hex": "#8e6847"
+    },
+    {
+      "hex": "#987554"
+    },
+    {
+      "hex": "#a1805c"
+    },
+    {
+      "hex": "#bc7f56"
+    },
+    {
+      "hex": "#ac8b64"
+    },
+    {
+      "hex": "#b9946a"
+    },
+    {
+      "hex": "#dc9262"
+    },
+    {
+      "hex": "#c5a074"
+    },
+    {
+      "hex": "#d4af7f"
+    },
+    {
+      "hex": "#e0be8e"
+    },
+    {
+      "hex": "#f3b784"
+    },
+    {
+      "hex": "#f1cb9a"
+    },
+    {
+      "hex": "#f8d8a9"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "palette_tool build: OKLab k-means++ of 12 image(s), 28 colours, seed 0"
+}

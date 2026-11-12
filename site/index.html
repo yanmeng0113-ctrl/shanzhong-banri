@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2b2a28">
+<title>山中半日 · 云栖小院</title>
+<meta name="description" content="一个安静的网页小院：听经、垂钓、听雨、煮茶、抄经、放灯、扫叶。仅供放松。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f3ecdf'/%3E%3Cpath d='M4 50 Q20 26 32 38 T60 30 V64 H4Z' fill='%234c5c5a'/%3E%3Ccircle cx='46' cy='18' r='7' fill='%23b5523b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .55 0"/></filter>
+  <filter id="inkblur"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <filter id="inkedge"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9"/></filter>
+</svg>
+<div id="app">
+  <header id="topbar" hidden>
+    <button id="btn-home" class="chip" aria-label="回山门">‹ 回山门</button>
+    <div id="title" class="title"></div>
+    <div class="tb-right">
+      <button id="btn-mute" class="icon" aria-label="静音">♪</button>
+      <button id="btn-menu" class="icon" aria-label="菜单">☰</button>
+    </div>
+  </header>
+  <main id="stage"></main>
+  <footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
+</div>
+<div id="paper-grain" aria-hidden="true"><svg width="100%" height="100%"><rect width="100%" height="100%" filter="url(#paper)"/></svg></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data/sutras.js"></script>
+<script src="data/quotes.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/scenes/gate.js"></script>
+<script src="js/scenes/zen.js"></script>
+<script src="js/scenes/pond.js"></script>
+<script src="js/scenes/bamboo.js"></script>
+<script src="js/scenes/bell.js"></script>
+<script src="js/scenes/tea.js"></script>
+<script src="js/scenes/copy.js"></script>
+<script src="js/scenes/lantern.js"></script>
+<script src="js/scenes/sweep.js"></script>
+<script src="js/scenes/bag.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

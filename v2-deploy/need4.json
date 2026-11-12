@@ -1,0 +1,230 @@
+[
+ {
+  "file": "assets/bg_copy.png",
+  "sha": "15cfb06362d80da5cb97ea4423c9fa68f4126426",
+  "size": 36642,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__bg_copy.png.b64"
+ },
+ {
+  "file": "assets/bg_dan.png",
+  "sha": "d2ffbadcbf3628f610bcb8192f643e732da2ebe9",
+  "size": 45907,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__bg_dan.png.b64"
+ },
+ {
+  "file": "assets/bg_qin.png",
+  "sha": "cada54514a80981ecf8d9561512e7cc3c3c02999",
+  "size": 41260,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__bg_qin.png.b64"
+ },
+ {
+  "file": "assets/bg_rain.png",
+  "sha": "2c25a81d65c946b50372a6a26149a806f05ad3ec",
+  "size": 68300,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__bg_rain.png.b64"
+ },
+ {
+  "file": "assets/bg_star.png",
+  "sha": "2e267034808d6501aaa95f60d76865f319864d19",
+  "size": 30204,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__bg_star.png.b64"
+ },
+ {
+  "file": "assets/bg_zen.png",
+  "sha": "7d745ba2ac426e8c63ab97471696831a039001c9",
+  "size": 39574,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__bg_zen.png.b64"
+ },
+ {
+  "file": "assets/font/lxgw-wenkai-subset.woff2",
+  "sha": "f412b788f2984f6e957c9b21225ade7ae8093d7a",
+  "size": 84600,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__font__lxgw-wenkai-subset.woff2.b64"
+ },
+ {
+  "file": "assets/hero_lian.png",
+  "sha": "59c435743c77f176de68e66765153053b2a0998c",
+  "size": 7406,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__hero_lian.png.b64"
+ },
+ {
+  "file": "assets/hero_lian_mask.png",
+  "sha": "772c65eb18e7e4eefb305a4a134b2d3af644b7f5",
+  "size": 713,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__hero_lian_mask.png.b64"
+ },
+ {
+  "file": "assets/map_dao.png",
+  "sha": "c0151087d862879b9ff61daaea5afc569b3d1275",
+  "size": 240653,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__map_dao.png.b64"
+ },
+ {
+  "file": "assets/map_east.png",
+  "sha": "a822e672dd7f23362c4371bc0185b45dad387bd3",
+  "size": 139163,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__map_east.png.b64"
+ },
+ {
+  "file": "assets/map_foot.png",
+  "sha": "214683ce682a49c32256617c593b88a6961bf07f",
+  "size": 311503,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__map_foot.png.b64"
+ },
+ {
+  "file": "assets/spr/daozhang.png",
+  "sha": "09b51e91a62c9b9392a94e9c204d9c09045079b2",
+  "size": 9255,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__daozhang.png.b64"
+ },
+ {
+  "file": "assets/spr/daozhang_npc.png",
+  "sha": "828453c1761bdcfe84d2f6f30bfc59ec80bb2e34",
+  "size": 1780,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__daozhang_npc.png.b64"
+ },
+ {
+  "file": "assets/spr/h_ai.png",
+  "sha": "898372da217aefbcf4c3bd21e10ca38474557d5c",
+  "size": 1312,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__h_ai.png.b64"
+ },
+ {
+  "file": "assets/spr/h_ju.png",
+  "sha": "f2a8f619a88f7e4ff55f5e151ddaedc0d806b31a",
+  "size": 1411,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__h_ju.png.b64"
+ },
+ {
+  "file": "assets/spr/h_jyh.png",
+  "sha": "483083c09757755bbc85fa5517388f22bf561412",
+  "size": 1338,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__h_jyh.png.b64"
+ },
+ {
+  "file": "assets/spr/h_mint.png",
+  "sha": "8e8525f61fe0e20a95c1ecbfcc5510a80a40cf51",
+  "size": 1457,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__h_mint.png.b64"
+ },
+ {
+  "file": "assets/spr/h_seed.png",
+  "sha": "85ddc9aa7353573312fee4fa846053c31917604e",
+  "size": 515,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__h_seed.png.b64"
+ },
+ {
+  "file": "assets/spr/h_young.png",
+  "sha": "daabe957e977ceff45b9c147341a6f089db836dd",
+  "size": 507,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__h_young.png.b64"
+ },
+ {
+  "file": "assets/spr/jingchuang.png",
+  "sha": "a1ebc2f5c876885e96d3675f133cb7c1495e7e39",
+  "size": 2173,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__jingchuang.png.b64"
+ },
+ {
+  "file": "assets/spr/muyu.png",
+  "sha": "651b958ca535d7ca7986f05ad2f7afe5235845d5",
+  "size": 5355,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__muyu.png.b64"
+ },
+ {
+  "file": "assets/spr/p_basket.png",
+  "sha": "bb7a1159209d3cacb3cd4aa3f76191b5d5475b04",
+  "size": 1143,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__p_basket.png.b64"
+ },
+ {
+  "file": "assets/spr/p_herb.png",
+  "sha": "1c86353e26eb81d69da12e7743fb45f5795bf261",
+  "size": 820,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__p_herb.png.b64"
+ },
+ {
+  "file": "assets/spr/p_sachet.png",
+  "sha": "44bfde6a83553e0c3b436b0a9343a5325be6894a",
+  "size": 908,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__p_sachet.png.b64"
+ },
+ {
+  "file": "assets/spr/p_seed.png",
+  "sha": "d4164320414e62e570c81ba91caed75d7a66d683",
+  "size": 670,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__p_seed.png.b64"
+ },
+ {
+  "file": "assets/spr/p_tea.png",
+  "sha": "9bb9aef2791b714212e636b5299dbb1326ce099a",
+  "size": 1137,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__p_tea.png.b64"
+ },
+ {
+  "file": "assets/spr/plot.png",
+  "sha": "2950358312d948bc2ddf26d0b76e1473a5433594",
+  "size": 2000,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__plot.png.b64"
+ },
+ {
+  "file": "assets/spr/stove.png",
+  "sha": "815efd3250077ad5e98874596c9098d8ca9ec8ff",
+  "size": 2462,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__stove.png.b64"
+ },
+ {
+  "file": "assets/spr/xianglu.png",
+  "sha": "e0fface458a01627c6fbf17b39f45b40fbba44c5",
+  "size": 2013,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/assets__spr__xianglu.png.b64"
+ },
+ {
+  "file": "audio/chant/qingjing/manifest.json",
+  "sha": "72bb361d3cc92839fbdfeaf00a8211470ffa33fc",
+  "size": 1528,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/audio__chant__qingjing__manifest.json.b64"
+ },
+ {
+  "file": "data/sources.md",
+  "sha": "db38fb3ecea7cdf33c46f22cf5061568ee93237e",
+  "size": 11463,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/data__sources.md.b64"
+ },
+ {
+  "file": "index.html",
+  "sha": "551e1ddc1048d2474705e40fe4429d359188835d",
+  "size": 143244,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/index.html.b64"
+ },
+ {
+  "file": "texts/daily_lines.json",
+  "sha": "f75e862248ab529c0ef86b6afb79c830d8112462",
+  "size": 2881,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/texts__daily_lines.json.b64"
+ },
+ {
+  "file": "texts/daodejing.simp.json",
+  "sha": "3aab3ef48091418f2ff3fae28e8cc86963ca0ad5",
+  "size": 20329,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/texts__daodejing.simp.json.b64"
+ },
+ {
+  "file": "texts/qin_lines.json",
+  "sha": "49aacd3e3dccd5acec9dde222c87625cc16ca2b5",
+  "size": 786,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/texts__qin_lines.json.b64"
+ },
+ {
+  "file": "texts/qingjing.simp.json",
+  "sha": "4664f7ab85efec9d15e43c7c3f86615102c5cb49",
+  "size": 1642,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/texts__qingjing.simp.json.b64"
+ },
+ {
+  "file": "texts/xiu28.json",
+  "sha": "96d564568e0b534aeeca8a104bcde7d9269fdef3",
+  "size": 825,
+  "b64": "/workspace/healing-temple/v2-deploy/b64/texts__xiu28.json.b64"
+ }
+]

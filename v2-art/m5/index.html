@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d231d">
+<title>山中半日 · 云栖小院</title>
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<div id="stage"><div id="game"></div></div>
+<!-- 顶栏 -->
+<div id="hud" class="hidden">
+  <div id="who"><span id="nickname"></span><span id="place"></span></div>
+  <div class="btns">
+    <button id="btnBag" aria-label="行囊">行囊</button>
+    <button id="btnMute" aria-label="静音">声音：开</button>
+    <button id="btnExit" aria-label="离开">离开</button>
+  </div>
+</div>
+<button id="act" class="hidden"></button>
+<div id="joy" class="hidden"><div id="knob"></div></div>
+<div id="hint" class="hidden"></div>
+<!-- 行囊 -->
+<div id="bag" class="panel hidden">
+  <button class="x" data-close="bag" aria-label="关闭">×</button>
+  <div class="tabs"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">鱼类图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button></div>
+  <div id="tab-robe"><div class="sub" id="robeSub"></div><div id="robeList"></div></div>
+  <div id="tab-fish" class="hidden"><div class="sub" id="fishSub"></div><div id="fishList"></div></div>
+  <div id="tab-task" class="hidden"><div class="sub" id="taskSub"></div><div id="taskList"></div><div id="sitTotal"></div></div>
+  <div id="tab-dao" class="hidden"><div id="daoBox"></div></div>
+</div>
+<div id="toast"></div>
+<!-- 每日一句（《道德经》原文，只当寄语） -->
+<div id="qian" class="hidden"><div class="qc"><div class="qh">今日一句</div><div id="qianText" class="kai"></div><div id="qianCh"></div><div class="qn">每天按日期换一句，只当寄语</div><button id="qianClose">收下</button></div></div>
+<!-- NPC 对话框 -->
+<div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgMore">▼</div></div>
+<!-- 小游戏界面（DOM 叠层） -->
+<div id="mg" class="hidden">
+  <div id="mgTop"><span id="mgTitle"></span><button id="mgExit">结束</button></div>
+  <div id="mgInfo"></div>
+  <div id="subtitle"></div>
+  <div id="mgBtnRow"></div>
+</div>
+<!-- 登录 -->
+<div id="login">
+  <div class="card">
+    <h1>山中半日</h1>
+    <div class="tag">云栖小院 · 走走、听听、坐一会儿</div>
+    <label for="nick">给自己取个昵称</label>
+    <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
+    <div class="err" id="nickErr"></div>
+    <button id="enter">进入</button>
+    <div class="small">只存在这台设备的浏览器里，不需要手机号和密码。<br>进入后才会播放声音，可随时静音。</div>
+  </div>
+</div>
+<footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
+<script src="lib/phaser.min.js"></script>
+<script src="js/store.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/robe.js"></script>
+<script src="js/chant.js"></script>
+<script src="js/tasks.js"></script>
+<script src="js/npc.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fishing.js"></script>
+<script src="js/muyu.js"></script>
+<script src="js/bell.js"></script>
+<script src="js/sweep.js"></script>
+<script src="js/copy.js"></script>
+<script src="js/zen.js"></script>
+<script src="js/rain.js"></script>
+<script src="js/dao.js"></script>
+<script src="js/taiji.js"></script>
+<script src="js/herb.js"></script>
+<script src="js/dan.js"></script>
+<script src="js/star.js"></script>
+<script src="js/qin.js"></script>
+<script src="js/main.js"></script>
+</body></html>

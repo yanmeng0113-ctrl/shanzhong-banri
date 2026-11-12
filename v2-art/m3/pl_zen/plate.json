@@ -1,0 +1,160 @@
+{
+  "schema": "generate2dmap.hibit_plate.v1",
+  "tool": {
+    "name": "hibit_plate",
+    "version": "0.5.0"
+  },
+  "hibit": "forge.hibit.v1",
+  "source": {
+    "path": "../gen/zen_t1.png",
+    "sha256": "cdc04054d805ebc6d974e69dd70e7369fc38b317e0db246a3277e1056a84036c",
+    "bytes": 1180447,
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  "size": [
+    320,
+    320
+  ],
+  "crop": [
+    0,
+    0,
+    1024,
+    1024
+  ],
+  "focus": [
+    0.5,
+    0.5
+  ],
+  "colors": 32,
+  "palette": [
+    "#100b0b",
+    "#1a1412",
+    "#29100b",
+    "#221c19",
+    "#28221f",
+    "#401d15",
+    "#2f2620",
+    "#332b25",
+    "#3a2f27",
+    "#522920",
+    "#40342c",
+    "#47392f",
+    "#4f3e33",
+    "#64352b",
+    "#584437",
+    "#754135",
+    "#604b3c",
+    "#695140",
+    "#814f40",
+    "#735845",
+    "#8c5c49",
+    "#826754",
+    "#9c6c51",
+    "#98795f",
+    "#ab815c",
+    "#b99068",
+    "#c6a079",
+    "#cfb291",
+    "#dec6a9",
+    "#eed8bb",
+    "#faeacf",
+    "#fef9e5"
+  ],
+  "paletteGiven": false,
+  "seed": 0,
+  "smooth": 0,
+  "previewScale": 4,
+  "engine": {
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "draw at whole-number zoom (480x270 x4 = 1920x1080); never filter the plate"
+  },
+  "warnings": [
+    "the painting has transparent pixels; they are read as their RGB (a plate is opaque)"
+  ],
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "hibit_plate v1 (forge_hibit, the hi-bit studio recipe): cover crop of the painting to the plate aspect; one palette (k-means++ on luminance-weighted RGB, or a given palette); every source pixel indexed to its nearest palette colour and every plate pixel the colour covering most of its cell (majority, never a blend); forge_hibit.clean_isolated (lone pixels take the 4-neighbour majority unless 90 apart in luminance-weighted RGB); 3x3 majority smoothing passes; opaque; nearest preview only for review",
+    "notProven": [
+      "That the painting reads as the intended scene at the plate size (look at plate-x4.png at gameplay scale).",
+      "That characters and FX read against it: finish the sprites with their own palettes and look at a mock-up.",
+      "Where the walkable ground is: the tool does not find the floor line in the art."
+    ],
+    "checks": [
+      {
+        "id": "size",
+        "status": "pass",
+        "value": [
+          320,
+          320
+        ],
+        "threshold": [
+          320,
+          320
+        ]
+      },
+      {
+        "id": "opaque",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0
+      },
+      {
+        "id": "colours",
+        "status": "pass",
+        "value": 32,
+        "threshold": 32
+      },
+      {
+        "id": "lone-pixels",
+        "status": "info",
+        "value": 0.01127,
+        "threshold": null,
+        "note": "share of plate pixels with no 4-neighbour of their colour (kept features: lights, stars, eyes)"
+      },
+      {
+        "id": "reduction",
+        "status": "pass",
+        "value": 3.2,
+        "threshold": 2.0,
+        "note": "painting px per plate px; under 2x the majority has little to vote"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../gen/zen_t1.png",
+        "sha256": "cdc04054d805ebc6d974e69dd70e7369fc38b317e0db246a3277e1056a84036c",
+        "bytes": 1180447
+      }
+    ],
+    "outputs": [
+      {
+        "path": "plate.png",
+        "sha256": "0407bfe5ee9f5c154948d88f741608fe2f9473f321bf58008bbbd1154b5057ff",
+        "bytes": 40194
+      },
+      {
+        "path": "plate-x4.png",
+        "sha256": "a7f61826a119992f49799931c7101ed09968d81588cf89c28f9f1aa00667e7fe",
+        "bytes": 70034
+      },
+      {
+        "path": "palette.json",
+        "sha256": "0413696618d90c3b9cd5c51dcc9394d90dca72bab92e55a2d4501f8129b7546d",
+        "bytes": 1361
+      },
+      {
+        "path": "shade-maps.json",
+        "sha256": "dddc67bd4d2b1e941a980addca1e9778c7ebcf1b0e65a4b018e19f7ba0625291",
+        "bytes": 1247
+      }
+    ],
+    "tool": {
+      "name": "hibit_plate",
+      "version": "0.5.0"
+    }
+  }
+}

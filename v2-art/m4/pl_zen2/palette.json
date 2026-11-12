@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#0a0504"
+    },
+    {
+      "hex": "#180805"
+    },
+    {
+      "hex": "#120e0d"
+    },
+    {
+      "hex": "#230d08"
+    },
+    {
+      "hex": "#21130e"
+    },
+    {
+      "hex": "#1c1917"
+    },
+    {
+      "hex": "#2f130e"
+    },
+    {
+      "hex": "#251c16"
+    },
+    {
+      "hex": "#3f1711"
+    },
+    {
+      "hex": "#26221f"
+    },
+    {
+      "hex": "#2f221a"
+    },
+    {
+      "hex": "#2f2722"
+    },
+    {
+      "hex": "#531c15"
+    },
+    {
+      "hex": "#392a1f"
+    },
+    {
+      "hex": "#352d27"
+    },
+    {
+      "hex": "#4c271d"
+    },
+    {
+      "hex": "#3e3128"
+    },
+    {
+      "hex": "#65251d"
+    },
+    {
+      "hex": "#46362b"
+    },
+    {
+      "hex": "#4e3c2f"
+    },
+    {
+      "hex": "#792e23"
+    },
+    {
+      "hex": "#653829"
+    },
+    {
+      "hex": "#554133"
+    },
+    {
+      "hex": "#5d4737"
+    },
+    {
+      "hex": "#664d3c"
+    },
+    {
+      "hex": "#6f5340"
+    },
+    {
+      "hex": "#916447"
+    },
+    {
+      "hex": "#a57651"
+    },
+    {
+      "hex": "#b6865e"
+    },
+    {
+      "hex": "#c5966e"
+    },
+    {
+      "hex": "#d5ac8e"
+    },
+    {
+      "hex": "#ebc8b1"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of zen2_t1.png, 32 colours, seed 0"
+}

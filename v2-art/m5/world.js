@@ -1,0 +1,109 @@
+// 可走动的大地图场景：键盘 / 虚拟摇杆 / 点地移动；跟随镜头；进门切场景。
+class WorldScene extends Phaser.Scene{
+ constructor(){super('World')}
+ init(d){this.mapId=d.map||'outer';this.spawn=d.spawn||null}
+ create(){
+  const M=this.M=MAPS[this.mapId];
+  this.add.image(0,0,M.key).setOrigin(0);
+  this.physics.world.setBounds(0,0,M.w,M.h);
+  this.walls=this.physics.add.staticGroup();
+  const dbg=Store.P.has('debug');
+  M.blocks.forEach(([x,y,w,h])=>{const z=this.add.zone(x+w/2,y+h/2,w,h);this.physics.add.existing(z,true);this.walls.add(z);if(dbg)this.add.rectangle(x+w/2,y+h/2,w,h,0xff0000,.25).setDepth(5000)});
+  if(dbg)M.hotspots.forEach(h=>this.add.rectangle(h.x+h.w/2,h.y+h.h/2,h.w,h.h,0x00ffff,.25).setDepth(5000));
+  this.robe=new Robe.RobeTex(this,'hero_src','hero_mask','hero');
+  if(!this.anims.exists('walk-down'))['down','left','right','up'].forEach((d,r)=>{
+   this.anims.create({key:'walk-'+d,frames:[0,1,2,3].map(i=>({key:'hero',frame:r*6+i})),frameRate:8,repeat:-1});
+   this.anims.create({key:'idle-'+d,frames:[4,4,5].map(i=>({key:'hero',frame:r*6+i})),frameRate:2,repeat:-1})});
+  const sp=this.spawn||M.spawn;this.face=sp.face||'up';
+  this.shadow=this.add.ellipse(sp.x,sp.y,18,6,0x2b1d16,.28);
+  this.hero=this.physics.add.sprite(sp.x,sp.y,'hero',4).setOrigin(.5,45/48);
+  this.hero.body.setSize(14,8).setOffset(17,37);this.hero.setCollideWorldBounds(true);
+  this.physics.add.collider(this.hero,this.walls);
+  this.hero.anims.play('idle-'+this.face);
+  // 场景道具与 NPC（NPC 自带一个小碰撞块和对话热点）
+  (M.props||[]).forEach(p=>{const im=this.add.image(p.x,p.y,p.key).setOrigin(.5,1).setAngle(p.angle||0).setDepth(p.flat?2:p.y);
+   if(p.sh)this.add.ellipse(p.x,p.y-1,im.width*.9,Math.max(4,im.width*.25),0x2b1d16,.22).setDepth(1);
+   if(p.sway)this.tweens.add({targets:im,angle:{from:-2.5,to:2.5},duration:1600+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.easeInOut',delay:Math.random()*800})});
+  // 落叶：从树冠里一片片飘下，左右摆动、翻转，落地后淡出
+  this.falling=[];this.leafT=800;
+  this.hots=[...M.hotspots];this.npcs={};
+  (M.npcs||[]).forEach(n=>{const d=Dialog.NPC[n.id];const sp=this.add.image(n.x,n.y,d.tex).setOrigin(.5,1).setDepth(n.y);this.npcs[n.id]=sp;
+   this.add.ellipse(n.x,n.y-1,d.cat?16:16,5,0x2b1d16,.25).setDepth(n.y-1);
+   const z=this.add.zone(n.x,n.y-3,d.cat?14:14,7);this.physics.add.existing(z,true);this.walls.add(z);
+   if(d.cat){this.time.addEvent({delay:5200,loop:true,callback:()=>{const lie=sp.texture.key==='cat_sit';sp.setTexture(lie?'cat_lie':'cat_sit')}})}
+   else this.tweens.add({targets:sp,scaleY:1.03,duration:900+Math.random()*300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+   this.hots.push({id:'npc_'+n.id,x:n.x-22,y:n.y-14,w:44,h:30,label:d.cat?'摸摸'+d.name:'和'+d.name+'说话',npc:n.id})});
+  if(this.mapId==='east')this.time.delayedCall(600,()=>Tasks.hit('east'));
+  if(this.mapId==='dao')this.time.delayedCall(600,()=>Tasks.hit('dao'));
+  if(M.plots){this.plotImgs=[];this.drawPlots()}
+  const cam=this.cameras.main;cam.setBounds(0,0,M.w,M.h);cam.startFollow(this.hero,true,.12,.12);cam.setRoundPixels(true);
+  this.fitCamera();this.scale.on('resize',this.fitCamera,this);
+  this.events.once('shutdown',()=>this.scale.off('resize',this.fitCamera,this));
+  this.keys=this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE,E,ENTER');
+  this.target=null;this.stepT=0;
+  // 指针：短按=点地移动；拖动=虚拟摇杆
+  this.joy=null;
+  this.input.on('pointerdown',p=>{if(Dialog.open){Dialog.next();return}if(Game.ui.blocked()||!Game.onCanvas(p)||performance.now()-(Dialog.closedAt||0)<400)return;this.joy={sx:p.x,sy:p.y,id:p.id,on:false,t:this.time.now}});
+  this.input.on('pointermove',p=>{const j=this.joy;if(!j||p.id!==j.id||!p.isDown)return;const dx=p.x-j.sx,dy=p.y-j.sy;
+    if(!j.on&&Math.hypot(dx,dy)>12){j.on=true;Game.ui.joyShow(j.sx,j.sy);this.target=null}
+    if(j.on){const m=Math.min(1,Math.hypot(dx,dy)/45),a=Math.atan2(dy,dx);j.vx=Math.cos(a)*m;j.vy=Math.sin(a)*m;Game.ui.joyKnob(Math.cos(a)*m*32,Math.sin(a)*m*32)}});
+  this.input.on('pointerup',p=>{const j=this.joy;if(!j||p.id!==j.id)return;
+    if(!j.on&&this.time.now-j.t<400){this.target={x:p.worldX,y:p.worldY};this.ring(p.worldX,p.worldY)}
+    this.joy=null;Game.ui.joyHide()});
+  this.cameras.main.fadeIn(350,20,24,20);
+  Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);
+  this.hot=null;Game.ui.setAct(null);window.__world=this;
+  this.events.emit('ready');Game.onWorldReady&&Game.onWorldReady(this);
+ }
+ fitCamera(){const W=this.scale.width,H=this.scale.height;
+  // 竖屏：可视宽约 270 原生像素（主角约占屏宽 1/6）；横屏：铺满宽度，至少显示约 300 高
+  const z=Math.max(W/this.M.w,Math.min(W/270,H/300));this.cameras.main.setZoom(z)}
+ ring(x,y){const c=this.add.circle(x,y,3,0xfff2c8,0).setStrokeStyle(1,0xfff2c8,.9).setDepth(9000);this.tweens.add({targets:c,radius:9,alpha:0,duration:420,onComplete:()=>c.destroy()})}
+ update(time,dt){
+  const h=this.hero,k=this.keys,sp=72;let vx=0,vy=0;
+  if(!Game.ui.blocked()){
+   if(k.LEFT.isDown||k.A.isDown)vx=-1;else if(k.RIGHT.isDown||k.D.isDown)vx=1;
+   if(k.UP.isDown||k.W.isDown)vy=-1;else if(k.DOWN.isDown||k.S.isDown)vy=1;
+   if(vx||vy)this.target=null;
+   else if(this.joy&&this.joy.on){vx=this.joy.vx||0;vy=this.joy.vy||0}
+   else if(this.target){const dx=this.target.x-h.x,dy=this.target.y-h.y;if(Math.hypot(dx,dy)<3)this.target=null;else{vx=dx;vy=dy}}
+   if((Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER))&&this.hot)Game.ui.act()}
+  else if(Dialog.open&&(Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER)))Dialog.next();
+  const m=Math.hypot(vx,vy);
+  if(m>0.15){const s=sp*Math.min(1,m);h.setVelocity(vx/m*s,vy/m*s);
+   this.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');h.anims.play('walk-'+this.face,true);
+   this.stepT+=dt;if(this.stepT>290){this.stepT=0;Sfx.step();this.dust()}}
+  else{h.setVelocity(0,0);h.anims.play('idle-'+this.face,true)}
+  if(this.target&&(h.body.blocked.left||h.body.blocked.right||h.body.blocked.up||h.body.blocked.down)){this.stuck=(this.stuck||0)+1;if(this.stuck>18){this.target=null;this.stuck=0}}else this.stuck=0;
+  h.setDepth(h.y);this.shadow.setPosition(Math.round(h.x),Math.round(h.y)-1).setDepth(h.y-1);
+  const LF=this.M.leafFall;if(LF){this.leafT-=dt;if(this.leafT<=0){this.leafT=LF.every*(.6+Math.random()*.8);const l=this.add.image(LF.x+Math.random()*LF.w,LF.y+Math.random()*LF.h*.5,LF.keys[Math.floor(Math.random()*LF.keys.length)]).setDepth(8000).setAngle(Math.random()*360);
+    l.t=0;l.ph=Math.random()*6.28;l.gy=l.y+LF.drop*(.7+Math.random()*.6);this.falling.push(l)}
+   const s=dt/1000;this.falling=this.falling.filter(l=>{l.t+=s;if(l.y<l.gy){l.y+=20*s;l.x+=Math.sin(l.t*2.1+l.ph)*18*s;l.angle+=Math.cos(l.t*2.1+l.ph)*140*s;l.scaleY=.5+.5*Math.abs(Math.cos(l.t*2.7+l.ph))}else{l.setDepth(3);l.alpha-=s*.25}
+    if(l.alpha<=0){l.destroy();return false}return true})}
+  // 热点
+  let hot=null;for(const s of this.hots){if(h.x>s.x-4&&h.x<s.x+s.w+4&&h.y>s.y-4&&h.y<s.y+s.h+10){hot=s;break}}
+  if(Dialog.open)hot=null;
+  if(hot!==this.hot){this.hot=hot;Game.ui.setAct(hot)}
+ }
+ drawPlots(){(this.plotImgs||[]).forEach(i=>i.destroy());this.plotImgs=[];const P=Dao.plots();
+  this.M.plots.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);if(st==='empty')return;const tex=st==='ready'?Dao.HERBS[p.herb].tex:(st==='young'?'spr_h_young':'spr_h_seed');
+   plantBed(this,[x0,y0,x1,y1],tex,st,this.plotImgs,y=>y)})}
+ dust(){const h=this.hero;for(let i=0;i<2;i++){const p=this.add.rectangle(h.x+(Math.random()*8-4),h.y-1,2,2,0xd8cdb2,.8).setDepth(h.y-2);this.tweens.add({targets:p,y:p.y-3-Math.random()*3,x:p.x+(Math.random()*6-3),alpha:0,duration:420,onComplete:()=>p.destroy()})}}
+ trigger(s){
+  if(s.info){Game.ui.toast(s.label);return}
+  if(s.qian){Dao.showQian();return}
+  if(s.wild){if(!Dao.canWild()){Game.ui.toast('今天已经采过了，明天再来');return}const id=Dao.wild();Sfx.rustle();Game.ui.toast('采到一把 <b>'+Dao.HERBS[id].name+'</b>（药材 +1）');Tasks.hit('wild');return}
+  if(s.npc){this.target=null;this.hero.setVelocity(0,0);Dialog.start(s.npc);return}
+  if(s.to){Sfx.door();this.cameras.main.fadeOut(300,20,24,20);this.time.delayedCall(320,()=>this.scene.restart({map:s.to,spawn:s.spawn}));return}
+  if(s.game){Game.startMinigame(s.game)}
+ }
+ celebrate(tiers){ // 合并解锁：一次光晕动画 + 一次提示
+  const h=this.hero,last=tiers[tiers.length-1],c=Phaser.Display.Color.HexStringToColor(last.hex||'#f3ecdf').color;
+  for(let k=0;k<3;k++){const g=this.add.circle(h.x,h.y-20,6,0xfff2c8,0).setStrokeStyle(2,k?c:0xfff2c8,.9).setDepth(9500);this.tweens.add({targets:g,radius:30+k*8,alpha:0,delay:k*220,duration:900,ease:'Cubic.easeOut',onComplete:()=>g.destroy()})}
+  const glow=this.add.circle(h.x,h.y-20,22,0xfff2c8,.35).setDepth(h.depth-2).setBlendMode(Phaser.BlendModes.ADD);this.tweens.add({targets:glow,alpha:0,scale:1.6,duration:1500,onComplete:()=>glow.destroy()});
+  for(let k=0;k<16;k++){const a=k/16*Math.PI*2,p=this.add.rectangle(h.x,h.y-20,2,2,k%2?c:0xfff2c8).setDepth(9501);this.tweens.add({targets:p,x:h.x+Math.cos(a)*26,y:h.y-28+Math.sin(a)*20,alpha:0,duration:1000+Math.random()*400,ease:'Quad.easeOut',onComplete:()=>p.destroy()})}
+  this.tweens.add({targets:h,y:h.y-3,yoyo:true,duration:180,repeat:1});
+  Sfx.chime();Game.setRobe(last,true);
+ }
+ robeTween(from,to){const o={t:0};this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.easeInOut',onUpdate:()=>this.robe.apply(from,to,o.t)})}
+}

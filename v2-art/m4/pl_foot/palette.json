@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#101915"
+    },
+    {
+      "hex": "#1b2721"
+    },
+    {
+      "hex": "#243026"
+    },
+    {
+      "hex": "#2d3924"
+    },
+    {
+      "hex": "#303a37"
+    },
+    {
+      "hex": "#384228"
+    },
+    {
+      "hex": "#3c463f"
+    },
+    {
+      "hex": "#414a2b"
+    },
+    {
+      "hex": "#465146"
+    },
+    {
+      "hex": "#4a542d"
+    },
+    {
+      "hex": "#584f3a"
+    },
+    {
+      "hex": "#545e31"
+    },
+    {
+      "hex": "#515e54"
+    },
+    {
+      "hex": "#625d45"
+    },
+    {
+      "hex": "#5f6733"
+    },
+    {
+      "hex": "#77693e"
+    },
+    {
+      "hex": "#6a7137"
+    },
+    {
+      "hex": "#6d6a56"
+    },
+    {
+      "hex": "#62726a"
+    },
+    {
+      "hex": "#767a3b"
+    },
+    {
+      "hex": "#847752"
+    },
+    {
+      "hex": "#838241"
+    },
+    {
+      "hex": "#78867d"
+    },
+    {
+      "hex": "#938750"
+    },
+    {
+      "hex": "#9f8f5b"
+    },
+    {
+      "hex": "#8f9c94"
+    },
+    {
+      "hex": "#aa9861"
+    },
+    {
+      "hex": "#b6a273"
+    },
+    {
+      "hex": "#a6b1aa"
+    },
+    {
+      "hex": "#c3af89"
+    },
+    {
+      "hex": "#bcc4bf"
+    },
+    {
+      "hex": "#d7ccb3"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of foot_t1.png, 32 colours, seed 0"
+}

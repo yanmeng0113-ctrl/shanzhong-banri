@@ -1,0 +1,1 @@
+{"ts": "2026-11-11 14:26:34", "model": "agnes-image-2.5-flash", "mode": "i2i", "ref": "../../m2/gen/copy_t1.png", "size_req": "1024x1024", "size_got": [1024, 1024], "prompt_file": "copy2_p.txt", "out": "copy2_t1.png", "task_id": "task_UYPJ0eaX05cPogoUFTQxX03DdCyAKxx4", "sha256": "16a48d3955e51770c52256710bcf7084dfff7906f7afea671206ac2cd05c6b34", "secs": 20.4}

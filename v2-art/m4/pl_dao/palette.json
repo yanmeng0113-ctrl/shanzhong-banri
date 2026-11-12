@@ -1,0 +1,104 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#120a06"
+    },
+    {
+      "hex": "#171b15"
+    },
+    {
+      "hex": "#3a1309"
+    },
+    {
+      "hex": "#202820"
+    },
+    {
+      "hex": "#302316"
+    },
+    {
+      "hex": "#2b361d"
+    },
+    {
+      "hex": "#2d3230"
+    },
+    {
+      "hex": "#4f2c1b"
+    },
+    {
+      "hex": "#373e2e"
+    },
+    {
+      "hex": "#434542"
+    },
+    {
+      "hex": "#434d29"
+    },
+    {
+      "hex": "#2d5855"
+    },
+    {
+      "hex": "#60472c"
+    },
+    {
+      "hex": "#4d5049"
+    },
+    {
+      "hex": "#5b5958"
+    },
+    {
+      "hex": "#5b6034"
+    },
+    {
+      "hex": "#4f6152"
+    },
+    {
+      "hex": "#3f6e6d"
+    },
+    {
+      "hex": "#9e503b"
+    },
+    {
+      "hex": "#6a6663"
+    },
+    {
+      "hex": "#6e7042"
+    },
+    {
+      "hex": "#7d766d"
+    },
+    {
+      "hex": "#7d7f4d"
+    },
+    {
+      "hex": "#8a8b55"
+    },
+    {
+      "hex": "#918676"
+    },
+    {
+      "hex": "#96945c"
+    },
+    {
+      "hex": "#a09582"
+    },
+    {
+      "hex": "#aa9e8e"
+    },
+    {
+      "hex": "#b3a697"
+    },
+    {
+      "hex": "#baab9c"
+    },
+    {
+      "hex": "#c4b4a4"
+    },
+    {
+      "hex": "#bdc49b"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "hibit_plate: k-means++ on luminance-weighted RGB of dao_t1.png, 32 colours, seed 0"
+}

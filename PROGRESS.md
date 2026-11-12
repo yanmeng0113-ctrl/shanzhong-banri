@@ -1,0 +1,5 @@
+# v2 进度（每部署一批追加一行；时间为北京时间）
+- 2026-11-11 17:49 · M5 第一批+第二批（小地图/大地图/首次走动提示/出口路牌 + 各场景合成配乐，合并一次部署）· dpl_BunFFpVfexYgwPiR9mujWKRiPfwz · 截图 shots/v2m5/live-*.png（3-court/4-bigmap/5-collapsed/6-*，-m=390×844，-d=1280×800）
+- 2026-11-11 18:23 · M5 第三批（静室打坐、琴亭随手抚琴、两条道观任务；哼唱候选随包上线但未接入）· dpl_Eaxhqkuw7c1fwR1fBuRWxgqtSCEQ · 截图 shots/v2m5/live3-*.png；375×667 短屏 shots/v2m5/short-*.png
+- 2026-11-11 22:42 · 念经真人录音候选（4 段，仅静态文件，未接入游戏；合成哼唱已被否决）· dpl_AENdp8UDk8mFhRZUxuFfgBzE4S7m · 文件 v2/audio/hum-candidates/real/*.mp3，来源与许可见 v2/audio/hum-candidates/README.md；原始下载在 research-audio/real/
+- 2026-11-12 10:35 记录 Hark+老板试玩反馈到 FEEDBACK.md，按老板指示等其他 bot 意见到齐再统一改，暂不动代码。

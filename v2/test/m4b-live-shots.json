@@ -1,0 +1,33 @@
+{
+ "R": {
+  "mobile_eastLeaves": [
+   "spr_leaf_brown"
+  ],
+  "mobile_star": {
+   "k": 2,
+   "sk": 1.5,
+   "sky": [
+    -240.41025641025644,
+    150
+   ],
+   "rows": [
+    -186,
+    -56,
+    75
+   ]
+  },
+  "desktop_eastLeaves": [
+   "spr_leaf_ginkgo"
+  ],
+  "desktop_star": {
+   "k": 2,
+   "sk": 1,
+   "sky": null,
+   "rows": [
+    40,
+    118
+   ]
+  }
+ },
+ "errs": []
+}

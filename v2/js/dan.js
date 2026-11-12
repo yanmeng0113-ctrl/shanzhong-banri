@@ -1,0 +1,37 @@
+// 丹房：用药圃收来的草药配成茶包或缝成香囊（不称仙丹，不写功效）。选方子 → 点炉子扇火 / 点布缝针 6 下 → 成品进行囊。
+class DanScene extends Phaser.Scene{
+ constructor(){super('Dan')}
+ create(){
+  this.add.image(0,0,'bg_dan').setOrigin(0);this.sx=160;this.sy=218;
+  this.fire=this.add.ellipse(this.sx,this.sy,10,6,0xffa040,.0).setBlendMode(Phaser.BlendModes.ADD);
+  this.hit=this.add.zone(160,190,80,80).setInteractive();this.hit.on('pointerdown',p=>{if(Game.onCanvas(p))this.work()});
+  this.input.keyboard.on('keydown-SPACE',()=>this.work());
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove()});
+  this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('hall');Sfx.music('dan');
+  Game.ui.mgOpen('丹房 · 煮茶缝香囊','',[]);Game.ui.onMgBtn=id=>{if(id==='make')this.start()};
+  this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
+  this.state='pick';this.sel=null;this.draw();window.__dan=this;
+ }
+ fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;cam.setZoom(por?Math.max(W/320,H/320)*1.15:Math.max(W/320,H/320));cam.centerOn(160,por?185:160)}
+ can(g){return Object.entries(Dao.GOODS[g].need).every(([k,n])=>Dao.count('herbs',k)>=n)}
+ needTxt(g){return Object.entries(Dao.GOODS[g].need).map(([k,n])=>Dao.HERBS[k].name+'×'+n).join(' ')}
+ draw(){if(this.sel&&!this.can(this.sel))this.sel=null;if(!this.sel)this.sel=Object.keys(Dao.GOODS).find(g=>this.can(g))||null;
+  this.pick.innerHTML=Object.entries(Dao.GOODS).map(([k,g])=>'<div class="pk'+(this.can(k)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'"><img src="assets/spr/'+g.tex.slice(4)+'.png">'+g.name+' <small>'+this.needTxt(k)+'</small></div>').join('');
+  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw()}});
+  this.pick.style.display='';
+  if(this.sel){Game.ui.mgInfo('选一个方子，点「开始」。'+Dao.GOODS[this.sel].desc);Game.ui.mgBtns([{id:'make',label:'开始做'+Dao.GOODS[this.sel].name}])}
+  else{Game.ui.mgInfo('草药不够了。去药圃种一些（过一天能收），或者在山脚路边采一把');Game.ui.mgBtns([])}}
+ start(){if(!this.sel||!this.can(this.sel))return;const g=this.sel;Object.entries(Dao.GOODS[g].need).forEach(([k,n])=>Dao.add('herbs',k,-n));
+  this.state='work';this.n=0;this.goal=6;this.tea=g.startsWith('tea');this.pick.style.display='none';Game.ui.mgBtns([]);
+  Game.ui.mgInfo(this.tea?'点炉子扇火，把水烧开（0/6）':'点一下缝一针（0/6）')}
+ work(){if(this.state!=='work'||Game.ui.blocked(true))return;this.n++;
+  if(this.tea){Sfx.sweep&&Sfx.sweep();this.fire.setAlpha(.3+this.n*.1).setScale(1+this.n*.25);this.tweens.add({targets:this.fire,scaleX:'+=.4',duration:120,yoyo:true});
+   for(let k=0;k<2+this.n;k++){const s=this.add.circle(this.sx-14+Math.random()*28,150,2+Math.random()*2,0xf3ecdf,.5);this.tweens.add({targets:s,y:110-Math.random()*20,x:s.x+(Math.random()*16-8),alpha:0,scale:2.2,duration:1200+Math.random()*600,onComplete:()=>s.destroy()})}}
+  else{Sfx.brush();const p=this.add.rectangle(this.sx+(this.n-3.5)*5,this.sy-24,3,1,0xc94a3a);this.tweens.add({targets:p,alpha:{from:1,to:.6},duration:400})}
+  Game.ui.mgInfo((this.tea?'扇火（':'缝针（')+this.n+'/6）');if(this.n>=this.goal)this.done()}
+ done(){this.state='done';const g=this.sel;Dao.add('goods',g,1);Store.set('dan_total',Store.get('dan_total',0)+1);Tasks.hit('dan');Sfx.chime();
+  const im=this.add.image(this.sx,this.sy-30,Dao.GOODS[g].tex).setScale(.5).setDepth(30);this.tweens.add({targets:im,y:this.sy-70,scale:2,duration:700,ease:'Back.easeOut'});
+  this.tweens.add({targets:this.fire,alpha:0,duration:1500});
+  this.time.delayedCall(900,()=>{Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，放进行囊<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',4000);
+   this.time.delayedCall(1400,()=>{im.destroy();this.state='pick';this.draw()})})}
+}
