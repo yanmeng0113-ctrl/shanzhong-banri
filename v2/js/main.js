@@ -18,6 +18,7 @@ class BootScene extends Phaser.Scene{
   this.load.image('map_east','assets/map_east.webp');this.load.image('map_foot','assets/map_foot.webp');this.load.image('map_dao','assets/map_dao.webp');
   this.load.imageLoadType=imageMode;
   this.load.image('east_ginkgo_front','assets/east_ginkgo_front.png');
+  this.load.image('court_south_gate_front','assets/court_south_gate_front.png');
   this.load.image('hero_src','assets/hero_sheet.png');this.load.image('hero_mask','assets/hero_robe_mask.png');
   Look.choices.forEach(look=>['walk','sit','exercise'].forEach(kind=>this.load.image('look_'+look.id+'_'+kind,'assets/looks/'+look.id+'_'+kind+'.png')));
   ['hall','bell','copy','zen','rain'].forEach(k=>this.load.image('bg_'+k,'assets/bg_'+k+'.png'));

@@ -47,6 +47,9 @@ class WorldScene extends Phaser.Scene{
    if(safe.recovered)this.hero.body.reset(safe.start.x,safe.start.y);
   }
   if(this.mapId==='court'){
+   // 南门楼原在底图中：仅重绘屋檐和木柱，门洞与周围路面保持透明。
+   // 按门基脚位排序，不改碰撞与进出门路径。
+   this.southGateOccluder=this.add.image(0,0,'court_south_gate_front').setOrigin(0).setDepth(802);
    // 右侧东院入口：程序绘制石色小径、暖光门框和地面光斑。
    const path=this.add.graphics().setDepth(1);path.fillStyle(0xd8c8a0,.46);path.fillPoints([{x:335,y:580},{x:480,y:562},{x:480,y:605},{x:335,y:610}],true);
    const door=this.add.graphics().setDepth(900);door.lineStyle(4,0xffdf96,.9);door.beginPath();door.moveTo(433,580);door.lineTo(433,552);door.arc(454,552,21,Math.PI,0,false);door.lineTo(475,580);door.strokePath();

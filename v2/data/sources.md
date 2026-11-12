@@ -4,6 +4,7 @@
 
 - `assets/map_{outer,court,east,foot,dao}.webp`：由项目中对应的 Agnes 生成 PNG 用 `v2-art/convert_maps_lossless.py` 转成无损 WebP，保留原 PNG；自动测试逐像素核对 RGBA 一致。仅改变编码，不改变素材来源；沿用原素材尚待核实的授权状态，不能据此认为已满足发布要求。
 - `assets/east_ginkgo_front.png`：从项目已有 `map_east.png`（与运行时 `map_east.webp` 逐像素一致）提取银杏树冠和树干，制成透明遮挡层；未生成新美术素材，来源沿用原东院底图。
+- `assets/court_south_gate_front.png`：从项目已有 `map_court.webp`（与 `map_court.png` 逐像素一致）提取南门屋檐和木柱，制成门洞及路面透明的遮挡层；未生成新美术素材，来源沿用原小院底图。
 
 ## 访客形象（本地开发，尚未部署）
 

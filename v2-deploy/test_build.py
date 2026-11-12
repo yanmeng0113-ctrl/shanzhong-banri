@@ -82,7 +82,7 @@ class BuildTest(unittest.TestCase):
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(data, encoding='utf-8')
         for name in ('hero_sheet', 'hero_robe_mask', 'hero_sit', 'hero_sit_mask',
-                     'hero_lian', 'hero_lian_mask', 'east_ginkgo_front', 'map_outer', 'map_court',
+                     'hero_lian', 'hero_lian_mask', 'east_ginkgo_front', 'court_south_gate_front', 'map_outer', 'map_court',
                      'map_east', 'map_foot', 'map_dao'):
             (src / 'assets' / (name + '.png')).write_bytes(b'example image bytes')
         for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao'):
@@ -127,6 +127,8 @@ class BuildTest(unittest.TestCase):
             self.assertEqual((deploy / 'site' / 'assets' / 'hero_sheet.png').read_bytes(), asset)
             self.assertEqual((deploy / 'site' / 'assets' / 'east_ginkgo_front.png').read_bytes(),
                              (src / 'assets' / 'east_ginkgo_front.png').read_bytes())
+            self.assertEqual((deploy / 'site' / 'assets' / 'court_south_gate_front.png').read_bytes(),
+                             (src / 'assets' / 'court_south_gate_front.png').read_bytes())
             self.assertEqual((deploy / 'dist' / 'assets' / 'hero_sheet.png').read_bytes(), asset)
             self.assertEqual(files['assets/hero_sheet.png']['sha'], hashlib.sha1(asset).hexdigest())
             self.assertEqual(base64.b64decode(Path(files['assets/hero_sheet.png']['b64']).read_text()), asset)
@@ -136,7 +138,7 @@ class BuildTest(unittest.TestCase):
     def test_missing_input_fails_without_touching_previous_output(self):
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',
-                   'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
+                   'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/court_south_gate_front.png', 'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
