@@ -1,4 +1,4 @@
-// 启动、登录、HUD、行囊、小游戏切换。
+// 启动、登录、HUD、山中记、小游戏切换。
 class BootScene extends Phaser.Scene{
  constructor(){super('Boot')}
  preload(){
@@ -94,7 +94,7 @@ const Game={
  openTrip(){const box=$('tripTasks');box.replaceChildren();Tasks.list().forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=(t.done?'✓ ':'')+t.name+' · 带我去';b.onclick=()=>{Sfx.ui();Game.closeTrip();Game.goTask(t.id)};box.appendChild(b)});$('trip').classList.remove('hidden');$('tripMute').focus()},
  closeTrip(){$('trip').classList.add('hidden');if(!Store.get('coach_done',0)){Game.coach(matchMedia('(pointer:coarse)').matches);$('coachOk').focus()}else $('btnMap').focus()},
  goTask(id){const w=window.__world,target=Mini.TASK[id];if(!w||!target)return;const [map,key]=target;if(map!==w.mapId){const h=MiniNextHop(w.mapId,map);if(h)Game.goHot(w.mapId,h.id);else Game.ui.toast('暂时找不到通往那里的路');return}if(!key){Game.ui.toast('已经到这里啦');return}Game.goHot(map,key.startsWith('npc:')?'npc_'+key.slice(4):key)},
- requestExit(){if(!Game.started||!$('exitConfirm').classList.contains('hidden'))return;Game._exitReturnFocus=document.activeElement;const a=Tasks.activityToday(),sc=Game.mg&&Game.game.scene.getScene(Game.MG[Game.mg]);const pending=sc&&sc.state==='sitting'&&Number.isFinite(sc.elapsed)&&Number.isFinite(sc.saved)?Math.max(0,Math.round(sc.elapsed-sc.saved)):0;$('exitSummary').textContent='今日静坐 '+Sit.fmt(a.sitSeconds+pending)+' · 钓到 '+a.fish+' 条鱼（从本次更新开始记录）';Game.pauseMinigame('exit');$('exitConfirm').classList.remove('hidden');$('exitCancel').focus()},
+ requestExit(){if(!Game.started||!$('exitConfirm').classList.contains('hidden'))return;Game._exitReturnFocus=document.activeElement;const a=Tasks.activityToday(),sc=Game.mg&&Game.game.scene.getScene(Game.MG[Game.mg]);const pending=Sit.sessionPendingToday(sc);$('exitSummary').textContent='今日静坐 '+Sit.fmt(a.sitSeconds+pending)+' · 钓到 '+a.fish+' 条鱼（从本次更新开始记录）';Game.pauseMinigame('exit');$('exitConfirm').classList.remove('hidden');$('exitCancel').focus()},
  cancelExit(){$('exitConfirm').classList.add('hidden');Game.resumeMinigame('exit');const previous=Game._exitReturnFocus;Game._exitReturnFocus=null;requestAnimationFrame(()=>{if(previous&&previous.isConnected&&!previous.disabled&&previous.getClientRects().length)previous.focus();else if(Game.started)$('btnMap').focus()})},
  // —— 地图：五个地点按山路顺序排开；游戏里地点没有解锁门槛，所以都能一键前往，没去过的标「还没去过」——
  PLACES:[{id:'dao',name:'青崖小观',sub:'道观',route:'山脚右路上山'},{id:'foot',name:'山脚岔路口',sub:'左路去佛寺，右路去道观',route:'山门外往下走'},
@@ -152,10 +152,10 @@ const Game={
  daoGuideDone(){$('daoGuide').classList.add('hidden');Store.set('dao_guide',1)},
  maybeUnlock(){const p=Robe.pending||[];if(!p.length)return;Robe.markSeen();
   const w=window.__world;setTimeout(()=>{w.celebrate(p);const names=p.map(t=>'<b>'+t.name+'</b>').join('、');
-   Game.ui.toast('累计登录 '+Robe.days+' 天 · 解锁新袍色 '+names+'<br><span style="font-size:12px;opacity:.8">已换上「'+p[p.length-1].name+'」，可在「行囊」里随时切换</span>',4200)},500)},
+   Game.ui.toast('累计登录 '+Robe.days+' 天 · 解锁新袍色 '+names+'<br><span style="font-size:12px;opacity:.8">已换上「'+p[p.length-1].name+'」，可在「山中记」里随时切换</span>',4200)},500)},
  setRobe(t,anim){const from=Robe.cur;Robe.cur=t;Store.set('robe',t.id);const w=window.__world;
   if(w&&w.scene.isActive()){if(anim)w.robeTween(from,t);else w.robe.apply(t,t,1)}else if(w&&w.robe)w.robe.apply(t,t,1);Game.renderBag()},
- renderBag(){const un=Robe.unlocked();$('robeSub').textContent='累计登录 '+Robe.days+' 天'+(Store.TEST?'（测试 ?days='+Robe.days+'）':'')+' · 登录满指定天数解锁新袍色';
+ renderBag(){const un=Robe.unlocked();$('robeSub').textContent='累计登录 '+Robe.days+' 天'+(Store.P.has('days')?'（测试 ?days='+Robe.days+'）':'')+' · 登录满指定天数解锁新袍色';
   const L=$('robeList');L.innerHTML='';Robe.TIERS.forEach(t=>{const ok=un.includes(t),cur=Robe.cur.id===t.id;const d=document.createElement('div');d.className='sw'+(ok?'':' lock')+(cur?' cur':'');d.dataset.id=t.id;
    d.innerHTML='<span class="chip" style="background:'+Robe.chipColor(t)+'">'+(ok?'':'🔒')+'</span><span class="nm">'+t.name+'</span><span class="cd">'+(ok?(cur?'穿着中':'点击换上'):'累计登录 '+t.days+' 天解锁<br>还差 '+(t.days-Robe.days)+' 天')+'</span>';
    d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>{if(!ok){Game.ui.toast('再登录 '+(t.days-Robe.days)+' 天解锁「'+t.name+'」');return}if(!cur){Sfx.ui();Game.setRobe(t,true)}};d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)d.click()}});L.appendChild(d)});

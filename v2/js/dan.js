@@ -1,4 +1,4 @@
-// 丹房：用药圃收来的草药配成茶包或缝成香囊（不称仙丹，不写功效）。选方子 → 点炉子扇火 / 点布缝针 6 下 → 成品进行囊。
+// 丹房：用药圃收来的草药配成茶包或缝成香囊（不称仙丹，不写功效）。选方子 → 点炉子扇火 / 点布缝针 6 下 → 成品进山中记。
 class DanScene extends Phaser.Scene{
  constructor(){super('Dan')}
  create(){
@@ -30,9 +30,9 @@ class DanScene extends Phaser.Scene{
   else{Sfx.brush();const p=this.add.rectangle(this.sx+(this.n-3.5)*5,this.sy-24,3,1,0xc94a3a);this.tweens.add({targets:p,alpha:{from:1,to:.6},duration:400})}
   Game.ui.mgInfo((this.tea?'扇火（':'缝针（')+this.n+'/6）');if(this.n>=this.goal)this.done()}
  done(){this.state='done';const g=this.sel;Dao.add('goods',g,1);Store.set('dan_total',Store.get('dan_total',0)+1);Tasks.hit('dan',{quiet:true});Sfx.chime();
-  Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:['行囊 +1（累计做了 '+Store.get('dan_total',0)+' 份）','可以送给知了、松云师父或阿墨'],taskId:'dan'});
+  Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:['山中记 +1（累计做了 '+Store.get('dan_total',0)+' 份）','可以送给知了、松云师父或阿墨'],taskId:'dan'});
   const im=this.add.image(this.sx,this.sy-30,Dao.GOODS[g].tex).setScale(.5).setDepth(30);this.tweens.add({targets:im,y:this.sy-70,scale:2,duration:700,ease:'Back.easeOut'});
   this.tweens.add({targets:this.fire,alpha:0,duration:1500});
-  this.time.delayedCall(900,()=>{Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，放进行囊<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',4000);
+  this.time.delayedCall(900,()=>{Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，放进山中记<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',4000);
    this.time.delayedCall(1400,()=>{im.destroy();this.state='pick';this.draw()})})}
 }

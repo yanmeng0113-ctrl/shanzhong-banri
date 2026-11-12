@@ -2,6 +2,7 @@
 window.MAPS={
  outer:{key:'map_outer',name:'山门外',w:480,h:856,ambient:'forest',
   spawn:{x:220,y:820,face:'up'},
+  placards:[{x:240,y:128,text:'云栖小院'}],
   blocks:[[95,0,290,232],[0,0,95,235],[385,0,95,235],          // 山门、院墙
    [60,70,30,215],[388,70,30,215],                              // 幢幡
    [108,180,58,100],[312,180,58,100],                           // 石狮
@@ -15,6 +16,7 @@ window.MAPS={
  },
  court:{key:'map_court',name:'云栖小院',w:480,h:856,ambient:'court',
   spawn:{x:240,y:780,face:'up'},
+  placards:[{x:240,y:204,text:'云栖小院'},{x:289,y:322,text:'求签'}],
   blocks:[[0,0,480,175],[60,175,360,100],[0,175,60,330],[420,175,60,90],    // 大殿、院墙
    [85,335,100,14],[300,335,95,14],[205,288,72,48],                         // 台基边、香炉
    [10,380,70,95],[92,432,44,50],[152,345,26,30],[312,345,26,30],          // 银杏、盆栽
@@ -22,7 +24,7 @@ window.MAPS={
    [0,520,86,215],[86,520,46,82],[86,668,46,70],                            // 池塘（留出木平台）
    [0,728,190,128],[292,728,188,128],[340,612,140,116],[420,265,60,140]],
   npcs:[{id:'amo',x:166,y:586}],
-  props:[{key:'spr_broom',x:150,y:478,angle:-12}],
+  props:[{key:'spr_broom',x:68,y:478,angle:-30}],
   leafFall:{x:14,y:200,w:100,h:90,keys:['spr_leaf_ginkgo','spr_leaf_ginkgo','spr_leaf_brown'],every:1800,drop:90},
   // 大殿入口前有香炉及台阶，实际可站在香炉南侧的台阶前。
   hotspots:[{id:'hall',x:190,y:268,w:100,h:24,approach:{x:220,y:344,w:40,h:12},label:'入殿 · 跟唱敲木鱼',game:'muyu'},
@@ -30,7 +32,7 @@ window.MAPS={
             {id:'pond',x:86,y:602,w:62,h:64,label:'坐下钓鱼',game:'fishing'},
             {id:'east',x:452,y:552,w:28,h:28,label:'往东院 · 抄经堂',to:'east',spawn:{x:62,y:522,face:'right'}},
             {id:'bell',x:372,y:552,w:64,h:22,label:'上钟亭 · 撞钟',game:'bell'},
-            {id:'sweep',x:100,y:484,w:84,h:26,label:'拿起扫帚 · 扫落叶',game:'sweep'},
+            {id:'sweep',x:58,y:460,w:126,h:50,label:'拿起扫帚 · 扫落叶',game:'sweep'},
             {id:'exit',x:190,y:820,w:100,h:36,label:'走出山门',to:'outer',spawn:{x:188,y:262,face:'down'}}],
  },
  east:{key:'map_east',name:'东院 · 抄经堂',w:480,h:856,ambient:'court',

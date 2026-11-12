@@ -194,8 +194,9 @@ button{font-family:inherit;cursor:pointer}
 .trip-tools{display:flex;gap:5px;justify-content:flex-end;margin-bottom:5px}.trip-tools button{background:#3a2c22;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:6px 10px}
 #tripTasks{display:flex;flex-direction:column;gap:6px}#tripTasks button,#tripSkip,.confirm-actions button{border:1px solid #8a6f52;border-radius:9px;padding:9px 10px;background:#3a2c22;color:#fff3d6;text-align:left;font-size:14px}
 #tripSkip{display:block;width:100%;margin-top:10px;text-align:center;background:var(--gold);color:#2b1d16}.confirm-actions{display:flex;justify-content:flex-end;gap:8px}.confirm-actions #exitAccept{background:var(--gold);color:#2b1d16}
-/* 行囊标签和关闭按钮随滚动固定，列表在面板内滚动。 */
+/* 山中记标签和关闭按钮随滚动固定，列表在面板内滚动。 */
 #bag{max-height:calc(100dvh - var(--foot) - 16px);overscroll-behavior:contain;touch-action:pan-y}
+#bagTitle{font-size:16px;color:#ffd896;margin:0 34px 6px 0}
 #bag .tabs{position:sticky;top:-12px;z-index:2;background:#2a221b;padding:6px 0}
 #bag .x{position:sticky;top:-6px;float:right;z-index:3;margin-right:-6px}
 #overlayControls{position:fixed;top:calc(6px + env(safe-area-inset-top));left:8px;z-index:45;display:flex;gap:5px}

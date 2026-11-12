@@ -24,6 +24,8 @@ class WorldScene extends Phaser.Scene{
   (M.props||[]).forEach(p=>{const im=this.add.image(p.x,p.y,p.key).setOrigin(.5,1).setAngle(p.angle||0).setDepth(p.flat?2:p.y);
    if(p.sh)this.add.ellipse(p.x,p.y-1,im.width*.9,Math.max(4,im.width*.25),0x2b1d16,.22).setDepth(1);
    if(p.sway)this.tweens.add({targets:im,angle:{from:-2.5,to:2.5},duration:1600+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.easeInOut',delay:Math.random()*800})});
+  // 使用清晰的运行时文字标注原图牌匾与活动指示，不更改地图素材。
+  (M.placards||[]).forEach(p=>this.add.text(p.x,p.y,p.text,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#2b1d16',backgroundColor:'#f3ecdf',padding:{x:3,y:1},resolution:8}).setOrigin(.5).setDepth(p.y-1));
   // 落叶：从树冠里一片片飘下，左右摆动、翻转，落地后淡出
   this.falling=[];this.leafT=800;
   this.hots=[...M.hotspots];this.npcs={};
@@ -61,7 +63,7 @@ class WorldScene extends Phaser.Scene{
    const name=(MAPS[h.to]&&MAPS[h.to].name)||'',ar=right?'→':left?'←':bottom?'↓':'↑',txt=h.id==='east'?'→ 东院 · 抄经堂':right?name+' '+ar:ar+' '+name;
    const t=this.add.text(right?h.x-2:left?h.x+h.w+2:cx,bottom?h.y-4:cy-h.h/2-6,txt,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8})
     .setOrigin(right?1:left?0:.5,1).setDepth(9000).setAlpha(.92);
-   this.tweens.add({targets:t,y:t.y-2,duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});return t});
+   t.signAnchor={x:t.x,y:t.y};return t});
   this.moved=0;
   if(this.mapId==='east')this.time.delayedCall(600,()=>Tasks.hit('east'));
   if(this.mapId==='dao')this.time.delayedCall(600,()=>Tasks.hit('dao'));
@@ -102,6 +104,28 @@ class WorldScene extends Phaser.Scene{
  fitCamera(){const W=this.scale.width,H=this.scale.height;
   // 竖屏：可视宽约 270 原生像素（主角约占屏宽 1/6）；横屏：铺满宽度，至少显示约 300 高
   const z=Math.max(W/this.M.w,Math.min(W/270,H/300));this.cameras.main.setZoom(z)}
+ updateSigns(time){const cam=this.cameras.main,v=cam.worldView,pad=4/cam.zoom;
+  // 把可见的 HUD 控件转换为世界坐标，路牌优先留在原位，重叠时移到附近空位。
+  const canvas=this.game.canvas.getBoundingClientRect(),sx=cam.zoom*canvas.width/this.scale.width,sy=cam.zoom*canvas.height/this.scale.height;
+  const controls=['#who','#hud .btns','#act','#hint'].map(selector=>{const el=document.querySelector(selector);if(!el)return null;
+   const style=getComputedStyle(el),r=el.getBoundingClientRect();
+   return style.display==='none'||style.visibility==='hidden'||+style.opacity===0||!r.width||!r.height?null:
+    {left:v.left+(r.left-canvas.left)/sx,right:v.left+(r.right-canvas.left)/sx,top:v.top+(r.top-canvas.top)/sy,bottom:v.top+(r.bottom-canvas.top)/sy};
+  }).filter(Boolean);
+  (this.signs||[]).forEach(t=>{const a=t.signAnchor,w=t.displayWidth,h=t.displayHeight,ox=t.originX,oy=t.originY;
+   const left=a.x-ox*w,right=a.x+(1-ox)*w,top=a.y-oy*h,bottom=a.y+(1-oy)*h;
+   const near=right>=v.left-pad&&left<=v.right+pad&&bottom>=v.top-pad&&top<=v.bottom+pad;
+   t.setVisible(near);if(!near)return;
+   const minX=v.left+pad+ox*w,maxX=v.right-pad-(1-ox)*w,minY=v.top+pad+oy*h,maxY=v.bottom-pad-(1-oy)*h;
+   const x=Phaser.Math.Clamp(a.x,minX,maxX),y=Phaser.Math.Clamp(a.y-1-Math.sin(time/900*Math.PI)*1,minY,maxY);
+   const xs=[x],ys=[y];controls.forEach(c=>{xs.push(c.left-(1-ox)*w-pad,c.right+ox*w+pad);ys.push(c.top-(1-oy)*h-pad,c.bottom+oy*h+pad)});
+   let best=null;xs.forEach(cx=>ys.forEach(cy=>{if(cx<minX||cx>maxX||cy<minY||cy>maxY)return;
+    const l=cx-ox*w,r=cx+(1-ox)*w,top=cy-oy*h,b=cy+(1-oy)*h;
+    if(controls.some(c=>l<c.right&&r>c.left&&top<c.bottom&&b>c.top))return;
+    const dist=(cx-x)**2+(cy-y)**2;if(!best||dist<best.dist)best={x:cx,y:cy,dist};
+   }));
+   t.setPosition(best?best.x:x,best?best.y:y)});
+ }
  ring(x,y){const c=this.add.circle(x,y,3,0xfff2c8,0).setStrokeStyle(1,0xfff2c8,.9).setDepth(9000);this.tweens.add({targets:c,radius:9,alpha:0,duration:420,onComplete:()=>c.destroy()})}
  navigateTo(x,y,after,options={}){
   const h=this.hero,route=WorldPath.find(this.navMap,{x:h.x,y:h.y},{x,y},options);
@@ -116,7 +140,7 @@ class WorldScene extends Phaser.Scene{
   return this.navigateTo(x,y,()=>{this._selectedHot=s;this.hot=s;Game.ui.setAct(s);if(activate)this.trigger(s)},{rect:area,reach});
  }
  update(time,dt){
-  Mini.tick(time);if(this.moved<60&&Game._coachT&&!document.getElementById('coach').classList.contains('hidden')){const h=this.hero;if(h.body&&(Math.abs(h.body.velocity.x)+Math.abs(h.body.velocity.y)>1))this.moved+=dt/16;if(this.moved>=60)Game.coachDone()}
+  Mini.tick(time);this.updateSigns(time);if(this.moved<60&&Game._coachT&&!document.getElementById('coach').classList.contains('hidden')){const h=this.hero;if(h.body&&(Math.abs(h.body.velocity.x)+Math.abs(h.body.velocity.y)>1))this.moved+=dt/16;if(this.moved>=60)Game.coachDone()}
   const h=this.hero,k=this.keys,sp=72;let vx=0,vy=0;
   if(!Game.ui.blocked()){
    if(k.LEFT.isDown||k.A.isDown)vx=-1;else if(k.RIGHT.isDown||k.D.isDown)vx=1;

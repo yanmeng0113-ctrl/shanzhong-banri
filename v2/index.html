@@ -12,7 +12,7 @@
   <div id="who"><span id="nickname"></span><span id="place"></span></div>
   <div class="btns">
     <button id="btnMap" type="button" aria-label="打开地图">地图</button>
-    <button id="btnBag" aria-label="行囊">行囊</button>
+    <button id="btnBag" aria-label="山中记">山中记</button>
     <button id="btnHelp" type="button" aria-label="打开操作帮助">？</button>
     <button id="btnMute" aria-label="静音">声音：开</button>
     <button id="btnExit" aria-label="离开">离开</button>
@@ -51,9 +51,10 @@
   <h2 id="exitTitle">要离开山中吗？</h2><p id="exitSummary"></p>
   <div class="confirm-actions"><button id="exitCancel" type="button">继续逛逛</button><button id="exitAccept" type="button">离开</button></div>
 </div></div>
-<!-- 行囊 -->
-<div id="bag" class="panel hidden">
+<!-- 山中记 -->
+<div id="bag" class="panel hidden" aria-labelledby="bagTitle">
   <button class="x" data-close="bag" aria-label="关闭">×</button>
+  <h2 id="bagTitle">山中记</h2>
   <div class="tabs"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">鱼类图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button><button data-tab="slip">签文册</button></div>
   <div id="tab-robe"><div class="sub" id="robeSub"></div><button id="lookOpen" type="button">更换访客形象</button><div id="robeList"></div></div>
   <div id="tab-fish" class="hidden"><div class="sub" id="fishSub"></div><div id="fishList"></div></div>
@@ -108,7 +109,7 @@
   <div class="look-card">
     <div id="lookTools" class="hidden"><button id="lookMute" type="button">静音</button><button id="lookExit" type="button">离开</button></div>
     <h2 id="lookTitle">选择访客形象</h2>
-    <p>挑一个喜欢的游客形象，之后可以在行囊里更换。</p>
+    <p>挑一个喜欢的游客形象，之后可以在山中记里更换。</p>
     <div id="lookChoices" class="look-choices"></div>
     <div class="look-skin-label">肤色</div><div id="lookSkins" class="look-skins"></div>
     <div class="look-actions"><button id="lookSkip" type="button" class="hidden">跳过，保留原貌</button><button id="lookCancel" type="button" class="hidden">取消</button><button id="lookConfirm" type="button" disabled>选好了</button></div>

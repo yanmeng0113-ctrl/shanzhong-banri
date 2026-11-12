@@ -30,7 +30,7 @@ class MuyuScene extends Phaser.Scene{
  }
  fit(){const W=this.scale.width,H=this.scale.height;const z=Math.max(W/this.W,H/this.H);const cam=this.cameras.main;cam.setZoom(z);cam.centerOn(this.W/2,H/W>1.3?178:170)}
  cleanup(){this.chant.stop();this.sub.innerHTML='';}
- begin(){if(!this.man)return;this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
+ begin(){if(!this.man)return;this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this._taskDate=Tasks.today();this._taskHits=0;this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
  beatsNow(){const i=this.chant.seg;if(i<0)return null;return{i,beats:this.man.segments[i].beats,t:this.chant.time()}}
  strike(){if(!this.running){Sfx.tok(false);this.bonk();return}
   const b=this.beatsNow();this.bonk();Sfx.tok(true);if(!b)return;
@@ -38,7 +38,7 @@ class MuyuScene extends Phaser.Scene{
   if(!best||Math.abs(best.d)>0.32)return;
   this.hit.add(best.key);const ad=Math.abs(best.d);
   if(ad<0.09){this.stats.perfect++;this.judge('妙',0xffd896)}else if(ad<0.18){this.stats.good++;this.judge('好',0xf3ecdf)}else{this.stats.miss++;this.stats.combo=-1;this.judge(best.d<0?'早':'晚',0x9a948a)}
-  if(this.stats.perfect+this.stats.good>=10)Tasks.hit('muyu');
+  if(ad<0.18){const day=Tasks.today();if(this._taskDate!==day){this._taskDate=day;this._taskHits=0}this._taskHits++;if(this._taskHits>=10)Tasks.hit('muyu')}
   this.stats.combo++;this.stats.best=Math.max(this.stats.best,this.stats.combo);this.combo.setText(this.stats.combo>1?this.stats.combo+' 连击':'')}
  bonk(){this.tweens.killTweensOf(this.muyu);this.muyu.setScale(1.06,.92);this.tweens.add({targets:this.muyu,scaleX:1,scaleY:1,duration:160,ease:'Back.easeOut'});
   this.tweens.killTweensOf(this.mallet);this.mallet.setAngle(this.MAL_UP+10);
@@ -81,6 +81,6 @@ class MuyuScene extends Phaser.Scene{
   Game.ui.mgInfo(info);
   Game.ui.mgBtns([{id:'again',label:'再来一遍'},{id:'slip',label:'求签'}]);this.lastResult={...s,score};
   const hits=s.perfect+s.good,ok=hits>=10;
-  Tasks.hit('muyu',{quiet:true});
+  if(this._taskDate===Tasks.today()&&this._taskHits>=10)Tasks.hit('muyu',{quiet:true});
   Game.ui.result({ok,why:ok?'跟唱合上了这一段':'合拍还少一点，可以再来一遍',got:['合拍度 '+score+'%'+(score>best?' · 新纪录':''),'妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss],taskId:'muyu'})}
 }
