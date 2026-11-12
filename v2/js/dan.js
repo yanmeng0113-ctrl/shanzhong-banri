@@ -8,20 +8,23 @@ class DanScene extends Phaser.Scene{
   this.input.keyboard.on('keydown-SPACE',()=>this.work());
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('hall');Sfx.music('dan');
-  Game.ui.mgOpen('丹房 · 煮茶缝香囊','',[]);Game.ui.onMgBtn=id=>{if(id==='make')this.start()};
+  Game.ui.mgOpen('丹房 · 煮茶缝香囊','',[]);Game.ui.onMgBtn=id=>this.button(id);
   this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
   this.state='pick';this.sel=null;this.draw();window.__dan=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;cam.setZoom(por?Math.max(W/320,H/320)*1.15:Math.max(W/320,H/320));cam.centerOn(160,por?185:160)}
- can(g){return Object.entries(Dao.GOODS[g].need).every(([k,n])=>Dao.count('herbs',k)>=n)}
+ button(id){if(id==='make')this.start();else if(id==='retry'&&this.state==='retry')this.done();else if(id==='cancel'&&['retry','pick'].includes(this.state)){this.state='pick';this.draw()}}
+ inventory(){return Dao.readInventory()}
+ can(g,v){if(!Dao.GOODS[g])return false;v=v||this.inventory();return !!v&&Object.entries(Dao.GOODS[g].need).every(([k,n])=>Number.isSafeInteger(v.herbs[k])&&v.herbs[k]>=n)}
  needTxt(g){return Object.entries(Dao.GOODS[g].need).map(([k,n])=>Dao.HERBS[k].name+'×'+n).join(' ')}
- draw(){if(this.sel&&!this.can(this.sel))this.sel=null;if(!this.sel)this.sel=Object.keys(Dao.GOODS).find(g=>this.can(g))||null;
-  this.pick.innerHTML=Object.entries(Dao.GOODS).map(([k,g])=>'<div class="pk'+(this.can(k)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'"><img src="assets/spr/'+g.tex.slice(4)+'.png">'+g.name+' <small>'+this.needTxt(k)+'</small></div>').join('');
+ draw(){const v=this.inventory();if(!v){this.pick.style.display='none';Game.ui.mgInfo('库存暂时无法读取，请检查浏览器存储。');Game.ui.mgBtns([{id:'cancel',label:'重试读取'}]);return}
+  if(this.sel&&!this.can(this.sel,v))this.sel=null;if(!this.sel)this.sel=Object.keys(Dao.GOODS).find(g=>this.can(g,v))||null;
+  this.pick.innerHTML=Object.entries(Dao.GOODS).map(([k,g])=>'<div class="pk'+(this.can(k,v)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'"><img src="assets/spr/'+g.tex.slice(4)+'.png">'+g.name+' <small>'+this.needTxt(k)+'</small></div>').join('');
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw()}});
   this.pick.style.display='';
   if(this.sel){Game.ui.mgInfo('选一个方子，点「开始」。'+Dao.GOODS[this.sel].desc);Game.ui.mgBtns([{id:'make',label:'开始做'+Dao.GOODS[this.sel].name}])}
   else{Game.ui.mgInfo('草药不够了。去药圃种一些（过一天能收），或者在山脚路边采一把');Game.ui.mgBtns([])}}
- start(){if(!this.sel||!this.can(this.sel))return;const g=this.sel;Object.entries(Dao.GOODS[g].need).forEach(([k,n])=>Dao.add('herbs',k,-n));
+ start(){if(this.state!=='pick')return;const v=this.inventory();if(!v||!this.sel||!this.can(this.sel,v)){this.draw();return}const g=this.sel;
   this.state='work';this.n=0;this.goal=6;this.tea=g.startsWith('tea');this.pick.style.display='none';Game.ui.mgBtns([]);
   Game.ui.mgInfo(this.tea?'点炉子扇火，把水烧开（0/6）':'点一下缝一针（0/6）')}
  work(){if(this.state!=='work'||Game.ui.blocked(true))return;this.n++;
@@ -29,10 +32,18 @@ class DanScene extends Phaser.Scene{
    for(let k=0;k<2+this.n;k++){const s=this.add.circle(this.sx-14+Math.random()*28,150,2+Math.random()*2,0xf3ecdf,.5);this.tweens.add({targets:s,y:110-Math.random()*20,x:s.x+(Math.random()*16-8),alpha:0,scale:2.2,duration:1200+Math.random()*600,onComplete:()=>s.destroy()})}}
   else{Sfx.brush();const p=this.add.rectangle(this.sx+(this.n-3.5)*5,this.sy-24,3,1,0xc94a3a);this.tweens.add({targets:p,alpha:{from:1,to:.6},duration:400})}
   Game.ui.mgInfo((this.tea?'扇火（':'缝针（')+this.n+'/6）');if(this.n>=this.goal)this.done()}
- done(){this.state='done';const g=this.sel;Dao.add('goods',g,1);Store.set('dan_total',Store.get('dan_total',0)+1);Journal.recordGoods(Dao.GOODS[g].name);Tasks.hit('dan',{quiet:true});Sfx.chime();
-  Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:['山中记 +1（累计做了 '+Store.get('dan_total',0)+' 份）','可以送给知了、松云师父或阿墨'],taskId:'dan'});
+ done(){if(!['work','retry'].includes(this.state)||this.n<this.goal)return;const g=this.sel,v=this.inventory();
+  if(!v||!this.can(g,v)){this.retry(v?'草药数量发生变化，材料不足。补齐后可重试，或返回选方子。':'库存暂时无法读取，请检查浏览器存储后重试。');return}
+  const count=v.goods[g]===undefined?0:v.goods[g];if(!Number.isSafeInteger(count)||count<0||!Number.isSafeInteger(count+1)){this.retry('成品库存异常，暂时不能保存。');return}
+  const event=Dao.prepareEvent(v,'dan',g);if(!event){this.retry('成品记录暂时无法保存，请检查浏览器存储后重试。');return}
+  for(const [k,n] of Object.entries(Dao.GOODS[g].need)){v.herbs[k]-=n;if(v.herbs[k]===0)delete v.herbs[k]}v.goods[g]=count+1;
+  if(!Store.set('inv',v)){this.retry('成品没有保存，请检查浏览器存储后重试。');return}
+  this.state='done';Game.ui.mgBtns([]);Game.renderBag&&Game.renderBag();
+  Dao.recoverPending();const totalText='山中记 +1（累计做了 '+event.total+' 份）';Sfx.chime();
+  Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:[totalText,'可以送给知了、松云师父或阿墨'],taskId:'dan'});
   const im=this.add.image(this.sx,this.sy-30,Dao.GOODS[g].tex).setScale(.5).setDepth(30);this.tweens.add({targets:im,y:this.sy-70,scale:2,duration:700,ease:'Back.easeOut'});
   this.tweens.add({targets:this.fire,alpha:0,duration:1500});
   this.time.delayedCall(900,()=>{Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，放进山中记<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',4000);
    this.time.delayedCall(1400,()=>{im.destroy();this.state='pick';this.draw()})})}
+ retry(message){this.state='retry';Game.ui.mgInfo(message);Game.ui.mgBtns([{id:'retry',label:'重试保存'},{id:'cancel',label:'返回选方子',ghost:true}])}
 }

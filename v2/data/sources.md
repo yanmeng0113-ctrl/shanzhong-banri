@@ -1,5 +1,9 @@
 # 山中半日 v2 · 素材来源与授权（里程碑 1，2026-11-11）
 
+## 地图无损格式转换（本地开发，尚未部署）
+
+- `assets/map_{outer,court,east,foot,dao}.webp`：由项目中对应的 Agnes 生成 PNG 用 `v2-art/convert_maps_lossless.py` 转成无损 WebP，保留原 PNG；自动测试逐像素核对 RGBA 一致。仅改变编码，不改变素材来源；沿用原素材尚待核实的授权状态，不能据此认为已满足发布要求。
+
 ## 访客形象（本地开发，尚未部署）
 
 - `assets/looks/*_{walk,sit,exercise}.png`：由项目现有 `hero_sheet.png`、`hero_sit.png`、`hero_lian.png` 用 `v2-art/build_looks.py` 程序化修改发型与发带生成，保留原有帧尺寸、位置和袍色掩码区域；未调用生图服务。继承原始角色素材的来源与授权情况，Agnes 商用条款仍待核实。

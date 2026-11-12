@@ -259,18 +259,21 @@ test('只读判断待确认状态不访问存储，并随验证和日期变化',
 });
 
 test('真实玩法的完成方法分别记录抄句、丹房成品与每一次钟声',()=>{
- const {Tasks,Journal,data}=setup();
+ const {Tasks,Journal,data}=setup({explicitStatus:true});
  const noop=()=>{},chain={setOrigin(){return this},setDepth(){return this},setScale(){return this}};
- const Dao={GOODS:{tea_mint:{name:'薄荷茶',tex:'spr_p_tea'}},add:noop};
  const Game={ui:{mgInfo:noop,mgBtns:noop,result:noop,toast:noop}};
  const Sfx={chime:noop,bigBell:noop};
- const c={Phaser:{Scene:class{}},Store:{get:(k,d)=>k in data?data[k]:d,set:(k,v)=>{data[k]=structuredClone(v)}},
-  Journal,Tasks,Dao,Game,Sfx};
+ const c={window:{Tasks,Journal},Phaser:{Scene:class{}},Store:{P:new URLSearchParams('date=2026-11-12'),localDate:()=> '2026-11-12',read:k=>k in data?{ok:true,found:true,value:structuredClone(data[k])}:{ok:true,found:false},get:(k,d)=>k in data?data[k]:d,set:(k,v)=>{data[k]=structuredClone(v);return true}},
+  Journal,Tasks,Game,Sfx,fetch:async()=>({json:async()=>({lines:[],groups:[]})})};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/dao.js'),'utf8'),c);c.Dao=c.window.Dao;
  for(const name of ['copy','dan','bell'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,`../js/${name}.js`),'utf8')+`\nthis.${name}Class=${{copy:'CopyScene',dan:'DanScene',bell:'BellScene'}[name]};`,c);
  const line=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/copy_lines.json'),'utf8')).lines[0].text;
  c.copyClass.prototype.finish.call({cfg:{count:'copied',task:'copy'},line:{text:line},paper:{classList:{add:noop}},onFinish:noop});
- c.danClass.prototype.done.call({sel:'tea_mint',add:{image:()=>chain},sx:160,sy:218,
+ data.inv={herbs:{mint:2},goods:{}};
+ const dan=Object.assign(new c.danClass(),{state:'work',n:5,goal:6,sel:'tea_mint',add:{image:()=>chain},sx:160,sy:218,
   tweens:{add:noop},fire:{},time:{delayedCall:noop}});
+ dan.done();assert.deepEqual(plain(Journal.snapshot().goods),[]);assert.equal(data.inv.herbs.mint,2);
+ dan.n=6;dan.done();assert.equal(data.inv.goods.tea_mint,1);
  const bell={SW:[.72,.9],cameras:{main:{shake:noop}},tweens:{killTweensOf:noop,add:noop},bell:{setAngle:noop},
   ram:{},strikes:[],addRipple:noop,add:{text:()=>chain},bx:160,cy:80};
  c.bellClass.prototype.strike.call(bell,.8);c.bellClass.prototype.strike.call(bell,.4);

@@ -10,6 +10,8 @@ class TestServer(ThreadingHTTPServer):
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.webp': 'image/webp'}
+
     def log_message(self, format, *args):
         pass
 

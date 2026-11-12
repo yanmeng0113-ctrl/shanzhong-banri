@@ -22,8 +22,9 @@ class BuildTest(unittest.TestCase):
         arrays = re.findall(r"\[([^\]]+)\]\.forEach\(k=>this\.load\.image\('[^']*'\+k,'(assets/[^']*)'\+k\+'\.png'\)\)", boot)
         methods = re.findall(r'this\.load\.(\w+)\(', boot)
         self.assertTrue(set(methods) <= {'on', 'image', 'spritesheet'}, '新加载方式需纳入资源校验')
-        self.assertEqual(sum(m in ('image', 'spritesheet') for m in methods), len(direct) + len(arrays) + 2,
+        self.assertEqual(sum(m in ('image', 'spritesheet') for m in methods), len(direct) + len(arrays) + 3,
                          '有未识别的启动资源加载方式')
+        self.assertIn("this.load.image(file.key,'assets/'+file.key+'.png')", boot)
         look_load = re.search(r"Look\.choices\.forEach\(look=>\[([^\]]+)\]\.forEach\(kind=>this\.load\.image\('look_'\+look\.id\+'_'\+kind,'assets/looks/'\+look\.id\+'_'\+kind\+'\.png'\)\)\)", boot)
         fish_load = re.search(r"FISH\.forEach\(f=>this\.load\.image\('fish_'\+f\.id,'assets/fish/fish_'\+f\.id\+'\.png'\)\)", boot)
         self.assertIsNotNone(look_load, '角色图片加载表达式变化，需同步构建校验')
@@ -44,6 +45,7 @@ class BuildTest(unittest.TestCase):
                      if isinstance(node, ast.Assign) and len(node.targets) == 1
                      and isinstance(node.targets[0], ast.Name) and node.targets[0].id.startswith('BOOT_')}
         wanted = {'assets/'+item+'.png' for item in constants['BOOT_DIRECT']}
+        wanted.update('assets/'+item+'.webp' for item in constants['BOOT_MAPS'])
         wanted.update('assets/spr/'+item+'.png' for item in constants['BOOT_NPC']+constants['BOOT_SPRITES'])
         wanted.update('assets/bg_'+item+'.png' for item in constants['BOOT_BACKGROUNDS'])
         wanted.update('assets/spr/d_'+item+'.png' for item in constants['BOOT_DECOR'])
@@ -83,6 +85,8 @@ class BuildTest(unittest.TestCase):
                      'hero_lian', 'hero_lian_mask', 'map_outer', 'map_court',
                      'map_east', 'map_foot', 'map_dao'):
             (src / 'assets' / (name + '.png')).write_bytes(b'example image bytes')
+        for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao'):
+            (src / 'assets' / (name + '.webp')).write_bytes(b'webp image bytes')
         (src / 'assets' / 'looks').mkdir()
         for look in ('m_short', 'm_band', 'f_buns', 'f_long'):
             for kind in ('walk', 'sit', 'exercise'):
@@ -130,7 +134,8 @@ class BuildTest(unittest.TestCase):
     def test_missing_input_fails_without_touching_previous_output(self):
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',
-                   'assets/hero_sheet.png', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
+                   'assets/hero_sheet.png', 'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
+                   'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
                    'texts/qin_lines.json', 'audio/chant/xinjing/manifest.json',

@@ -27,8 +27,9 @@ const D={NPC,open:false,lines:[],i:0,typing:false,shown:0,timer:0,readyAt:0,
  canAdvance(){return !['login','lookPicker','trip','exitConfirm','qian','slip','result','bag','map','daoGuide'].some(id=>{const el=$(id);return el&&!el.classList.contains('hidden')})},
  start(id){const n=NPC[id];if(!n)return;D.who=id;D.gift=null;
   const g=window.Dao&&Dao.giftFor(id);
-  if(g){const r=Dao.give(id,g);D.gift={g,isNew:r.isNew};D.lines=['（你把一份'+Dao.GOODS[g].name+'递给'+n.name+'）',...r.lines]}
-  else{const k='talk_'+id,idx=Store.get(k,0);Store.set(k,idx+1);D.lines=n.talks[idx%n.talks.length]}
+  const r=g&&Dao.give(id,g);
+  if(r&&r.ok){D.gift={g,isNew:r.isNew};D.lines=['（你把一份'+Dao.GOODS[g].name+'递给'+n.name+'）',...r.lines]}
+  else{if(g&&r&&!r.ok)Game.ui.toast(r.reason);const k='talk_'+id,idx=Store.get(k,0);Store.set(k,idx+1);D.lines=n.talks[idx%n.talks.length]}
  D.i=0;D.open=true;D.readyAt=0;$('dlg').classList.remove('hidden');$('dlgName').textContent=n.name;
   if(n.cat)(Math.random()<.5?Sfx.meow:Sfx.purr)();D.show();Game.ui.setAct(null);Game.ui.hint('')},
  show(){const t=D.lines[D.i];D.typing=true;D.shown=0;$('dlgText').textContent='';$('dlgMore').style.visibility='hidden';clearInterval(D.timer);

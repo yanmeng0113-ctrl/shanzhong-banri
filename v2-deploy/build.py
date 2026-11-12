@@ -15,8 +15,8 @@ for directory in ['assets','audio','data','lib','texts']:
 required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json',
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json']
 # 与 BootScene.preload、Look.choices 和 FISH 保持一致；test_build 检查清单不漂移。
-BOOT_DIRECT=('map_outer','map_court','hero_sheet','hero_robe_mask','map_east','hero_sit',
-             'hero_sit_mask','map_foot','map_dao','hero_lian','hero_lian_mask')
+BOOT_MAPS=('map_outer','map_court','map_east','map_foot','map_dao')
+BOOT_DIRECT=('hero_sheet','hero_robe_mask','hero_sit','hero_sit_mask','hero_lian','hero_lian_mask')
 BOOT_NPC=('monk','master','cat_sit','cat_lie','daozhang_npc','daozhang')
 BOOT_BACKGROUNDS=('hall','bell','copy','zen','rain','star','qin','dan','jingshi')
 BOOT_SPRITES=('bell','ram','muyu','mallet','broom','brush','ink','cushion','fern_pot',
@@ -27,7 +27,8 @@ BOOT_DECOR=('grass','flower_w','flower_p','rocks','shrub','moss','steps','fern',
 BOOT_FISH=('jil','jin','ji','qing','mo')
 BOOT_LOOKS=('m_short','m_band','f_buns','f_long')
 BOOT_POSES=('walk','sit','exercise')
-required+=['assets/'+name+'.png' for name in BOOT_DIRECT]
+required+=['assets/'+name+'.png' for name in BOOT_DIRECT+BOOT_MAPS]
+required+=['assets/'+name+'.webp' for name in BOOT_MAPS]
 required+=['assets/spr/'+name+'.png' for name in BOOT_NPC+BOOT_SPRITES]
 required+=['assets/bg_'+name+'.png' for name in BOOT_BACKGROUNDS]
 required+=['assets/spr/d_'+name+'.png' for name in BOOT_DECOR]

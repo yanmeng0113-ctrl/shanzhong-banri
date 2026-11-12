@@ -14,25 +14,90 @@ const REACT={
  master:g=>g.startsWith('tea')?['（松云师父接过'+GOODS[g].name+'，点点头）','山那边的道长手艺好。改天一起坐坐，喝杯茶。']:['（松云师父把'+GOODS[g].name+'挂在窗边）','好，挂在这儿，抄经的时候也闻得到。'],
  amo:g=>g.startsWith('tea')?['（阿墨凑过来嗅了嗅'+GOODS[g].name+'，打了个喷嚏）','（它把头蹭在你手心里，像是在说谢谢）']:['（阿墨盯着'+GOODS[g].name+'上的穗子，伸爪拨了一下）','（拨了好几下，它满意地趴下了）']};
 const $=id=>document.getElementById(id);
+// 成品和新增赠礼记录共同写入 inv，避免赠礼过程中两次写入只成功一次。
+// 旧版 giftbook 仍保留并参与读取；小屋布局读取失败时不能消费预留物品。
+const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function safeInv(){const r=Store.read('inv');if(!r.ok)return null;const v=r.found?r.value:{herbs:{},goods:{}};
+ return object(v)&&object(v.herbs)&&object(v.goods)&&(!('giftbook' in v)||object(v.giftbook))?v:null}
+function giftBook(v){const r=Store.read('giftbook');if(!r.ok||(r.found&&!object(r.value)))return null;
+ return {...(r.found?r.value:{}),...(v.giftbook||{})}}
+function availableGoods(id,v){const n=v&&v.goods[id]||0;if(!Number.isSafeInteger(n)||n<0)return null;
+ if(!window.Hut)return n;const free=window.Hut.freeGoods(id);
+ return Number.isSafeInteger(free)&&free>=0&&free<=n?free:null}
+// 单标签内以库存键承载待办；localStorage 不能保证跨标签读改写的原子性。
+const EVENT_LIMIT=100,validDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s};
+function validEvents(v){const q=v.pendingEvents;if(q===undefined)return true;
+ if(!Array.isArray(q)||q.length>EVENT_LIMIT)return false;const ids=new Set();
+ return q.every(e=>object(e)&&typeof e.id==='string'&&!!e.id&&!ids.has(e.id)&&!!ids.add(e.id)&&['dan','wild','gift'].includes(e.kind)&&validDate(e.date)&&
+  (e.kind!=='dan'||(typeof e.goods==='string'&&Object.prototype.hasOwnProperty.call(GOODS,e.goods)&&Number.isSafeInteger(e.total)&&e.total>0)))}
+function newEvent(v,kind,goods){if(!validEvents(v)||(v.pendingEvents||[]).length>=EVENT_LIMIT||!validDate(D.today()))return null;
+ let id;for(let i=0;i<8;i++){id=globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function'?globalThis.crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);if(!(v.pendingEvents||[]).some(e=>e.id===id))break;id=null}if(!id)return null;
+ const e={id,kind,date:D.today()};if(kind==='dan'){let n=v.danTotal;
+  if(n===undefined){const r=Store.read('dan_total');if(!r.ok)return null;n=r.found?r.value:0}
+  if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(n+1))return null;
+  e.goods=goods;e.total=n+1;v.danTotal=e.total}
+ v.pendingEvents=[...(v.pendingEvents||[]),e];return e}
+let recovering=false;
 const D={HERBS,GOODS,GIFT_NPC,
+ readInventory(){return safeInv()},
+ prepareEvent(v,kind,goods){return newEvent(v,kind,goods)},
+ recoverPending(){if(recovering)return false;recovering=true;try{
+  let v=safeInv();if(!v||!validEvents(v))return false;
+  for(const e of v.pendingEvents||[]){
+   if(e.date>D.today())return false;
+   if(e.kind==='dan'){
+    const total=Store.read('dan_total');if(!total.ok)return false;const n=total.found?total.value:0;
+    if(!Number.isSafeInteger(n)||n<0)return false;
+    if(n<e.total&&Store.set('dan_total',e.total)!==true)return false;
+    if(!window.Journal||typeof window.Journal.recordGoodsEvent!=='function'||!window.Journal.recordGoodsEvent(GOODS[e.goods].name,e.id,e.date))return false;
+   }
+   if(!window.Tasks||typeof window.Tasks.hitForDate!=='function'||!window.Tasks.hitForDate(e.kind,e.date))return false;
+   // 从最新库存中移除，不回写事件执行前的库存快照。
+   v=safeInv();if(!v||!validEvents(v))return false;
+   if((v.pendingEvents||[]).some(x=>x.id===e.id)){v.pendingEvents=v.pendingEvents.filter(x=>x.id!==e.id);if(!v.pendingEvents.length)delete v.pendingEvents;
+    if(Store.set('inv',v)!==true)return false}
+  }return true;
+ }catch(err){return false}finally{recovering=false}},
  today(){return Store.P.get('date')||Store.localDate()},
  hour(){const q=Store.P.get('hour');return q!==null&&q!==''?+q:Store.shanghaiHour()},
  isNight(){const h=D.hour();return h>=19||h<5},
  inv(){return Store.get('inv',{herbs:{},goods:{}})},
- add(kind,id,n=1){const v=D.inv();v[kind][id]=(v[kind][id]||0)+n;if(v[kind][id]<=0)delete v[kind][id];Store.set('inv',v);Game.renderBag&&Game.renderBag()},
+ add(kind,id,n=1){const v=safeInv(),types=kind==='herbs'?HERBS:kind==='goods'?GOODS:null;
+  if(!v||!types||!Object.prototype.hasOwnProperty.call(types,id)||!Number.isSafeInteger(n))return false;
+  const current=v[kind][id]===undefined?0:v[kind][id];if(!Number.isSafeInteger(current)||current<0)return false;
+  const next=current+n;if(!Number.isSafeInteger(next)||next<0)return false;
+  if(kind==='goods'&&n<0){const free=availableGoods(id,v);if(free===null||free< -n)return false}
+  if(next===0)delete v[kind][id];else v[kind][id]=next;
+  if(!Store.set('inv',v))return false;Game.renderBag&&Game.renderBag();return true},
  count(kind,id){return D.inv()[kind][id]||0},
  // 药圃：三块地，种下当天是幼苗（浇过水显得更精神），本地日期过了一天就能收
  plots(){return Store.get('plots',[null,null,null])},
- setPlots(p){Store.set('plots',p)},
+ setPlots(p){return Store.set('plots',p)},
  plotStage(p){if(!p)return'empty';return D.today()>p.date?'ready':(p.water?'young':'seed')},
- canWild(){return Store.get('wild_date','')!==D.today()},
- wild(){const ids=Object.keys(HERBS);const id=ids[Math.floor(Math.random()*ids.length)];Store.set('wild_date',D.today());D.add('herbs',id,1);return id},
+ // 野采日期与药材一次写入 inv；旧日期键只用于兼容，不作为新写入的权威数据。
+ wildStatus(v){v=v||safeInv();const old=Store.read('wild_date');
+  if(!v||!old.ok||(old.found&&typeof old.value!=='string')||('wildDate' in v&&typeof v.wildDate!=='string'))return 'error';
+  return v.wildDate===D.today()||(old.found&&old.value===D.today())?'done':'ready'},
+ canWild(){return D.wildStatus()==='ready'},
+ wildDoneToday(){return D.wildStatus()==='done'},
+ wild(){const v=safeInv();if(!v)return {ok:false,reason:'error'};const status=D.wildStatus(v);if(status!=='ready')return {ok:false,reason:status};
+  const ids=Object.keys(HERBS),id=ids[Math.floor(Math.random()*ids.length)],n=v.herbs[id]===undefined?0:v.herbs[id];
+  if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(n+1))return {ok:false,reason:'error'};
+  const event=newEvent(v,'wild');if(!event)return {ok:false,reason:'error'};
+  v.herbs[id]=n+1;v.wildDate=event.date;if(!Store.set('inv',v))return {ok:false,reason:'error'};
+  Store.set('wild_date',v.wildDate);D.recoverPending();Game.renderBag&&Game.renderBag();return {ok:true,id}},
  // 星图
  xiu:null,lit(){return Store.get('stars',[])},light(n){const a=D.lit();if(!a.includes(n)){a.push(n);Store.set('stars',a)}return a.length},
  // 赠礼图鉴：每位 NPC × 每种成品各一条
- gifts(){return Store.get('giftbook',{})},
- giftFor(npc){if(!GIFT_NPC[npc])return null;const v=D.inv().goods,b=D.gifts();return Object.keys(GOODS).find(k=>v[k]>0&&!b[npc+':'+k])||null},
- give(npc,g){D.add('goods',g,-1);const b=D.gifts(),k=npc+':'+g,isNew=!b[k];if(isNew){b[k]=D.today();Store.set('giftbook',b)}Tasks.hit('gift');return{lines:REACT[npc](g),isNew}},
+ gifts(){const v=safeInv();return v?giftBook(v)||{}:{}},
+ giftFor(npc){if(!GIFT_NPC[npc])return null;const v=safeInv(),b=v&&giftBook(v);if(!v||!b)return null;
+  return Object.keys(GOODS).find(k=>availableGoods(k,v)>0&&!b[npc+':'+k])||null},
+ give(npc,g){const v=safeInv(),b=v&&giftBook(v),k=npc+':'+g;
+  if(!GIFT_NPC[npc]||!Object.prototype.hasOwnProperty.call(GOODS,g)||!v||!b||b[k]||!(availableGoods(g,v)>0))return {ok:false,reason:'成品暂时无法赠送，请检查库存和小屋摆放'};
+  const event=newEvent(v,'gift');if(!event)return {ok:false,reason:'赠礼未能保存，请检查浏览器存储'};
+  v.goods[g]-=1;if(v.goods[g]<=0)delete v.goods[g];v.giftbook={...(v.giftbook||{}),[k]:event.date};
+  if(!Store.set('inv',v))return {ok:false,reason:'赠礼未能保存，请检查浏览器存储'};
+  D.recoverPending();Game.renderBag&&Game.renderBag();return{ok:true,lines:REACT[npc](g),isNew:true}},
  // 每日一句：按日期取《道德经》一句（只当寄语）
  daily:null,
  qianIdx(date){let h=2166136261;for(const c of 'qx-'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%D.daily.lines.length},

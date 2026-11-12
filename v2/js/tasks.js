@@ -36,6 +36,7 @@ let sitTotalPending=0,sitByPending={},sitTotalCached=0,sitByCached={},dailyUnver
 // 区分不可读取与键不存在；异常时不能用空默认值覆盖未知的旧存档。
 function safeRead(key,fallback){if(typeof Store.read==='function'){const r=Store.read(key);return r.ok?{ok:true,value:r.found?r.value:fallback}:{ok:false,value:fallback}}
  return {ok:true,value:Store.get(key,fallback)}}
+function validStoredDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s}
 function validDaily(v,date){return v&&v.date===date&&Array.isArray(v.ids)&&v.done&&typeof v.done==='object'}
 function mergeDaily(stored,pending){const done={...stored.done};for(const key of stored.ids)if(pending.done[key]===true)done[key]=true;return {...stored,done}}
 function dailyComplete(v){return v.ids.length===3&&v.ids.every(id=>v.done[id]===true)}
@@ -50,10 +51,17 @@ function writeDaily(v){dailyVolatile=v;const r=safeRead('daily',null);if(!r.ok)r
  if(recovering&&!wasComplete&&dailyComplete(next))Journal.enqueue();return next}
 function journalBase(){const date=today(),r=safeRead('journal_today',null),v=r.ok?r.value:(journalCached&&journalCached.date===date?journalCached:null);
  const blank={date,copies:[],goods:[],bell:0,copiesTotal:0,goodsTotal:0};
+ const bad=v=>!v||typeof v!=='object'||Array.isArray(v)||!validStoredDate(v.date)||v.date>date||
+  ('eventIds' in v&&(!Array.isArray(v.eventIds)||v.eventIds.some(x=>typeof x!=='string')))||
+  ('goods' in v&&(!Array.isArray(v.goods)||v.goods.some(x=>typeof x!=='string')))||
+  ('copies' in v&&(!Array.isArray(v.copies)||v.copies.some(x=>!x||typeof x.text!=='string'||!['copy','qin'].includes(x.source))))||
+  ['bell','copiesTotal','goodsTotal'].some(k=>k in v&&(!Number.isFinite(v[k])||v[k]<0));
+ if(r.ok&&v!==null&&bad(v))return {ok:false,value:journalCached&&journalCached.date===date?journalCached:blank};
  if(!v||v.date!==date){if(r.ok)journalCached=blank;return {ok:r.ok,value:blank}}
  const value={date,copies:Array.isArray(v.copies)?v.copies.filter(x=>x&&typeof x.text==='string'&&['copy','qin'].includes(x.source)).map(x=>({text:x.text,source:x.source})).slice(-100):[],
   goods:Array.isArray(v.goods)?v.goods.filter(x=>typeof x==='string').slice(-100):[],bell:Number.isFinite(v.bell)?Math.max(0,v.bell):0,
   copiesTotal:Number.isFinite(v.copiesTotal)?Math.max(0,v.copiesTotal):0,goodsTotal:Number.isFinite(v.goodsTotal)?Math.max(0,v.goodsTotal):0};
+ if('eventIds' in v)value.eventIds=v.eventIds;
  if(r.ok)journalCached=value;return {ok:r.ok,value}}
 function journalRead(base){const v=base||journalBase().value,p=journalVolatile;if(!p||p.date!==v.date)return v;
  return {...v,copies:[...v.copies,...p.copies].slice(-100),goods:[...v.goods,...p.goods].slice(-100),
@@ -80,6 +88,24 @@ const Journal={
  recordCopy(text,source){if(typeof text!=='string'||!text||!['copy','qin'].includes(source))return;
   journalAppend('copy',{text,source})},
  recordGoods(name){if(typeof name!=='string'||!name)return;journalAppend('goods',name)},
+ // 成品和去重 ID 同键保存；清理失败重放时不会再次增加。
+ recordGoodsEvent(name,id,date){if(typeof name!=='string'||!name||typeof id!=='string'||!id||typeof date!=='string')return false;
+  if(date<today())return true;if(date!==today())return false;
+  journalFlush();if(journalVolatile)return false;
+  const raw=safeRead('journal_today',null),base=journalBase(),ir=safeRead('inv',null);
+  if(!raw.ok||(raw.value!==null&&(!raw.value||typeof raw.value!=='object'||Array.isArray(raw.value)||typeof raw.value.date!=='string'||raw.value.date>date))||!base.ok||!ir.ok||!ir.value||!Array.isArray(ir.value.pendingEvents))return false;
+  const v=base.value;if(v.date!==date||today()!==date)return date<today();const ids=v.eventIds===undefined?[]:v.eventIds;if(!Array.isArray(ids)||ids.some(x=>typeof x!=='string'))return false;
+  if(ids.includes(id))return true;
+  const active=new Set(ir.value.pendingEvents.map(e=>e&&e.id));v.eventIds=ids.filter(x=>active.has(x));v.eventIds.push(id);
+  v.goods=[...v.goods,name].slice(-100);v.goodsTotal++;if(Store.set('journal_today',v)!==true)return false;
+  const check=safeRead('journal_today',null);return !!(check.ok&&check.value&&Array.isArray(check.value.eventIds)&&check.value.eventIds.includes(id))},
+ ensureNotice(date){if(date<today())return true;if(date!==today())return false;
+  const r=safeRead('journal_notice',null),v=r.value;if(!r.ok)return false;
+  if(v!==null&&(!v||typeof v!=='object'||Array.isArray(v)||!validStoredDate(v.date)||!['pending','seen'].includes(v.status)))return false;
+  if(v&&v.date>date)return false;if(v&&v.date===date)return true;if(today()!==date)return date<today();
+  if(Store.set('journal_notice',{date,status:'pending'})!==true)return false;
+  const check=safeRead('journal_notice',null);if(!check.ok||!check.value||check.value.date!==date||!['pending','seen'].includes(check.value.status))return false;
+  if(typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('journal-pending'));return true},
  recordBell(){journalAppend('bell')},
  snapshot(scene){journalFlush();const v=journalRead(),a=T.activityToday(),pending=window.Sit?window.Sit.sessionPendingToday(scene):0;
   return {...v,sitSeconds:a.sitSeconds+pending,fish:a.fish}},
@@ -101,7 +127,7 @@ const T={POOL,today,
  activityDone(id){return !!T.activityMarks().done[id]},
  markActivity(id){if(!POOL.some(p=>p.id===id))return;const v=T.activityMarks();if(v.done[id])return;
   if(!marksVolatile||marksVolatile.date!==v.date)marksVolatile={date:v.date,done:{}};marksVolatile.done[id]=true;T.activityMarks()},
- activitySnapshot(){const q=Store.get('qian',null);return {done:T.activityMarks().done,slip:typeof Slips!=='undefined'&&!!Slips.todaySlip(),qian:!!(q&&q.date===today()),wild:Store.get('wild_date','')===today()}},
+ activitySnapshot(){const q=Store.get('qian',null);return {done:T.activityMarks().done,slip:typeof Slips!=='undefined'&&!!Slips.todaySlip(),qian:!!(q&&q.date===today()),wild:typeof Dao!=='undefined'&&typeof Dao.wildDoneToday==='function'?Dao.wildDoneToday():Store.get('wild_date','')===today()}},
  hotspotDone(map,h,snapshot){
   if(!h)return false;
   const s=snapshot||T.activitySnapshot();
@@ -144,6 +170,32 @@ const T={POOL,today,
  dailyNeedsVerification(){return dailyUnverifiedDate===today()},
  dailyView(){const s=T.state();return {tasks:s.ids.map(id=>({...POOL.find(p=>p.id===id),done:!!s.done[id]})),verified:dailyUnverifiedDate!==s.date}},
  list(){return T.dailyView().tasks},
+ // 跨存档事务在确认药材入库后调用。按实际发生日记账，只有存储确认后才可清除事务。
+ hitForDate(id,date){if(!POOL.some(p=>p.id===id)||!validStoredDate(date))return false;
+  let now=today();if(date<now)return true;if(date!==now)return false;
+  const mr=safeRead('activity_marks',null),dr=safeRead('daily',null),obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(!mr.ok||!dr.ok)return false;const m=mr.value,d=dr.value;
+  if(m!==null&&(!obj(m)||!validStoredDate(m.date)||!obj(m.done)||m.date>date))return false;
+  if(d!==null&&(!obj(d)||!validStoredDate(d.date)||!Array.isArray(d.ids)||!obj(d.done)||d.date>date))return false;
+  const marks=m&&m.date===date?{date,done:{...m.done}}:{date,done:{}};
+  if(marksVolatile&&marksVolatile.date===date)Object.assign(marks.done,marksVolatile.done);marks.done[id]=true;
+  let daily=d&&d.date===date?{...d,ids:[...d.ids],done:{...d.done}}:{date,ids:pick(date),done:{}};
+  const wasComplete=dailyComplete(daily),wasDone=!!daily.done[id],recovering=dailyUnverifiedDate===date;
+  if(dailyVolatile&&dailyVolatile.date===date)daily=mergeDaily(daily,dailyVolatile);
+  if(recovering&&dailyUnknownHits&&dailyUnknownHits.date===date)daily=mergeDaily(daily,{done:dailyUnknownHits.done});
+  if(daily.ids.includes(id))daily.done[id]=true;
+  if(!wasComplete&&dailyComplete(daily))daily.noticeRequired=true;
+  if(!m||m.date!==date||JSON.stringify(m.done)!==JSON.stringify(marks.done)){
+   if(Store.set('activity_marks',marks)!==true)return false;const check=safeRead('activity_marks',null);if(!check.ok||!check.value||check.value.date!==date||!check.value.done||check.value.done[id]!==true)return false;
+  }
+  now=today();if(date<now)return true;if(date!==now)return false;
+  if(!d||d.date!==date||JSON.stringify(d.done)!==JSON.stringify(daily.done)||d.noticeRequired!==daily.noticeRequired){
+   if(Store.set('daily',daily)!==true)return false;const check=safeRead('daily',null);if(!check.ok||!validDaily(check.value,date)||(daily.ids.includes(id)&&check.value.done[id]!==true)||(daily.noticeRequired&&check.value.noticeRequired!==true))return false;
+  }
+  marksVolatile=null;marksCached=marks;dailyVolatile=null;dailyCached=daily;if(recovering){dailyUnverifiedDate=null;dailyUnknownHits=null}
+  if(daily.noticeRequired&&dailyComplete(daily)&&!Journal.ensureNotice(date))return false;
+  if(!wasDone&&daily.ids.includes(id)){Sfx.task();Game.renderTasks&&Game.renderTasks()}
+  return true},
  hit(id,opt){T.markActivity(id);let s=T.state();
   if(dailyUnverifiedDate===s.date&&POOL.some(p=>p.id===id)){if(!dailyUnknownHits||dailyUnknownHits.date!==s.date)dailyUnknownHits={date:s.date,done:{}};dailyUnknownHits.done[id]=true}
   if(!s.ids.includes(id)||s.done[id])return false;s.done[id]=true;s=writeDaily(s);

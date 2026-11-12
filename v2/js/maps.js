@@ -1,3 +1,7 @@
+// 小屋和田按累计登录日解锁；同一规则供地图、世界入口与活动启动共用。
+window.HomeAccess={required:{hut:3,field:7},remaining(id,days){const required=this.required[id];if(!required)return 0;const n=Number(days);return Math.max(0,required-(Number.isFinite(n)?Math.max(0,Math.floor(n)):0))},
+ canEnter(id,days){return !!this.required[id]&&this.remaining(id,days)===0},
+ signRect(h){return{x:h.x+h.w/2-19,y:h.y+h.h/2-13,w:38,h:14}}};
 // 地图数据（单位：地图原生像素）。碰撞为手量矩形，?debug 可显示。
 window.MAPS={
  outer:{key:'map_outer',name:'山门外',w:480,h:856,ambient:'forest',
@@ -33,6 +37,8 @@ window.MAPS={
             {id:'east',x:452,y:552,w:28,h:28,label:'往东院 · 抄经堂',to:'east',spawn:{x:62,y:522,face:'right'}},
             {id:'bell',x:372,y:552,w:64,h:22,label:'上钟亭 · 撞钟',game:'bell'},
             {id:'sweep',x:58,y:460,w:126,h:50,label:'拿起扫帚 · 扫落叶',game:'sweep'},
+            {id:'hut',x:195,y:402,w:40,h:30,label:'去我的小屋',game:'hut'},
+            {id:'field',x:266,y:442,w:40,h:30,label:'去我的田',game:'field'},
             {id:'exit',x:190,y:820,w:100,h:36,label:'走出山门',to:'outer',spawn:{x:188,y:262,face:'down'}}],
  },
  east:{key:'map_east',name:'东院 · 抄经堂',w:480,h:856,ambient:'court',

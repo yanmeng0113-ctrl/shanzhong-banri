@@ -7,9 +7,9 @@
   {id:'foot',x:95,y:665,w:230,h:255,title:'山脚岔路口'},
   {id:'dao',x:570,y:450,w:250,h:255,title:'青崖小观'}
  ];
- const locks=[{id:'hut',x:570,y:750,w:160,h:76,title:'我的小屋',days:3},{id:'field',x:745,y:750,w:160,h:76,title:'我的田',days:7}];
+ const locks=[{id:'hut',x:360,y:320,w:160,h:76,title:'我的小屋',days:3},{id:'field',x:360,y:420,w:160,h:76,title:'我的田',days:7}];
  const shortNames={hall:'木鱼',slips:'求签',pond:'钓鱼',bell:'撞钟',sweep:'扫叶',copy:'抄经',zen:'禅堂',bamboo:'听雨',wild:'采药',taiji:'晨练',herb:'药圃',dan:'丹房',star:'观星',qin:'琴亭',qian:'今日一句',jingshi:'静室'};
- const activities=id=>(MAPS[id].hotspots||[]).filter(h=>h.game||h.qian||h.wild||h.slips);
+ const activities=id=>(MAPS[id].hotspots||[]).filter(h=>(h.game||h.qian||h.wild||h.slips)&&h.id!=='hut'&&h.id!=='field');
  const P={
   init(){
    this.cv=document.getElementById('mapCv');this.ctx=this.cv.getContext('2d');this.pointers=new Map();this.zoom=1;this.ox=0;this.oy=0;
@@ -33,7 +33,7 @@
   refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
    this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next)next.focus({preventScroll:true})}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
-  updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=Math.max(0,item.days-Robe.days),status=remaining?'再登录 '+remaining+' 天':'尚在准备中';b.textContent='🔒 '+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)})},
+  updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=HomeAccess.remaining(item.id,Robe.days),status=remaining?'再登录 '+remaining+' 天':'已解锁 · 小院入口';b.textContent=(remaining?'🔒 ':'')+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)})},
   reset(){this.zoom=1;this.ox=0;this.oy=0;this.pointers.clear();this.gesture=null;this.draw()},
   point(e){const r=this.cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}},
   base(){return Math.min(this.cv.clientWidth/W,this.cv.clientHeight/H)*.95},
@@ -53,7 +53,10 @@
    if(!cancel&&this.pointers.size===0&&g&&!g.moved){const o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;const item=[...nodes,...locks].find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item)this.select(item)}
    if(this.pointers.size===1){const q=[...this.pointers.values()][0];this.gesture={start:q,last:q,moved:true}}else if(!this.pointers.size)this.gesture=null},
   select(item){this.selected=item;const box=document.getElementById('mapSelection');box.replaceChildren();
-   if(item.days){const remaining=Math.max(0,item.days-Robe.days);box.textContent=item.title+' 🔒 · '+(remaining?'再登录 '+remaining+' 天':'尚在准备中');return}
+   if(item.days){const remaining=HomeAccess.remaining(item.id,Robe.days);box.append(document.createTextNode(item.title+(remaining?' 🔒 · 再登录 '+remaining+' 天':' · 小院入口')));
+    if(!remaining){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);b.onclick=()=>{Sfx.ui();if(!HomeAccess.canEnter(item.id,Robe.days))return;
+     const w=window.__world;if(!w)return;if(w.mapId==='court'||Store.get('visited',[]).includes('court'))Game.goHot('court',item.id);
+     else Game.goGuidedHot('court',item.id)}}return}
    const w=window.__world,seen=Store.get('visited',[]),here=w&&w.mapId===item.id,been=seen.includes(item.id);
    const title=document.createElement('span');title.textContent=item.title+(here?' · 你在这里':been?' · 已到访':' · 还没去过');box.appendChild(title);
    if(!here){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);
@@ -70,6 +73,7 @@
    c.fillStyle='#334936';c.fillRect(0,0,W,H);
    c.strokeStyle='#c6a270';c.lineWidth=18;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(210,790);c.lineTo(210,475);c.lineTo(210,170);c.lineTo(690,170);c.moveTo(210,790);c.lineTo(480,790);c.lineTo(480,575);c.lineTo(690,575);c.stroke();
    c.strokeStyle='#e7d3aa';c.lineWidth=4;c.setLineDash([7,12]);c.stroke();c.setLineDash([]);
+   c.strokeStyle='#c6a270';c.lineWidth=5;c.beginPath();c.moveTo(325,250);c.lineTo(350,358);c.lineTo(360,358);c.moveTo(350,358);c.lineTo(350,458);c.lineTo(360,458);c.stroke();
    const now=performance.now();if(!this._snapshot||now-this._snapshotAt>250){this._snapshot=Tasks.activitySnapshot();this._snapshotAt=now}nodes.forEach(n=>this.drawNode(c,n,this._snapshot));locks.forEach(n=>this.drawLock(c,n));
   },
   drawNode(c,n,marks){const w=window.__world,here=w&&w.mapId===n.id;const visited=Store.get('visited',[]).includes(n.id);
@@ -84,7 +88,7 @@
    if(here&&w.hero){const x=ix+iw*w.hero.x/w.M.w,y=iy+ih*w.hero.y/w.M.h,angle={up:-Math.PI/2,right:0,down:Math.PI/2,left:Math.PI}[w.face]||0;
     c.save();c.translate(x,y);c.fillStyle='rgba(255,241,178,'+(.35+.35*Math.sin(performance.now()/280))+')';c.beginPath();c.arc(0,0,25,0,Math.PI*2);c.fill();c.rotate(angle);c.fillStyle='#c83e32';c.strokeStyle='#fff3d2';c.lineWidth=4;c.beginPath();c.moveTo(19,0);c.lineTo(-12,-11);c.lineTo(-12,11);c.closePath();c.fill();c.stroke();c.restore()}
   },
-  drawLock(c,n){const remaining=Math.max(0,n.days-Robe.days);c.fillStyle='#342f27';c.strokeStyle='#c3a77c';c.lineWidth=3;c.beginPath();c.roundRect(n.x,n.y,n.w,n.h,12);c.fill();c.stroke();c.textAlign='center';c.fillStyle='#f7e5c3';c.font='bold 21px sans-serif';c.fillText('🔒 '+n.title,n.x+n.w/2,n.y+29);c.font='16px sans-serif';c.fillText(remaining?'再登录 '+remaining+' 天':'尚在准备中',n.x+n.w/2,n.y+58)}
+  drawLock(c,n){const remaining=HomeAccess.remaining(n.id,Robe.days);c.fillStyle='#342f27';c.strokeStyle='#c3a77c';c.lineWidth=3;c.beginPath();c.roundRect(n.x,n.y,n.w,n.h,12);c.fill();c.stroke();c.textAlign='center';c.fillStyle='#f7e5c3';c.font='bold 21px sans-serif';c.fillText((remaining?'🔒 ':'')+n.title,n.x+n.w/2,n.y+29);c.font='16px sans-serif';c.fillText(remaining?'再登录 '+remaining+' 天':'小院入口',n.x+n.w/2,n.y+58)}
  };
  window.Panorama=P;
 })();
