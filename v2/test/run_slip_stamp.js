@@ -1,11 +1,15 @@
 // 纸签签等印章：三尺寸；两处签同一天同昵称一致；只有吉/小吉/大吉；无「不论吉凶」；底栏「纸签寄语，仅供放松」
 // node run_slip_stamp.js [baseURL]
-const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');
+const path=require('path');
+const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
 const BASE=process.argv[2]||'http://localhost:18940/';
-const PRE=process.env.PREFIX||'fix-1112-';
-const OUT='/workspace/healing-temple/shots/';
+const PRE=(process.env.PREFIX||'fix-1112-')+Date.now()+'-';
+const OUT=path.join(__dirname,'../../shots')+path.sep;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fs=require('fs');
+fs.mkdirSync(OUT,{recursive:true});
+const REPORT=path.join(OUT,PRE+'slip-stamp-report.json');
+console.log('REPORT',REPORT);
 const RANKS=['吉','小吉','大吉'];
 
 (async()=>{
@@ -19,7 +23,7 @@ const RANKS=['吉','小吉','大吉'];
  for(const [name,vp,mob] of vps){
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
   const pg=await ctx.newPage();ctx.setDefaultTimeout(20000);
-  const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('pageerror',e=>errs.push(String(e)));
+  const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(`${m.text()} [${m.location().url||'unknown'}]`)});pg.on('pageerror',e=>errs.push(String(e)));
   const R=report[name]={errs:[]};
   const shot=async n=>{const p=OUT+PRE+n+'-'+name+'.png';await pg.screenshot({path:p,fullPage:false});return p};
   const click=async sel=>{const l=pg.locator(sel).first();await l.waitFor({state:'visible',timeout:8000});if(mob)await l.tap({force:true});else await l.click({force:true})};
@@ -27,7 +31,12 @@ const RANKS=['吉','小吉','大吉'];
    await pg.goto(BASE+q,{waitUntil:'domcontentloaded'});
    await pg.waitForFunction(()=>window.__booted,null,{timeout:20000});
    await pg.fill('#nick',nick);await click('#enter');
+   if(await pg.locator('#lookPicker').isVisible()){
+    if(await pg.locator('#lookSkip').isVisible())await click('#lookSkip');
+    else{await click('[data-look-id="m_short"]');await click('#lookConfirm')}
+   }
    await pg.waitForFunction(()=>window.__world&&window.__world.hero,null,{timeout:20000});
+   if(await pg.locator('#tripSkip').isVisible())await click('#tripSkip');
    await pg.evaluate(()=>{
     const c=document.getElementById('coach');if(c&&!c.classList.contains('hidden')){const b=document.getElementById('coachOk');if(b)b.click()}
     Store.set('coach_done',1);Store.set('dao_guide',1);
@@ -114,8 +123,8 @@ const RANKS=['吉','小吉','大吉'];
   await ctx.close();
  }
  report.ok=['desktop','short375x667','mobile'].every(k=>report[k]&&report[k].ok);
- fs.writeFileSync('/workspace/healing-temple/v2/test/slip-stamp-report.json',JSON.stringify(report,null,2));
+ fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
  console.log(JSON.stringify({ok:report.ok,desktop:report.desktop&&{ok:report.desktop.ok,slip:report.desktop.slip,qian:report.desktop.qian,book:report.desktop.book,others:report.desktop.others,computed:report.desktop.computed,errs:report.desktop.errs}},null,2));
  await b.close();
  process.exit(report.ok?0:1);
-})().catch(e=>{console.error(e);process.exit(2)});
+})().catch(e=>{fs.writeFileSync(REPORT,JSON.stringify({ok:false,error:String(e)},null,2));console.error(e);process.exit(2)});

@@ -23,17 +23,18 @@ const NPC={
   ['琴亭里有张琴，弹几声，再抄一句经，心就慢下来了。']]},
 };
 const $=id=>document.getElementById(id);
-const D={NPC,open:false,lines:[],i:0,typing:false,shown:0,timer:0,
+const D={NPC,open:false,lines:[],i:0,typing:false,shown:0,timer:0,readyAt:0,
+ canAdvance(){return !['login','lookPicker','trip','exitConfirm','qian','slip','result','bag','map','daoGuide'].some(id=>{const el=$(id);return el&&!el.classList.contains('hidden')})},
  start(id){const n=NPC[id];if(!n)return;D.who=id;D.gift=null;
   const g=window.Dao&&Dao.giftFor(id);
   if(g){const r=Dao.give(id,g);D.gift={g,isNew:r.isNew};D.lines=['（你把一份'+Dao.GOODS[g].name+'递给'+n.name+'）',...r.lines]}
   else{const k='talk_'+id,idx=Store.get(k,0);Store.set(k,idx+1);D.lines=n.talks[idx%n.talks.length]}
- D.i=0;D.open=true;$('dlg').classList.remove('hidden');$('dlgName').textContent=n.name;
+ D.i=0;D.open=true;D.readyAt=0;$('dlg').classList.remove('hidden');$('dlgName').textContent=n.name;
   if(n.cat)(Math.random()<.5?Sfx.meow:Sfx.purr)();D.show();Game.ui.setAct(null);Game.ui.hint('')},
  show(){const t=D.lines[D.i];D.typing=true;D.shown=0;$('dlgText').textContent='';$('dlgMore').style.visibility='hidden';clearInterval(D.timer);
   D.timer=setInterval(()=>{D.shown++;$('dlgText').textContent=t.slice(0,D.shown);if(D.shown%2===0)Sfx.type();if(D.shown>=t.length){D.done()}},45)},
- done(){clearInterval(D.timer);D.typing=false;$('dlgText').textContent=D.lines[D.i];$('dlgMore').style.visibility='visible';$('dlgMore').textContent=D.i<D.lines.length-1?'▼':'■'},
- next(){if(!D.open)return;if(D.typing){D.done();return}D.i++;if(D.i<D.lines.length)D.show();else D.close()},
+ done(){clearInterval(D.timer);D.typing=false;D.readyAt=performance.now()+250;$('dlgText').textContent=D.lines[D.i];$('dlgMore').style.visibility='visible';$('dlgMore').textContent=D.i<D.lines.length-1?'▼':'■'},
+ next(){if(!D.open||!D.canAdvance())return;if(D.typing){D.done();return}if(performance.now()<D.readyAt)return;D.i++;if(D.i<D.lines.length)D.show();else D.close()},
  close(){clearInterval(D.timer);D.open=false;D.closedAt=performance.now();$('dlg').classList.add('hidden');const n=NPC[D.who];if(n&&n.task)Tasks.hit(n.task);
   if(D.gift&&D.gift.isNew)setTimeout(()=>Game.ui.toast('赠礼图鉴 +1 · <b>'+n.name+'</b> 收下了'+Dao.GOODS[D.gift.g].name),300);
   const w=window.__world;if(w)w.hot=null}

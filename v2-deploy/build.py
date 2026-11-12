@@ -1,26 +1,92 @@
 # 打包：index.html 内联 css/js（lib 除外），其余文件保持原路径；生成 b64 与 manifest.json
 import re,os,shutil,hashlib,base64,json
-SRC='/workspace/healing-temple/v2';D='/workspace/healing-temple/v2-deploy'
+from urllib.parse import unquote,urlsplit
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC=os.path.join(ROOT,'v2');D=os.path.join(ROOT,'v2-deploy')
+
+# 校验发生在清理旧产物之前；缺失目录不能让 os.walk 静默打包出不完整版本。
+def require_file(path):
+  if not os.path.isfile(path):
+    raise FileNotFoundError('Required build input missing: '+path)
+
+for directory in ['assets','audio','data','lib','texts']:
+  path=os.path.join(SRC,directory)
+  if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
+required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json',
+          'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json']
+# 与 BootScene.preload、Look.choices 和 FISH 保持一致；test_build 检查清单不漂移。
+BOOT_DIRECT=('map_outer','map_court','hero_sheet','hero_robe_mask','map_east','hero_sit',
+             'hero_sit_mask','map_foot','map_dao','hero_lian','hero_lian_mask')
+BOOT_NPC=('monk','master','cat_sit','cat_lie','daozhang_npc','daozhang')
+BOOT_BACKGROUNDS=('hall','bell','copy','zen','rain','star','qin','dan','jingshi')
+BOOT_SPRITES=('bell','ram','muyu','mallet','broom','brush','ink','cushion','fern_pot',
+              'leaf_ginkgo','leaf_brown','leaf_bamboo','jingchuang','xianglu','stove','plot',
+              'h_seed','h_young','h_mint','h_ju','h_ai','h_jyh','p_tea','p_sachet','p_herb',
+              'p_seed','p_basket')
+BOOT_DECOR=('grass','flower_w','flower_p','rocks','shrub','moss','steps','fern','shoots')
+BOOT_FISH=('jil','jin','ji','qing','mo')
+BOOT_LOOKS=('m_short','m_band','f_buns','f_long')
+BOOT_POSES=('walk','sit','exercise')
+required+=['assets/'+name+'.png' for name in BOOT_DIRECT]
+required+=['assets/spr/'+name+'.png' for name in BOOT_NPC+BOOT_SPRITES]
+required+=['assets/bg_'+name+'.png' for name in BOOT_BACKGROUNDS]
+required+=['assets/spr/d_'+name+'.png' for name in BOOT_DECOR]
+required+=['assets/fish/fish_'+name+'.png' for name in BOOT_FISH]
+required+=['assets/looks/'+look+'_'+kind+'.png' for look in BOOT_LOOKS for kind in BOOT_POSES]
+required+=['audio/chant/'+name+'/manifest.json' for name in ['xinjing','wangsheng','qingjing']]
+for path in required:require_file(os.path.join(SRC,path))
+
+# 音频清单中的相对路径可以引用相邻经文目录；待制作的空 src 不要求文件。
+audio_root=os.path.realpath(os.path.join(SRC,'audio'))
+for name in ['xinjing','wangsheng','qingjing']:
+  manifest_path=os.path.join(audio_root,'chant',name,'manifest.json')
+  with open(manifest_path,encoding='utf8') as f:chant=json.load(f)
+  for segment in chant.get('segments',[]):
+    source=segment.get('src')
+    if not source:continue
+    audio_path=os.path.realpath(os.path.join(os.path.dirname(manifest_path),source))
+    if os.path.commonpath([audio_root,audio_path])!=audio_root:
+      raise ValueError('Audio segment outside audio directory: '+source)
+    require_file(audio_path)
+
 h=open(SRC+'/index.html',encoding='utf8').read()
-h=h.replace('<link rel="stylesheet" href="css/style.css">','<style>\n'+open(SRC+'/css/style.css',encoding='utf8').read().replace('url("../assets/','url("assets/')+'\n</style>')
+for script in re.findall(r'<script src="([^"]+)"></script>',h):
+  require_file(os.path.join(SRC,script))
+css_path=os.path.join(SRC,'css','style.css')
+with open(css_path,encoding='utf8') as css_file:css=css_file.read()
+# 校验 CSS 引用的本地资源（含字体）；外链、片段和内嵌数据不属于本地文件。
+src_root=os.path.realpath(SRC)
+for _,url in re.findall(r'''url\(\s*(['"]?)(.*?)\1\s*\)''',css,flags=re.IGNORECASE):
+  if not url or url.startswith(('#','//')):continue
+  parsed=urlsplit(url)
+  if parsed.scheme:continue
+  path=unquote(parsed.path)
+  if not path:continue
+  resource=os.path.realpath(os.path.join(SRC,path.lstrip('/')) if path.startswith('/') else os.path.join(os.path.dirname(css_path),path))
+  if os.path.commonpath([src_root,resource])!=src_root:
+    raise ValueError('CSS resource outside source directory: '+url)
+  require_file(resource)
+h=h.replace('<link rel="stylesheet" href="css/style.css">','<style>\n'+css.replace('url("../assets/','url("assets/')+'\n</style>')
 def rep(m):
   p=m.group(1)
   if p.startswith('lib/'):return m.group(0)
   return '<script>\n'+open(SRC+'/'+p,encoding='utf8').read().replace('</script','<\\/script')+'\n</script>'
 h=re.sub(r'<script src="([^"]+)"></script>',rep,h)
-for d in ['dist','b64','site']:shutil.rmtree(D+'/'+d,ignore_errors=True);os.makedirs(D+'/'+d)
 files={'index.html':h.encode('utf8')}
 for top in ['assets','audio','data','lib']:
   for r,_,fs in os.walk(SRC+'/'+top):
-    for f in fs:p=os.path.join(r,f);files[os.path.relpath(p,SRC)]=open(p,'rb').read()
+    for f in fs:p=os.path.join(r,f);files[os.path.relpath(p,SRC).replace(os.sep,'/')]=open(p,'rb').read()
 # texts/：只发布运行时要读的 json（原始来源与校验脚本留在仓库）
 for f in sorted(os.listdir(SRC+'/texts')):
   if f.endswith('.json'):files['texts/'+f]=open(SRC+'/texts/'+f,'rb').read()
+# 先读完所有输入，再清理输出；输入读取失败时保留上一次构建。
+for d in ['dist','b64','site']:shutil.rmtree(D+'/'+d,ignore_errors=True);os.makedirs(D+'/'+d)
 man=[]
 for rel,b in sorted(files.items()):
   for base in ['dist','site']:
     o=os.path.join(D,base,rel);os.makedirs(os.path.dirname(o),exist_ok=True);open(o,'wb').write(b)
   bp=D+'/b64/'+rel.replace('/','__')+'.b64';open(bp,'w').write(base64.b64encode(b).decode())
   man.append({'file':rel,'sha':hashlib.sha1(b).hexdigest(),'size':len(b),'b64':bp})
-json.dump(man,open(D+'/manifest.json','w'),indent=1,ensure_ascii=False)
+with open(D+'/manifest.json','w',encoding='utf8') as manifest:
+  json.dump(man,manifest,indent=1,ensure_ascii=False)
 print(len(man),'files',sum(m['size'] for m in man),'bytes')

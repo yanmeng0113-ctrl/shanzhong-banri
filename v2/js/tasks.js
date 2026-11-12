@@ -30,6 +30,8 @@ function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCode
 function pick(date){const r=rng('yunqi-'+date);const g=POOL.filter(t=>t.game),o=POOL.filter(t=>!t.game);
  const sh=a=>a.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return [...sh(g).slice(0,2),sh(o)[0]].map(t=>t.id)}
 const T={POOL,
+ activityToday(){const d=today(),v=Store.get('daily_activity',null);return v&&v.date===d?{date:d,sitSeconds:Number(v.sitSeconds)||0,fish:Number(v.fish)||0}:{date:d,sitSeconds:0,fish:0}},
+ trackActivity(kind,amount){if(!['sitSeconds','fish'].includes(kind)||!Number.isFinite(amount)||amount<=0)return;const v=T.activityToday();v[kind]+=amount;Store.set('daily_activity',v)},
  state(){const d=today();let s=Store.get('daily',null);if(!s||s.date!==d){s={date:d,ids:pick(d),done:{}};Store.set('daily',s)}return s},
  list(){const s=T.state();return s.ids.map(id=>({...POOL.find(p=>p.id===id),done:!!s.done[id]}))},
  hit(id,opt){const s=T.state();if(!s.ids.includes(id)||s.done[id])return false;s.done[id]=true;Store.set('daily',s);
@@ -41,7 +43,7 @@ const T={POOL,
 window.Tasks=T;
 // 累计静坐（禅堂、竹林共用）：秒数存本地 sit_total；按来源另记 sit_by
 window.Breath={cycle(sec){const c=((sec%10)+10)%10,inh=c<4,k=inh?c/4:1-(c-4)/6;return{inh,e:(1-Math.cos(k*Math.PI))/2}}};
-window.Sit={add(sec,src){sec=Math.max(0,Math.round(sec));if(!sec)return;Store.set('sit_total',Store.get('sit_total',0)+sec);const b=Store.get('sit_by',{});b[src]=(b[src]||0)+sec;Store.set('sit_by',b);Game.renderTasks&&Game.renderTasks()},
+window.Sit={add(sec,src){sec=Math.max(0,Math.round(sec));if(!sec)return;Store.set('sit_total',Store.get('sit_total',0)+sec);T.trackActivity('sitSeconds',sec);const b=Store.get('sit_by',{});b[src]=(b[src]||0)+sec;Store.set('sit_by',b);Game.renderTasks&&Game.renderTasks()},
  total(){return Store.get('sit_total',0)},by(){return Store.get('sit_by',{})},
  fmt(sec){sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+' 小时 ':'')+(h||m?m+' 分 ':'')+s+' 秒'},
  clock(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}};

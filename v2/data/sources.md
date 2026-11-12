@@ -1,5 +1,10 @@
 # 山中半日 v2 · 素材来源与授权（里程碑 1，2026-11-11）
 
+## 访客形象（本地开发，尚未部署）
+
+- `assets/looks/*_{walk,sit,exercise}.png`：由项目现有 `hero_sheet.png`、`hero_sit.png`、`hero_lian.png` 用 `v2-art/build_looks.py` 程序化修改发型与发带生成，保留原有帧尺寸、位置和袍色掩码区域；未调用生图服务。继承原始角色素材的来源与授权情况，Agnes 商用条款仍待核实。
+- 肤色由游戏内对未被袍色掩码覆盖的皮肤色阶进行本地变换；袍色仍按既有掩码独立叠加。
+
 | 素材 | 来源 | 授权 / 说明 |
 |---|---|---|
 | assets/hero_sheet.png（主角 6×4 帧） | Agnes `agnes-image-2.5-flash` 生成（文生图 + 以参考图生图），sprite-forge `generate2dsprite` 管线后处理（抠底、缩放、统一调色板、描边、补眼） | 自制生成图；Agnes 商用条款未逐条核实 |

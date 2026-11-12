@@ -1,0 +1,58 @@
+// 直接执行扫叶场景逻辑，检查提示、装饰叶和扫中反馈；不依赖浏览器。
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function setup(store = new Map()) {
+ const info = [], objects = [], tweens = [], handlers = {};
+ const make = (x=0,y=0,key='') => {
+  const obj={x,y,key,texture:{key},alpha:1,angle:0,scale:1};
+  for(const name of ['setOrigin','setDepth','lineStyle','strokeEllipse','fillStyle','fillEllipse','setStrokeStyle'])obj[name]=()=>obj;
+  obj.setAngle=v=>(obj.angle=v,obj);obj.setAlpha=v=>(obj.alpha=v,obj);obj.setScale=v=>(obj.scale=v,obj);
+  obj.setPosition=(x,y)=>(obj.x=x,obj.y=y,obj);obj.destroy=()=>{obj.destroyed=true};
+  objects.push(obj);return obj;
+ };
+ class Scene {
+  constructor(){
+   this.add={image:make,graphics:()=>make(),circle:(x,y)=>make(x,y,'circle'),rectangle:(x,y)=>make(x,y,'rectangle')};
+   const camera={worldView:{x:0,y:0,width:480,height:856}};
+   for(const method of ['setBounds','setZoom','centerOn','fadeIn'])camera[method]=()=>camera;
+   this.cameras={main:camera};this.scale={width:480,height:856,on(){},off(){}};this.events={once(){}};
+   this.input={on:(event,fn)=>{handlers[event]=fn},keyboard:{addKeys:()=>Object.fromEntries(['UP','DOWN','LEFT','RIGHT'].map(k=>[k,{isDown:false}]))}};
+   this.tweens={add:config=>tweens.push(config)};this.scene={restart(){}};
+  }
+ }
+ const math=Object.create(Math);math.random=()=>.5;
+ const context={Phaser:{Scene,Math:{Clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),Distance:{Between:(x,y,x2,y2)=>Math.hypot(x-x2,y-y2)}}},
+  Game:{ui:{mgOpen:(_title,text)=>info.push(text),mgInfo:text=>info.push(text),blocked:()=>false,mgBtns(){},result(){}},pointerWorld:(_scene,p)=>p,onCanvas:()=>true},
+  Store:{get:(k,d)=>store.has(k)?store.get(k):d,set:(k,v)=>store.set(k,v),localDate:()=> '2026-11-12'},
+  Sfx:{ambient(){},sweep(){},rustle(){},chime(){}},Tasks:{hit(){}},Dao:{daily:{lines:[]}},Math:math,window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/sweep.js'),'utf8')+'\nglobalThis.SceneUnderTest=SweepScene;',context);
+ const scene=new context.SceneUnderTest();scene.create();
+ return {scene,info,objects,tweens,handlers,store};
+}
+
+test('首次进入的操作提示不被计数立刻覆盖，再次进入不重复提示',()=>{
+ const first=setup();
+ assert.match(first.info.at(-1),/按住扫帚拖过落叶/);
+ assert.match(first.info.at(-1),/16/);
+ const later=setup(first.store);
+ assert.doesNotMatch(later.info.at(-1),/按住扫帚拖过落叶/);
+ assert.match(later.info.at(-1),/16/);
+});
+
+test('背景飘叶明显淡于待清理落叶',()=>{
+ const {scene}=setup();scene.update(2000,1200);
+ assert.equal(scene.drift.length,1);
+ assert.ok(scene.drift[0].alpha<=.4,`背景飘叶透明度 ${scene.drift[0].alpha}`);
+});
+
+test('扫中过的落叶有短暂升起的视觉反馈',()=>{
+ const {scene,tweens}=setup();
+ scene.leaves=scene.leaves.slice(0,1);
+ const leaf=scene.leaves[0];Object.assign(leaf,{falling:false,x:225,y:450,vx:0,vy:0,got:false});
+ scene.head={x:220,y:450};scene.prev={x:210,y:450};scene.update(1000,100);
+ assert.ok(tweens.some(t=>t.y<450&&t.alpha===0&&t.duration<=600),'应有向上淡出的短动画');
+});

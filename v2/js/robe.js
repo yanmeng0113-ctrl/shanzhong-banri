@@ -18,15 +18,20 @@ class RobeTex{
   fr=fr||{fw:48,fh:48,n:24,cols:6};RobeTex._shared=RobeTex._shared||{};
   if(scene.textures.exists(outKey)&&RobeTex._shared[outKey]){Object.assign(this,RobeTex._shared[outKey]);return}
   const src=scene.textures.get(srcKey).getSourceImage(),mask=scene.textures.get(maskKey).getSourceImage();
+  this.scene=scene;this.srcKey=srcKey;
   this.w=src.width;this.h=src.height;const c=document.createElement('canvas');c.width=this.w;c.height=this.h;const g=c.getContext('2d');
   g.drawImage(src,0,0);this.orig=g.getImageData(0,0,this.w,this.h);g.clearRect(0,0,this.w,this.h);g.drawImage(mask,0,0);
-  const md=g.getImageData(0,0,this.w,this.h).data;this.idx=[];for(let i=0;i<md.length;i+=4)if(md[i+3]>0)this.idx.push(i);
+  const md=g.getImageData(0,0,this.w,this.h).data;this.mask=md;this.idx=[];for(let i=0;i<md.length;i+=4)if(md[i+3]>0)this.idx.push(i);
   this.cache={};this.tex=scene.textures.createCanvas(outKey,this.w,this.h);
   for(let f=0;f<fr.n;f++)this.tex.add(f,0,(f%fr.cols)*fr.fw,Math.floor(f/fr.cols)*fr.fh,fr.fw,fr.fh);
-  RobeTex._shared[outKey]=this;
+  this.lookSig=null;RobeTex._shared[outKey]=this;
  }
+ setLook(){const look=Look.current()||Look.original,sig=look.id+':'+look.skin;if(sig===this.lookSig)return;
+  const source=this.scene.textures.get(Look.sourceKey(this.srcKey,look)).getSourceImage();
+  const c=document.createElement('canvas');c.width=this.w;c.height=this.h;const g=c.getContext('2d');g.drawImage(source,0,0);
+  this.orig=Look.tintSkin(g.getImageData(0,0,this.w,this.h),this.mask,look.skin);this.cache={};this.lookSig=sig}
  colorsFor(t){if(this.cache[t.id])return this.cache[t.id];const o=this.orig.data,out=new Uint8ClampedArray(this.idx.length*3);this.idx.forEach((i,k)=>out.set(mapColor([o[i],o[i+1],o[i+2]],t),k*3));return this.cache[t.id]=out}
- apply(from,to,t){const a=this.colorsFor(from),b=this.colorsFor(to),img=new ImageData(new Uint8ClampedArray(this.orig.data),this.w,this.h),d=img.data;
+ apply(from,to,t){this.setLook();const a=this.colorsFor(from),b=this.colorsFor(to),img=new ImageData(new Uint8ClampedArray(this.orig.data),this.w,this.h),d=img.data;
   this.idx.forEach((i,k)=>{for(let j=0;j<3;j++)d[i+j]=Math.round(a[k*3+j]+(b[k*3+j]-a[k*3+j])*t)});this.tex.context.putImageData(img,0,0);this.tex.refresh()}
 }
 const Robe={TIERS,mapColor,hex2rgb,RobeTex,

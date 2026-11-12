@@ -1,0 +1,128 @@
+// 五项完整玩法回归：场景入口使用测试前置，其余均为真实鼠标、触摸或按键。
+// 顺序执行三个尺寸；截图与 JSON 报告写入 shots/。
+const path = require('path');
+const fs = require('fs');
+const assert = require('assert/strict');
+const {chromium} = require(require.resolve('playwright', {paths: [path.join(__dirname, '../../test')]}));
+const base = process.argv[2] || 'http://127.0.0.1:18942/';
+const out = path.join(__dirname, '../../shots');
+const prefix = 'gameplay-complete-' + Date.now() + '-';
+const reportPath = path.join(out, prefix + 'report.json');
+fs.mkdirSync(out, {recursive: true});
+console.log('REPORT', reportPath);
+
+(async () => {
+ const browser = await chromium.launch();
+ const report = {base, ok: false, cases: {}};
+ let page, context, activeName;
+ try {
+  for (const [name, width, height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]) {
+   activeName = name;
+   const mobile = width < 500;
+   context = await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+   context.setDefaultTimeout(12000);
+   page = await context.newPage();
+   const result = report.cases[name] = {ok:false, errors:[], screenshots:{}};
+   page.on('console', message => {if(message.type()==='error') result.errors.push(message.text())});
+   page.on('pageerror', error => result.errors.push(String(error)));
+   const tap = async selector => {const target=page.locator(selector).first();if(mobile)await target.tap();else await target.click()};
+   const shot = async label => {const file=path.join(out,prefix+name+'-'+label+'.png');await page.screenshot({path:file});result.screenshots[label]=file};
+   const start = async (id, globalName) => {
+    await page.evaluate(id => Game.startMinigame(id), id);
+    await page.waitForFunction(([id, globalName]) => Game.mg===id && window[globalName], [id,globalName]);
+   };
+   const finish = async () => {
+    if(await page.locator('#result').isVisible()) await tap('#resClose');
+    await tap('#mgExit');
+    await page.waitForFunction(() => !Game.mg);
+   };
+   const btn = id => tap('#mgBtnRow button[data-id="'+id+'"]');
+   const tapWorld = async (scene,x,y) => {
+    const pos=await page.evaluate(([scene,x,y])=>{const c=Game.game.scene.getScene(scene).cameras.main,r=document.querySelector('#game canvas').getBoundingClientRect();return{x:r.left+(x-c.worldView.x)*c.zoom,y:r.top+(y-c.worldView.y)*c.zoom}},[scene,x,y]);
+    if(mobile)await page.touchscreen.tap(pos.x,pos.y);else await page.mouse.click(pos.x,pos.y);
+   };
+   await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10', {waitUntil:'domcontentloaded'});
+   await page.waitForFunction(() => window.__booted);
+   await page.locator('#nick').fill('山中客');
+   await tap('#enter');
+   if(await page.locator('#lookPicker').isVisible()){
+    await tap('[data-look-id="m_short"]');await tap('#lookConfirm');
+   }
+   await page.waitForFunction(() => window.__world&&__world.hero);
+   if(await page.locator('#tripSkip').isVisible())await tap('#tripSkip');
+   if(await page.locator('#coachOk').isVisible())await tap('#coachOk');
+
+   // 钟亭：按住画布至金色区域后松开，连续三次。
+   await start('bell','__bell');
+   const canvas=await page.locator('#game canvas').boundingBox();
+   for(let i=0;i<3;i++){
+    await page.waitForFunction(() => __bell.state==='idle');
+    await page.mouse.move(canvas.x+canvas.width/2,canvas.y+canvas.height*.55);
+    await page.mouse.down();
+    await page.waitForFunction(() => __bell.state==='charge'&&__bell.power>=.73, null, {timeout:5000,polling:'raf'});
+    await page.mouse.up();
+    await page.waitForFunction(count => __bell.strikes.length===count, i+1);
+   }
+   await page.locator('#result').waitFor({state:'visible'});
+   result.bell=await page.evaluate(()=>({strikes:__bell.strikes,total:Store.get('bell_total',0),why:document.getElementById('resWhy').innerText}));
+   assert.equal(result.bell.strikes.length,3);assert.equal(result.bell.total,3);assert.match(result.bell.why,/三声/);
+   await shot('bell');await finish();
+
+   // 禅堂：坐下并自然计时至少两秒，起身后校验累计时长。
+   await start('zen','__zen');
+   await page.waitForFunction(() => __zen.man && __zen.state==='ready');
+   await btn('sit');await page.waitForFunction(() => __zen.state==='sitting'&&__zen.elapsed>=2);
+   await btn('rise');await page.locator('#result').waitFor({state:'visible'});
+   result.zen=await page.evaluate(()=>({elapsed:__zen.lastSession,total:Sit.total(),why:document.getElementById('resWhy').innerText}));
+   assert(result.zen.elapsed>=2);assert(result.zen.total>=2);assert.match(result.zen.why,/坐/);
+   await shot('zen');await finish();
+
+   // 晨练：逐拍点击实际方向按钮，等待整套结束与结果卡。
+   await start('taiji','__taiji');await page.waitForFunction(()=>__taiji.state==='ready');await btn('go');
+   for(let i=0;i<8;i++){
+    await page.waitForFunction(i=>__taiji.state==='play'&&__taiji.i===i&&__taiji.cur&&!__taiji.cur.done,i,{timeout:6000});
+    const direction=await page.evaluate(()=>__taiji.cur.d);await tap('.taiji-pad button[data-d="'+direction+'"]');
+    // 拍号会在下一拍开始时变化；使用持久的逐拍日志验证命中，避免错过瞬时状态。
+    await page.waitForFunction(i=>__taiji.log.length>i,i);
+    assert.equal(await page.evaluate(i=>__taiji.log[i],i),1,`第 ${i+1} 拍必须跟上`);
+   }
+   await page.waitForFunction(()=>__taiji.state==='done',null,{timeout:6000});await page.locator('#result').waitFor({state:'visible'});
+   result.taiji=await page.evaluate(()=>({ok:__taiji.ok,log:__taiji.log,total:Store.get('taiji_total',0),why:document.getElementById('resWhy').innerText}));
+   assert.equal(result.taiji.ok,8);assert.deepEqual(result.taiji.log,Array(8).fill(1));assert.equal(result.taiji.total,1);
+   await shot('taiji');await finish();
+
+   // 丹房：准备两份薄荷作为库存前置，实际选配方并点炉子六次。
+   await page.evaluate(()=>Store.set('inv',{herbs:{mint:2},goods:{}}));
+   await start('dan','__dan');await page.waitForFunction(()=>__dan.state==='pick');
+   await tap('#mgPick .pk[data-k="tea_mint"]');await btn('make');await page.waitForFunction(()=>__dan.state==='work');
+   for(let i=0;i<6;i++){await tapWorld('Dan',160,190);await page.waitForFunction(n=>__dan.n>=n,i+1)}
+   await page.locator('#result').waitFor({state:'visible'});
+   result.dan=await page.evaluate(()=>({goods:Dao.inv().goods,herbs:Dao.inv().herbs,total:Store.get('dan_total',0),why:document.getElementById('resWhy').innerText}));
+   assert.equal(result.dan.goods.tea_mint,1);assert.equal(result.dan.herbs.mint||0,0);assert.equal(result.dan.total,1);
+   await shot('dan');await finish();
+
+   // 琴亭：按纸上顺序逐字点选，实际完成一整句。
+   await start('qin','__qin');await page.waitForFunction(()=>__qin.line&&__qin.tiles);
+   const characters=await page.evaluate(()=>[...__qin.line.text]);
+   for(const ch of characters){
+    const index=await page.evaluate(ch=>__qin.tiles.findIndex((tile,i)=>tile.c===ch&&!document.querySelector('.tile[data-n="'+i+'"]').disabled),ch);
+    assert(index>=0,'应能找到下一个字');await tap('.tile[data-n="'+index+'"]');
+   }
+   await page.locator('#result').waitFor({state:'visible'});
+   result.qin=await page.evaluate(()=>({line:__qin.lastDone,total:Store.get('qin_copied',0),why:document.getElementById('resWhy').innerText}));
+   assert.equal(result.qin.line,characters.join(''));assert.equal(result.qin.total,1);assert.match(result.qin.why,/抄成/);
+   await shot('qin');await finish();
+   assert.deepEqual(result.errors,[],'console 和 pageerror 应为空');result.ok=true;
+   await context.close();context=null;page=null;
+  }
+  report.ok=true;
+ } catch(error) {
+  report.error=String(error && error.stack || error);
+  if(page){const file=path.join(out,prefix+activeName+'-failure.png');await page.screenshot({path:file}).catch(()=>{});report.failureScreenshot=file}
+  process.exitCode=1;
+ } finally {
+  fs.writeFileSync(reportPath,JSON.stringify(report,null,2));
+  if(context)await context.close();await browser.close();
+  console.log(JSON.stringify({ok:report.ok,cases:Object.fromEntries(Object.entries(report.cases).map(([k,v])=>[k,{ok:v.ok,errors:v.errors}])),error:report.error},null,2));
+ }
+})();

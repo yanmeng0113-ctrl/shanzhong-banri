@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1d231d">
 <title>山中半日 · 云栖小院</title>
+<link rel="icon" type="image/png" href="assets/spr/fern_pot.png">
 <link rel="stylesheet" href="css/style.css">
 </head><body>
 <div id="stage"><div id="game"></div></div>
@@ -10,7 +11,9 @@
 <div id="hud" class="hidden">
   <div id="who"><span id="nickname"></span><span id="place"></span></div>
   <div class="btns">
+    <button id="btnMap" type="button" aria-label="打开地图">地图</button>
     <button id="btnBag" aria-label="行囊">行囊</button>
+    <button id="btnHelp" type="button" aria-label="打开操作帮助">？</button>
     <button id="btnMute" aria-label="静音">声音：开</button>
     <button id="btnExit" aria-label="离开">离开</button>
   </div>
@@ -23,8 +26,13 @@
 <!-- 地图：场景列表 + 一键前往 -->
 <div id="map" class="panel hidden">
   <button class="x" data-close="map" aria-label="关闭">×</button>
+  <div id="mapControls"><button id="mapMute" type="button" aria-pressed="false">静音</button><button id="mapExit" type="button">离开</button></div>
   <div class="mapTtl">山中地图 <small id="mapSub"></small></div>
-  <canvas id="mapCv"></canvas>
+  <div class="mapGuide">拖动地图 · 滚轮或双指缩放</div>
+  <div class="mapZoom"><button id="mapZoomOut" type="button" aria-label="缩小地图">−</button><button id="mapZoomIn" type="button" aria-label="放大地图">＋</button><button id="mapReset" type="button">还原</button></div>
+  <div class="mapViewport"><canvas id="mapCv" aria-label="山中全景地图，拖动或缩放查看"></canvas></div>
+  <div id="mapSelection" aria-live="polite">点选地图中的地点，或从下面选择活动</div>
+  <div id="mapLocks" aria-label="尚未开放的地点"><button id="mapLockHut" type="button"></button><button id="mapLockField" type="button"></button></div>
   <div id="mapBody"></div>
 </div>
 <!-- 第一次进入时的走动提示（不挡操作，点「知道了」或走两步就消失） -->
@@ -33,17 +41,28 @@
   <div id="coachTxt"></div>
   <button id="coachOk">知道了</button>
 </div></div>
+<div id="trip" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tripTitle"><div class="trip-card">
+  <div class="trip-tools"><button id="tripMute" type="button">静音</button><button id="tripExit" type="button">离开</button></div>
+  <h2 id="tripTitle">今天想去哪儿</h2><p>随便走走也很好，或者选一件小事：</p>
+  <div id="tripTasks"></div><button id="tripSkip" type="button">先随便走走</button>
+</div></div>
+<div id="exitConfirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div class="trip-card">
+  <div class="trip-tools"><button id="exitMute" type="button">静音</button></div>
+  <h2 id="exitTitle">要离开山中吗？</h2><p id="exitSummary"></p>
+  <div class="confirm-actions"><button id="exitCancel" type="button">继续逛逛</button><button id="exitAccept" type="button">离开</button></div>
+</div></div>
 <!-- 行囊 -->
 <div id="bag" class="panel hidden">
   <button class="x" data-close="bag" aria-label="关闭">×</button>
   <div class="tabs"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">鱼类图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button><button data-tab="slip">签文册</button></div>
-  <div id="tab-robe"><div class="sub" id="robeSub"></div><div id="robeList"></div></div>
+  <div id="tab-robe"><div class="sub" id="robeSub"></div><button id="lookOpen" type="button">更换访客形象</button><div id="robeList"></div></div>
   <div id="tab-fish" class="hidden"><div class="sub" id="fishSub"></div><div id="fishList"></div></div>
   <div id="tab-task" class="hidden"><div class="sub" id="taskSub"></div><div id="taskList"></div><div id="sitTotal"></div></div>
   <div id="tab-dao" class="hidden"><div id="daoBox"></div></div>
   <div id="tab-slip" class="hidden"><div class="sub" id="slipSub"></div><div id="slipList"></div></div>
 </div>
 <div id="toast"></div>
+<div id="overlayControls" class="hidden" aria-label="常用操作"><button id="overlayMute" type="button">静音</button><button id="overlayExit" type="button">离开</button></div>
 <!-- 每日一句（《道德经》原文，只当寄语） -->
 <div id="result" class="hidden"><div class="qc">
   <div class="qh" id="resTitle">完成了</div>
@@ -67,7 +86,7 @@
 <div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgMore">▼</div></div>
 <!-- 小游戏界面（DOM 叠层） -->
 <div id="mg" class="hidden">
-  <div id="mgTop"><span id="mgTitle"></span><button id="mgExit">结束</button></div>
+  <div id="mgTop"><span id="mgTitle"></span><div id="mgControls"><button id="mgMap" type="button">地图</button><button id="mgMute" type="button">静音</button><button id="mgExit">结束</button><button id="mgLeave" type="button">离开</button></div></div>
   <div id="mgInfo"></div>
   <div id="subtitle"></div>
   <div id="mgBtnRow"></div>
@@ -81,12 +100,24 @@
     <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
     <div class="err" id="nickErr"></div>
     <button id="enter">进入</button>
+    <button id="startFresh" class="hidden" type="button">从岔路口开始</button>
     <div class="small">只存在这台设备的浏览器里，不需要手机号和密码。<br>进入后才会播放声音，可随时静音。</div>
+  </div>
+</div>
+<div id="lookPicker" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
+  <div class="look-card">
+    <div id="lookTools" class="hidden"><button id="lookMute" type="button">静音</button><button id="lookExit" type="button">离开</button></div>
+    <h2 id="lookTitle">选择访客形象</h2>
+    <p>挑一个喜欢的游客形象，之后可以在行囊里更换。</p>
+    <div id="lookChoices" class="look-choices"></div>
+    <div class="look-skin-label">肤色</div><div id="lookSkins" class="look-skins"></div>
+    <div class="look-actions"><button id="lookSkip" type="button" class="hidden">跳过，保留原貌</button><button id="lookCancel" type="button" class="hidden">取消</button><button id="lookConfirm" type="button" disabled>选好了</button></div>
   </div>
 </div>
 <footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
 <script src="lib/phaser.min.js"></script>
 <script src="js/store.js"></script>
+<script src="js/look.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/music.js"></script>
 <script src="js/robe.js"></script>
@@ -94,6 +125,7 @@
 <script src="js/tasks.js"></script>
 <script src="js/npc.js"></script>
 <script src="js/maps.js"></script>
+<script src="js/path.js"></script>
 <script src="js/world.js"></script>
 <script src="js/fishing.js"></script>
 <script src="js/muyu.js"></script>
@@ -111,5 +143,6 @@
 <script src="js/qin.js"></script>
 <script src="js/jingshi.js"></script>
 <script src="js/minimap.js"></script>
+<script src="js/panorama.js"></script>
 <script src="js/main.js"></script>
 </body></html>
