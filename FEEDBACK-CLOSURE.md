@@ -2,7 +2,7 @@
 
 更新时间：2026-11-13（北京时间）。范围是老板最新试玩反馈的网页优化；微信适配与多人同在暂缓。此表记录事实和待办，不把源码存在某段逻辑、测试场景前置或历史报告等同于自然试玩通过。问题状态按 **复现、未复现、已修待测、通过、未测** 记录，并在证据栏标出版本与限制；后续每完成一项，补充时间、版本、尺寸、操作、截图/报告和结果。
 
-2026-11-13 10:16 已部署 `dpl_GAbtDFTU9sHqGuvu8bTbRqGDMzqn`（代码 `a093deb`），线上状态仍须实时核验。此前南门修复候选 `dpl_EEF3…` 曾发布后回滚至 `dpl_DSY8…`；本批上线与证据见 [PROGRESS.md](PROGRESS.md)。本表的旧报告在 `shots/`，不进仓库；若路径在别的机器不可用，查看私有 Drive 交接备份。
+2026-11-13 12:42 已部署 `dpl_BiEfo1QvTcMvMfCCLKuMzKpz6ayu`（产品代码 `2658bc6`）；此前 10:16 批次为 `dpl_GAbtDFTU9sHqGuvu8bTbRqGDMzqn`（代码 `a093deb`）。线上状态仍须实时核验。下方各条按当时记录保留，“尚未部署”等历史表述以最新上线证据覆盖，不表示现在仍未上线。此前南门修复候选 `dpl_EEF3…` 曾发布后回滚至 `dpl_DSY8…`；本批上线与证据见 [PROGRESS.md](PROGRESS.md)。本表的旧报告在 `shots/`，不进仓库；若路径在别的机器不可用，查看私有 Drive 交接备份。
 
 ## 已修好、必须保护
 
@@ -282,3 +282,9 @@ Claude 自报 Python 的 5 项构建测试和 3 项资源测试通过、其 JS �
 - CL03/CL04：生产 4 Mbps/150ms、一次冷/暖隔离浏览器模拟 [桌面](shots/online-loading-1794539172060-desktop-report.json)、[375](shots/online-loading-1794539768802-mobile375-report.json)。冷资源就绪约5.43/6.50秒，包含自动填入和选角的实际移动确认约8.05/8.14秒；回访约2.76/2.65秒。非真实用户测速，单次不能代表分布；不要把 blob 解码项计成网络请求。按需加载及版本化缓存风险尚待方案核实，未改变缓存或压缩音频。
 - 地点介绍/欢迎提示作用域本地测试 [桌面](shots/welcome-intro-1794542806795-desktop-report.json)、[375](shots/welcome-intro-1794542898195-mobile375-report.json)、[390](shots/welcome-intro-1794542986527-mobile390-report.json) 各覆盖四种情形；延迟案例使用隔离存档中预置引导已完成，虚构新通知仅测试覆盖边界。尚未上线。
 - 本地完整玩法回归 [失败证据](shots/gameplay-complete-1794543229068-report.json) 为八段锦首拍未命中，旧测试未记录输入到达时刻；单独带时序诊断 [报告](shots/taiji-diagnostic-1794543406123-report.json) 本次 8/8，不能反推失败那次的原因。正在补完整回归输入时序并重测。
+
+## 2026-11-13 12:42 批次线上补充
+
+- PU07/T15：抚琴静音拨弦高亮与短暂音符已上线，线上 [桌面](shots/qin-free-probe-1794545024539-desktop-report.json)、[375](shots/qin-free-probe-1794545156364-mobile375-report.json)、[1024](shots/qin-free-probe-1794545290267-wide1024-report.json) 及 [375 减少动画](shots/qin-free-probe-1794545827791-mobile375-reduced-report.json) 通过；琴板仍在圆窗前，位置未调整。场景前置、模拟触摸，未验真人听感及真机。
+- 欢迎和地点介绍提示的作用域清理已上线；线上 [桌面](shots/welcome-intro-1794545426990-desktop-report.json)、[375](shots/welcome-intro-1794545564825-mobile375-report.json)、[1024](shots/welcome-intro-1794545705260-wide1024-report.json) 各覆盖四种情况，部分采用隔离存档及合成新提示前置。
+- 线上三尺寸 [完整玩法](shots/live-gameplay-complete-1794545978046-report.json)、[P0](shots/live-p0-1794546270245-report.json) 与 [隔离存档保护](shots/storage-guard-1794546517583-report.json) 通过，console/pageerror 为零；完整玩法有场景／库存前置，静坐只自然进行至少两秒，不能当作自然完整一分钟、跨日或真人体验。此前本地首拍失败缺到达时间，原因仍未知。截图与报告私有备份、其他边界见 [PROGRESS.md](PROGRESS.md)。
