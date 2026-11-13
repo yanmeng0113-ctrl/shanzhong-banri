@@ -75,7 +75,10 @@ def rep(m):
 h=re.sub(r'<script src="([^"]+)"></script>',rep,h)
 files={'index.html':h.encode('utf8')}
 for top in ['assets','audio','data','lib']:
-  for r,_,fs in os.walk(SRC+'/'+top):
+  for r,dirs,fs in os.walk(SRC+'/'+top):
+    # 已否决的哼唱候选保留在源码中，但不进入任何发布产物。
+    if top=='audio' and os.path.relpath(r,SRC)=='audio':
+      dirs[:]=[name for name in dirs if name!='hum-candidates']
     for f in fs:p=os.path.join(r,f);files[os.path.relpath(p,SRC).replace(os.sep,'/')]=open(p,'rb').read()
 # texts/：只发布运行时要读的 json（原始来源与校验脚本留在仓库）
 for f in sorted(os.listdir(SRC+'/texts')):

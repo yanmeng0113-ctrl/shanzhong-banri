@@ -9,7 +9,7 @@ try{for(const [label,width,height] of [['desktop',1280,800],['mobile390',390,844
  const errors=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
  const click=async sel=>{const e=page.locator(sel).first();if(width<500)await e.tap();else await e.click()};
  const shot=s=>page.screenshot({path:path.join(out,prefix+name+'-'+s+'.png')});
- const login=async()=>{await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await click('#enter');
+ const login=async()=>{await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await click('#enter');
   if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
   await page.waitForFunction(()=>window.__world&&__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');
   await page.evaluate(()=>{Store.set('coach_done',1);Store.set('dao_guide',1);Store.set('daily',{date:'2026-11-12',ids:['copy','qian','wild'],done:{}})})};

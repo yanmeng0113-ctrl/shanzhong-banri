@@ -1,7 +1,10 @@
-// 本地存储与测试参数。真实数据前缀 yq2_；?days= 或 ?fastsit 使用独立测试存档。
+// 本地存储与测试参数。普通存档 yq2_；测试及旧测试链接隔离到 yq2t_。
 (function(){
-const P=new URLSearchParams(location.search);
-const TEST=P.has('days')||P.has('fastsit');
+const query=new URLSearchParams(location.search),DEV=query.has('dev');
+// 旧测试链接即使没有 dev，也不能在普通存档上产生后续写入。
+const TEST=DEV||['reset','date','hour','days','fastsit','debug'].some(k=>query.has(k));
+// 未显式启用 dev 时，不允许测试参数或后续参数变动影响游戏行为。
+const P=DEV?query:Object.freeze({has(){return false},get(){return null},set(){}});
 const NS=TEST?'yq2t_':'yq2_';
 const dateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 const hourFormat=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',hour:'numeric',hourCycle:'h23'});

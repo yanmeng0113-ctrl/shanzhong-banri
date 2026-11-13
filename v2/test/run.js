@@ -10,7 +10,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('pageerror',e=>errs.push(String(e)));
   const R=report[name]={};const shot=n=>pg.screenshot({path:OUT+PRE+n+'-'+name+'.png'});
   const click=async sel=>{const l=pg.locator(sel);if(mob)await l.tap({force:true});else await l.click({force:true})};
-  await pg.goto(BASE+'?days=30&reset');await pg.waitForFunction(()=>window.__booted);
+  await pg.goto(BASE+'?dev&days=30&reset');await pg.waitForFunction(()=>window.__booted);
   R.audioCtxBeforeTap=await pg.evaluate(()=>!!Sfx.ctx());
   await shot('login');
   await pg.fill('#nick','山中客');await click('#enter');
@@ -79,7 +79,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await click('#btnExit');await sleep(300);R.exit=await pg.evaluate(()=>({login:!document.getElementById('login').classList.contains('hidden'),ctx:Sfx.ctx().state}));
   R.footer=await pg.evaluate(()=>{const f=document.getElementById('disclaimer').getBoundingClientRect();return{text:document.getElementById('disclaimer').innerText,top:Math.round(f.top),h:Math.round(f.height)}});
   // 合并解锁再验：days=8 首次进入 → 一次提示含 灰蓝、茶褐
-  await pg.goto(BASE+'?days=8&reset');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','测试');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(1000);
+  await pg.goto(BASE+'?dev&days=8&reset');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','测试');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(1000);
   R.toast8=await pg.evaluate(()=>document.getElementById('toast').innerText);
   R.errs=errs;await ctx.close();
  }

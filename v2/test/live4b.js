@@ -8,7 +8,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));const BASE=process.argv[2]||'ht
  const login=async q=>{await pg.goto(BASE+q);await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','测');await pg.click('#enter');await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(600)};
  const S=n=>pg.screenshot({path:OUT+n+'-'+name+'.png'});
  const go=async(m,x,y)=>{await pg.evaluate(m=>__world.scene.restart({map:m}),m);await pg.waitForFunction(m=>__world.mapId===m&&__world.hero,m);await sleep(500);if(x!=null){await pg.evaluate(([x,y])=>{__world.hero.setPosition(x,y);__world.cameras.main.centerOn(x,y)},[x,y])}await sleep(1400)};
- await login('?reset&hour=10&date=2026-11-12');
+ await login('?dev&reset&hour=10&date=2026-11-12');
  await go('east',300,470);await S('east');
  R[name+'_eastLeaves']=await pg.evaluate(()=>__world.children.list.filter(o=>o.texture&&/leaf/.test(o.texture.key)).map(o=>o.texture.key).filter((v,i,a)=>a.indexOf(v)===i));
  await go('outer',110,560);await S('outer');
@@ -31,7 +31,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));const BASE=process.argv[2]||'ht
   await pg.screenshot({path:OUT+'daozhang-f'+f+'-'+name+'.png',clip:{x:Math.max(0,c.x),y:Math.max(0,c.y),width:c.w,height:c.h}})}
  await pg.evaluate(()=>Game.endMinigame());await sleep(400);
  // 观星台（夜里）
- await pg.goto(BASE+'?hour=21&date=2026-11-12');await pg.waitForFunction(()=>window.__booted);
+ await pg.goto(BASE+'?dev&hour=21&date=2026-11-12');await pg.waitForFunction(()=>window.__booted);
  if(await pg.isVisible('#enter')){await pg.fill('#nick','测');await pg.click('#enter')}await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(500);
  await pg.evaluate(()=>Game.startMinigame('star'));await pg.waitForFunction(()=>window.__star&&__star.S);await pg.evaluate(()=>{Dao.light('角');__star.draw()});await sleep(400);
  for(let i=0;i<2;i++){const p=await pg.evaluate(()=>{const s=__star,c=s.cameras.main,pt=s.S[s.nextXiu()].pts[s.k||0];return{x:(pt[0]-c.worldView.x)*c.zoom,y:(pt[1]-c.worldView.y)*c.zoom}});if(name==='mobile')await pg.mouse.click(p.x,p.y);else await pg.mouse.click(p.x,p.y);await sleep(300)}

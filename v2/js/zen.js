@@ -1,7 +1,7 @@
 // 禅堂 · 打坐听唱诵：主角坐上蒲团开始计时；唱诵走 mp3 分段接口（占位音频），字幕逐字高亮；
 // 可选经（早课默认《心经》、晚课默认《往生咒》），呼吸引导光圈可开关；静坐时长累计到本地。
 const SUTRAS=[{id:'xinjing',name:'心经'},{id:'wangsheng',name:'往生咒'}];
-function lessonNow(){const q=new URLSearchParams(location.search).get('hour');const h=q!==null?+q:new Date().getHours();return h>=4&&h<12?'morning':'evening'}
+function lessonNow(){const q=Store.P.get('hour');const h=q!==null&&q!==''?+q:Store.shanghaiHour();return h>=4&&h<12?'morning':'evening'}
 class ZenScene extends Phaser.Scene{
  constructor(){super('Zen')}
  create(){

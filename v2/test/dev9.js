@@ -4,7 +4,7 @@ const BASE=process.env.BASE||'http://localhost:18940/';const TAG=process.argv[2]
 (async()=>{const b=await chromium.launch();const R={};
 for(const [name,vp,touch] of [['m',{width:390,height:844},true],['d',{width:1280,height:800},false]]){
  const ctx=await b.newContext({viewport:vp,deviceScaleFactor:2,hasTouch:touch,isMobile:touch});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(''+e));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
- await pg.goto(BASE+'?reset&date=2026-11-12&hour=10&fastsit');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');
+ await pg.goto(BASE+'?dev&reset&date=2026-11-12&hour=10&fastsit');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');
  if(touch)await pg.tap('#enter');else await pg.click('#enter');await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(800);
  const S=n=>pg.screenshot({path:OUT+TAG+'-'+n+'-'+name+'.png'});
  await pg.evaluate(()=>{Game.coachDone&&Game.coachDone();const s=Tasks.state();s.ids=['jingshi','qin_free','talk_daozhang'];s.done={};Store.set('daily',s);Game.renderTasks&&Game.renderTasks()});

@@ -9,7 +9,7 @@ function setup(search){
 }
 test('无测试参数时继续使用真实命名空间',()=>{const {Store}=setup('');assert.equal(Store.NS,'yq2_');assert.equal(Store.TEST,false);assert.equal(Store.get('nick'),'真实昵称')});
 test('仅 fastsit 也隔离存档，登录天数仍按测试存档累计',()=>{const {Store,data}=setup('?fastsit');assert.equal(Store.NS,'yq2t_');assert.equal(Store.TEST,true);assert.equal(Store.recordLogin(),3);Store.set('nick','测试');assert.equal(JSON.parse(data.get('yq2_nick')),'真实昵称')});
-test('days 参数仍覆盖登录天数',()=>{const {Store}=setup('?days=7');assert.equal(Store.NS,'yq2t_');assert.equal(Store.recordLogin(),7)});
+test('days 仅在 dev 下覆盖登录天数',()=>{const old=setup('?days=7').Store;assert.equal(old.NS,'yq2t_');assert.equal(old.recordLogin(),3);const dev=setup('?dev&days=7').Store;assert.equal(dev.NS,'yq2t_');assert.equal(dev.recordLogin(),7)});
 test('本地写入返回明确成功或失败，且失败不向外抛异常',()=>{
  const {Store}=setup('');assert.equal(Store.set('test',{a:1}),true);
  const blocked={getItem:()=>null,setItem:()=>{throw new Error('quota')},removeItem(){}};

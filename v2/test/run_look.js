@@ -46,7 +46,7 @@ async function run() {
       };
       page.on('console', message => {if (message.type() === 'error') errors.push(message.text());});
       page.on('pageerror', error => errors.push(String(error)));
-      await page.goto(base + '?days=1&date=2026-11-12&hour=10');
+      await page.goto(base + '?dev&days=1&date=2026-11-12&hour=10');
       await page.waitForFunction(() => window.__booted);
       await page.fill('#nick', '山中客');
       await click('#enter');
@@ -119,7 +119,7 @@ async function run() {
       localStorage.setItem('yq2t_fishbook', JSON.stringify({kept: {n: 1}}));
     });
     const page = await old.newPage();
-    await page.goto(base + '?days=3&date=2026-11-12&hour=10');
+    await page.goto(base + '?dev&days=3&date=2026-11-12&hour=10');
     await page.waitForFunction(() => window.__booted);
     await page.click('#enter');
     assert.equal(await page.locator('#lookSkip').isVisible(), true, '旧存档可跳过选择');

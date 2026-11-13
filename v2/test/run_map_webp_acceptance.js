@@ -30,7 +30,7 @@ async function screenshot(page, evidence, name) {
   await page.screenshot({path: file});evidence.shots.push(file);
 }
 async function waitBoot(page) {
-  await page.goto(base + '/?reset&days=1&date=2026-11-12&hour=10', {waitUntil:'domcontentloaded'});
+  await page.goto(base + '/?dev&reset&days=1&date=2026-11-12&hour=10', {waitUntil:'domcontentloaded'});
   await page.waitForFunction(() => window.__booted, null, {timeout: 30000});
 }
 async function enter(page, mobile) {

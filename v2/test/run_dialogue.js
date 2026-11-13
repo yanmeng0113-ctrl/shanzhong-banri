@@ -13,7 +13,7 @@ console.log('REPORT',reportPath);
    page.on('console',m=>{if(m.type()==='error')result.errors.push(m.text())});page.on('pageerror',e=>result.errors.push(String(e)));
    const click=async selector=>{const e=page.locator(selector).first();if(mobile)await e.tap();else await e.click()};
    const shot=async label=>{const file=path.join(out,prefix+n+'-'+label+'.png');await page.screenshot({path:file});return file};
-   await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+   await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
    await page.fill('#nick','山中客');await click('#enter');if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
    await page.waitForFunction(()=>window.__world&&window.__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');
    await page.evaluate(()=>Dialog.start('zhiliao'));await page.waitForFunction(()=>Dialog.open&&Dialog.typing);

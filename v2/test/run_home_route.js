@@ -17,7 +17,7 @@ const file=path.join(out,prefix+'report.json');console.log('REPORT',file);
     page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text())});page.on('pageerror',e=>errors.push('pageerror: '+e.message));
     const click=async sel=>{const l=page.locator(sel).first();await l.waitFor({state:'visible'});if(mobile)await l.tap();else await l.click()};
     const shot=async label=>{const p=path.join(out,prefix+name+'-'+label+'.png');await page.screenshot({path:p});shots[label]=p};
-    const login=async()=>{const u=new URL(base);u.search='?reset&days='+days+'&date=2026-11-12&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});
+    const login=async()=>{const u=new URL(base);u.search='?dev&reset&days='+days+'&date=2026-11-12&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});
      await page.fill('#nick','山中客');await click('#enter');
      if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
      await page.waitForFunction(()=>window.__world&&__world.hero&&Game.started,null,{timeout:30000});

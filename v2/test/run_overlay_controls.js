@@ -7,7 +7,7 @@ fs.mkdirSync(out,{recursive:true});
  for(const [name,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]){
   const context=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500}),page=await context.newPage(),errors=[];
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');await page.waitForFunction(()=>window.__world&&window.__world.hero);await page.click('#tripSkip');if(await page.locator('#coachOk').isVisible())await page.click('#coachOk');await page.waitForFunction(()=>Dao.daily&&Dao.daily.lines.length);
+  await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');await page.waitForFunction(()=>window.__world&&window.__world.hero);await page.click('#tripSkip');if(await page.locator('#coachOk').isVisible())await page.click('#coachOk');await page.waitForFunction(()=>Dao.daily&&Dao.daily.lines.length);
   const verify=async(selector,label)=>{
    await page.locator(selector).waitFor({state:'visible'});const before=await page.evaluate(()=>Sfx.muted);
    await page.locator('#overlayMute').waitFor({state:'visible',timeout:1500});

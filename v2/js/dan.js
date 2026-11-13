@@ -9,20 +9,23 @@ class DanScene extends Phaser.Scene{
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('hall');Sfx.music('dan');
   Game.ui.mgOpen('丹房 · 煮茶缝香囊','',[]);Game.ui.onMgBtn=id=>this.button(id);
-  this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
+  this.pick=document.createElement('div');this.pick.id='mgPick';this.pick.className='danPick';this.pick.setAttribute('role','group');this.pick.setAttribute('aria-label','选择方子');document.getElementById('mg').appendChild(this.pick);
   this.state='pick';this.sel=null;this.draw();window.__dan=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;cam.setZoom(por?Math.max(W/320,H/320)*1.15:Math.max(W/320,H/320));cam.centerOn(160,por?185:160)}
  button(id){if(id==='make')this.start();else if(id==='retry'&&this.state==='retry')this.done();else if(id==='cancel'&&['retry','pick'].includes(this.state)){this.state='pick';this.draw()}}
  inventory(){return Dao.readInventory()}
  can(g,v){if(!Dao.GOODS[g])return false;v=v||this.inventory();return !!v&&Object.entries(Dao.GOODS[g].need).every(([k,n])=>Number.isSafeInteger(v.herbs[k])&&v.herbs[k]>=n)}
- needTxt(g){return Object.entries(Dao.GOODS[g].need).map(([k,n])=>Dao.HERBS[k].name+'×'+n).join(' ')}
+ needTxt(g,v){return Object.entries(Dao.GOODS[g].need).map(([k,n])=>{const count=v.herbs[k]===undefined?0:v.herbs[k];return Dao.HERBS[k].name+' '+(Number.isSafeInteger(count)&&count>=0?count:'—')+'/'+n}).join(' · ')}
  draw(){const v=this.inventory();if(!v){this.pick.style.display='none';Game.ui.mgInfo('库存暂时无法读取，请检查浏览器存储。');Game.ui.mgBtns([{id:'cancel',label:'重试读取'}]);return}
-  if(this.sel&&!this.can(this.sel,v))this.sel=null;if(!this.sel)this.sel=Object.keys(Dao.GOODS).find(g=>this.can(g,v))||null;
-  this.pick.innerHTML=Object.entries(Dao.GOODS).map(([k,g])=>'<div class="pk'+(this.can(k,v)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'"><img src="assets/spr/'+g.tex.slice(4)+'.png">'+g.name+' <small>'+this.needTxt(k)+'</small></div>').join('');
-  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw()}});
+  if(this.sel&&!Dao.GOODS[this.sel])this.sel=null;if(!this.sel)this.sel=Object.keys(Dao.GOODS).find(g=>this.can(g,v))||null;
+  const scroll=this.pick.scrollTop;
+  this.pick.innerHTML=Object.entries(Dao.GOODS).map(([k,g])=>'<button type="button" class="pk'+(this.can(k,v)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===this.sel)+'"><img alt="" src="assets/spr/'+g.tex.slice(4)+'.png"><span>'+g.name+' <small>'+this.needTxt(k,v)+(this.can(k,v)?'':' · 材料不足')+'</small></span></button>').join('');
+  this.pick.scrollTop=scroll;
+  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw();const selected=this.pick.querySelector('[data-k="'+this.sel+'"]');if(selected)selected.focus({preventScroll:true})}});
   this.pick.style.display='';
-  if(this.sel){Game.ui.mgInfo('选一个方子，点「开始」。'+Dao.GOODS[this.sel].desc);Game.ui.mgBtns([{id:'make',label:'开始做'+Dao.GOODS[this.sel].name}])}
+  if(this.sel&&this.can(this.sel,v)){Game.ui.mgInfo('选一个方子，点「开始」。'+Dao.GOODS[this.sel].desc);Game.ui.mgBtns([{id:'make',label:'开始做'+Dao.GOODS[this.sel].name}])}
+  else if(this.sel){Game.ui.mgInfo(Dao.GOODS[this.sel].name+'材料不足：'+this.needTxt(this.sel,v)+'。去药圃种一些，或在山脚路边采一把。');Game.ui.mgBtns([])}
   else{Game.ui.mgInfo('草药不够了。去药圃种一些（过一天能收），或者在山脚路边采一把');Game.ui.mgBtns([])}}
  start(){if(this.state!=='pick')return;const v=this.inventory();if(!v||!this.sel||!this.can(this.sel,v)){this.draw();return}const g=this.sel;
   this.state='work';this.n=0;this.goal=6;this.tea=g.startsWith('tea');this.pick.style.display='none';Game.ui.mgBtns([]);

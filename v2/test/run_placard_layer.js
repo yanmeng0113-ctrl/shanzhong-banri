@@ -17,7 +17,7 @@ console.log('REPORT', reportPath);
    page.on('console', m => {if (m.type() === 'error') errors.push(m.text());});
    page.on('pageerror', e => errors.push(String(e)));
    const click = async selector => mobile ? page.locator(selector).first().tap() : page.locator(selector).first().click();
-   await page.goto(base + '?reset&days=1&date=2026-11-12&hour=10');
+   await page.goto(base + '?dev&reset&days=1&date=2026-11-12&hour=10');
    await page.waitForFunction(() => window.__booted);
    await page.fill('#nick', '山中客'); await click('#enter');
    if (await page.locator('#lookPicker').isVisible()) {await click('[data-look-id="m_short"]'); await click('#lookConfirm');}

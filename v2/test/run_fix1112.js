@@ -67,7 +67,7 @@ console.log('REPORT',REPORT);
   };
 
   // —— Z4 日期 ——
-  await login('?reset&days=1&date=2026-11-12&hour=10');
+  await login('?dev&reset&days=1&date=2026-11-12&hour=10');
   R.date=await pg.evaluate(()=>{
    const a=Store.localDate(new Date('2026-11-12T15:59:00.000Z'));
    const b=Store.localDate(new Date('2026-11-12T16:01:00.000Z'));
@@ -117,7 +117,7 @@ console.log('REPORT',REPORT);
   await click('#mgExit');await sleep(400);
 
   // 次日收获 + 丹房（同一测试前缀，不 reset）
-  await login('?days=1&date=2026-11-13&hour=10');
+  await login('?dev&days=1&date=2026-11-13&hour=10');
   await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
   await sleep(600);await dismiss();

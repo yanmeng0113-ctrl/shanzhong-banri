@@ -38,7 +38,7 @@ async function main(){
   const dragCell=async(x1,y1,x2,y2)=>{const a=await point(x1,y1),b=await point(x2,y2);await ensureCanvas(a);await ensureCanvas(b);
    if(mobile){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:a.x,y:a.y,id:1}]});for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:a.x+(b.x-a.x)*i/8,y:a.y+(b.y-a.y)*i/8,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
    else{await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:8});await page.mouse.up()}await delay(150)};
-  const login=async(days,reset)=>{const u=new URL(base);u.search='?'+(reset?'reset&':'')+'days='+days+'&date=2026-11-12&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted===true);
+  const login=async(days,reset)=>{const u=new URL(base);u.search='?dev&'+(reset?'reset&':'')+'days='+days+'&date=2026-11-12&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted===true);
    await page.fill('#nick','小屋验收');await click('#enter');
    if(await page.locator('#lookPicker').isVisible()){if(await page.locator('#lookSkip').isVisible())await click('#lookSkip');else{await click('[data-look-id="m_short"]');await click('#lookConfirm')}}
    await page.waitForFunction(()=>window.__world&&window.__world.hero&&Game.started);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');await delay(300)};

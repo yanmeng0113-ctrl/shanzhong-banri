@@ -19,7 +19,7 @@ print(json.dumps({'top':row(int(H*.09)),'upper':row(int(H*.16)),'lower':row(int(
   const tp=(x,y,face)=>pg.evaluate(([x,y,face])=>{__world.hero.body.reset(x,y);__world.target=null;if(face)__world.face=face},[x,y,face]);
   const act=()=>pg.evaluate(()=>{const a=document.getElementById('act');return a.classList.contains('hidden')?null:a.innerText});
   const toasts=[];await pg.exposeFunction('__toastLog',t=>toasts.push(t));
-  await pg.goto(BASE+'?date=2026-11-13&hour=8&reset&fastsit');await pg.waitForFunction(()=>window.__booted);
+  await pg.goto(BASE+'?dev&date=2026-11-13&hour=8&reset&fastsit');await pg.waitForFunction(()=>window.__booted);
   await pg.evaluate(()=>{const o=Game.ui.toast;Game.ui.toast=(h,ms)=>{window.__toastLog(h.replace(/<[^>]+>/g,' '));return o(h,ms)};window.__bowl=0;const ob=Sfx.bowl;Sfx.bowl=(...a)=>{window.__bowl++;return ob(...a)}});
   await pg.fill('#nick','山中客');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(900);
   R.tasks=await pg.evaluate(()=>Tasks.list().map(t=>t.id));
@@ -89,7 +89,7 @@ print(json.dumps({'top':row(int(H*.09)),'upper':row(int(H*.16)),'lower':row(int(
   R.bag=await pg.evaluate(()=>({sit:document.getElementById('sitTotal').innerText,rows:[...document.querySelectorAll('#taskList .task')].map(e=>(e.classList.contains('done')?'[✓] ':'[ ] ')+e.innerText.replace(/\s+/g,' '))}));
   await shot('bag-sit');await click('[data-close=bag]');
   // J) 晚课默认往生咒；累计时长刷新后仍在
-  await pg.goto(BASE+'?date=2026-11-13&hour=20');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(700);
+  await pg.goto(BASE+'?dev&date=2026-11-13&hour=20');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(700);
   R.persistSit=await pg.evaluate(()=>Sit.total());
   await pg.evaluate(()=>Game.startMinigame('zen'));await pg.waitForFunction(()=>window.__zen&&__zen.chant);await sleep(1000);
   R.zenEvening=await pg.evaluate(()=>({lesson:__zen.lesson,sutra:__zen.sutra,sub:document.getElementById('subtitle').innerText.slice(0,30)}));await shot('zen-evening');

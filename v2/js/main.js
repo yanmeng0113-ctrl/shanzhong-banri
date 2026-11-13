@@ -68,12 +68,16 @@ const Game={
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     const saved=Game.lastLocation();$('enter').textContent=saved?'继续上次位置':'从岔路口开始';$('startFresh').classList.toggle('hidden',!saved);document.querySelector('#login h1').textContent='山中半日'},
   setPlace(p){$('place').textContent='· '+p},
-  setAct(s){const b=$('act');if(!s){b.classList.add('hidden');return}b.textContent=s.label;b.classList.remove('hidden');b.classList.toggle('info',!!s.info)},
-  act(){const w=window.__world;if(w&&w.hot&&Game.started&&!Game.mg){Game.cancelTaskGuide();w.trigger(w.hot)}},
+  setAct(s){const b=$('act'),p=Game.ui._actPress,g=Game._taskGuide;if(p&&(p.guide?p.guide!==g:!!g||p.hot!==s))Game.ui._actPress=null;
+    if(g){b.textContent='取消带路';b.classList.remove('hidden');b.classList.remove('info');return}
+    if(!s){b.classList.add('hidden');return}b.textContent=s.label;b.classList.remove('hidden');b.classList.toggle('info',!!s.info)},
+  act(){const w=window.__world;if(!Game.started||Game.mg)return;if(Game._taskGuide){Game.cancelTaskGuide();return}if(w&&w.hot)w.trigger(w.hot)},
   joyShow(x,y){const j=$('joy');j.style.left=x+'px';j.style.top=(y)+'px';j.classList.remove('hidden');Game.ui.joyKnob(0,0)},
   joyKnob(dx,dy){$('knob').style.transform='translate('+dx+'px,'+dy+'px)'},
   joyHide(){$('joy').classList.add('hidden')},
-  toast(html,ms=3200){const el=$('toast');el.innerHTML=html;el.style.top=$('mg').classList.contains('hidden')?'':'calc(92px + env(safe-area-inset-top))';el.classList.add('on');clearTimeout(Game.ui._tt);Game.ui._tt=setTimeout(()=>el.classList.remove('on'),ms)},
+  toast(html,ms=3200,scope=null){const el=$('toast');el.innerHTML=html;el.style.top=$('mg').classList.contains('hidden')?'':'calc(92px + env(safe-area-inset-top))';el.classList.add('on');clearTimeout(Game.ui._tt);Game.ui._toastScope=scope;Game.ui._tt=setTimeout(()=>{el.classList.remove('on');Game.ui._tt=null},ms)},
+  clearToast(scope){if(!scope||Game.ui._toastScope!==scope)return;const el=$('toast');clearTimeout(Game.ui._tt);Game.ui._tt=null;Game.ui._toastScope=null;
+    el.style.transition='none';el.classList.remove('on');void el.offsetWidth;el.style.transition=''},
   hint(t){const h=$('hint');if(!t){h.classList.add('hidden');return}h.textContent=t;h.classList.remove('hidden')},
   mgOpen(title,info,btns){$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('')},
   mgInfo(t){$('mgInfo').textContent=t},
@@ -129,11 +133,11 @@ const Game={
  closeTrip(){$('trip').classList.add('hidden');if(!Store.get('coach_done',0)){Game.coach(matchMedia('(pointer:coarse)').matches);$('coachOk').focus()}else $('btnMap').focus()},
  cancelTaskGuide(options={}){const g=Game._taskGuide;if(!g)return false;Game._taskGuide=null;Game._navVersion++;const w=window.__world;
   if(w&&w.target&&w.target.guideToken===g.token){if(options.preservePath)w.target.guideToken=null;else{w.target=null;w._navProgress=null;if(w.hero)w.hero.setVelocity(0,0)}}
-  if(w&&w._routeTransition&&w._routeTransition.guideToken===g.token){w._routeTransition.timer.remove(false);w._routeTransition=null;w.cameras.main.fadeIn(180,20,24,20)}return true},
+  if(w&&w._routeTransition&&w._routeTransition.guideToken===g.token){w._routeTransition.timer.remove(false);w._routeTransition=null;w.cameras.main.fadeIn(180,20,24,20)}Game.ui.setAct(w&&w.hot);return true},
  validTaskGuide(g){if(Game._taskGuide!==g)return false;if(!Game.started||(g.date!==null&&Tasks.today()!==g.date)){Game.cancelTaskGuide();return false}
   if(g.friend&&!Dao.giftFor(g.friend)){Game.cancelTaskGuide();Game.ui.toast('当前没有可赠的成品，请先准备茶或香囊');return false}return true},
  stepTaskGuide(g){if(!Game.validTaskGuide(g))return;const w=window.__world;if(!w||!w.hero){Game.cancelTaskGuide();return}
-  const final=w.mapId===g.map;if(final&&!g.key){Game._taskGuide=null;return}
+  const final=w.mapId===g.map;if(final&&!g.key){Game._taskGuide=null;Game.ui.setAct(w.hot);return}
   const hot=final?(w.hots||[]).find(h=>h.id===(g.key.startsWith('npc:')?'npc_'+g.key.slice(4):g.key)):MiniNextHop(w.mapId,g.map);
   if(!hot){Game.cancelTaskGuide();Game.ui.toast('暂时找不到通往那里的路');return}
   const from=w.mapId;g.expectedMap=final?null:hot.to;
@@ -145,7 +149,7 @@ const Game={
    if(!friend){const goods=Dao.inv().goods||{},has=Object.values(goods).some(n=>n>0);Game.ui.toast(has?'山中朋友已收过这些成品，可以试试做别的茶或香囊':'先去丹房做茶或香囊，再送给山中朋友');return}
    target=Mini.TASK['talk_'+friend]}
   if(!target)return;const [map,key]=target;Game.beginGuide(map,key,id,friend)},
- beginGuide(map,key,id,friend){const g=Game._taskGuide={token:Game._navVersion,date:key===null&&id===null?null:Tasks.today(),id,map,key,friend,expectedMap:null};Game.stepTaskGuide(g)},
+ beginGuide(map,key,id,friend){const g=Game._taskGuide={token:Game._navVersion,date:key===null&&id===null?null:Tasks.today(),id,map,key,friend,expectedMap:null};Game.ui.setAct(window.__world&&window.__world.hot);Game.stepTaskGuide(g)},
  goGuidedHot(map,key){if(Game.mg){Game.ui.toast('先结束当前活动再出发');return}
   if((key==='hut'||key==='field')&&!Game.homeAllowed(key))return;
   if(!window.__world)return;Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;
@@ -162,17 +166,20 @@ const Game={
  closeMap(){$('map').classList.add('hidden');Game._mapOpen=false;Game.resumeMinigame('map')},
  renderMap(view=Tasks.dailyView()){Game._mapViewDate=Tasks.today();Game._mapViewVerified=view.verified;const w=window.__world,cur=w&&w.mapId,seen=Store.get('visited',[]);const tg=Mini.target(view);
   $('mapSub').textContent=(w?w.M.name:'')+(!view.verified?' · 今日小事待存档恢复后确认':tg?' · 今日想做：'+tg.label:view.tasks.some(t=>!t.done)?' · 今日还有未完成的小事':' · 今日小事都做完了');
-  const marks=Tasks.activitySnapshot(),acts=id=>{const M=MAPS[id],vis=id===cur||seen.includes(id);
+  const marks=Tasks.activitySnapshot(),acts=id=>{const M=MAPS[id];
     const hs=(M.hotspots||[]).filter(h=>(h.game||h.qian||h.wild||h.slips)&&h.id!=='hut'&&h.id!=='field');
     if(!hs.length)return '走走看看';
     return hs.map(h=>{const short=h.label.split(' · ').pop()+(Tasks.hotspotDone(id,h,marks)?' ✓':'');
-     return vis?'<button type="button" class="mpAct" data-map="'+id+'" data-hot="'+h.id+'">'+short+'</button>':'<span class="mpAct dim">'+short+'</span>'}).join('')};
+     return '<button type="button" class="mpAct" data-map="'+id+'" data-hot="'+h.id+'">'+short+'</button>'}).join('')};
   $('mapBody').innerHTML='<div class="mapRoute">'+Game.PLACES.map((p,i)=>{const here=p.id===cur,been=seen.includes(p.id);
    return (i?'<div class="mapLink">│</div>':'')+'<div class="mapPl'+(here?' here':'')+'"><div class="mpN">'+p.name+' <small>'+p.sub+'</small>'+(here?'<span class="tag">你在这里</span>':'')+'</div>'
     +'<div class="mpA">'+(acts(p.id)||'走走看看')+'</div><div class="mpR">怎么走：'+p.route+'</div>'+(here?'':(been?'<button class="mpGo" data-go="'+p.id+'">带我去</button>':'<button class="mpGo" data-guide="'+p.id+'">带我去</button>'))+'</div>'}).join('')+'</div>';
   $('mapBody').querySelectorAll('.mpGo[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goGuidedHot(b.dataset.go,null)});
   $('mapBody').querySelectorAll('.mpGo[data-guide]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goGuidedHot(b.dataset.guide,null)});
-  $('mapBody').querySelectorAll('.mpAct[data-hot]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goHot(b.dataset.map,b.dataset.hot)})},
+  $('mapBody').querySelectorAll('.mpAct[data-hot]').forEach(b=>b.onclick=e=>{e.stopPropagation();Sfx.ui();Game.goMapActivity(b.dataset.map,b.dataset.hot)})},
+ goMapActivity(mapId,hotId){const w=window.__world;if(!w)return;
+  if(w.mapId===mapId||Store.get('visited',[]).includes(mapId))Game.goHot(mapId,hotId);
+  else Game.goGuidedHot(mapId,hotId)},
  // 点地图上的活动：切到该场景并走到入口（到了再自动互动）
  goHot(mapId,hotId){
   if(Game.mg){Game.ui.toast('先结束当前活动再出发');return}
@@ -267,7 +274,11 @@ Mini.init();
 Panorama.init();
 $('mapExit').onclick=()=>Game.requestExit();
 $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')Game.enter(Game.lastLocation()?'continue':'fresh')});
-$('act').onclick=e=>{e.stopPropagation();Sfx.ui();Game.ui.act()};
+$('act').addEventListener('pointerdown',e=>{const w=window.__world,g=Game._taskGuide;Game.ui._actPress=w&&(g||w.hot)?{world:w,map:w.mapId,hot:w.hot,guide:g,pointerId:e.pointerId}:null});
+$('act').addEventListener('pointercancel',e=>{const p=Game.ui._actPress;if(p&&p.pointerId===e.pointerId)Game.ui._actPress=null});
+$('act').onclick=e=>{e.stopPropagation();const p=Game.ui._actPress;Game.ui._actPress=null;const w=window.__world;
+  if(e.detail!==0&&(!p||p.world!==w||p.map!==w.mapId||(p.guide?p.guide!==Game._taskGuide:!!Game._taskGuide||p.hot!==w.hot)||$('act').classList.contains('hidden')||Game.ui.blocked()))return;
+  Sfx.ui();Game.ui.act()};
 $('btnMap').onclick=()=>{Sfx.ui();Game.openMap()};
 $('btnBag').onclick=()=>{Sfx.ui();$('map').classList.add('hidden');Game._mapOpen=false;$('bag').classList.toggle('hidden');Game.renderBag()};
 $('lookOpen').onclick=()=>{Sfx.ui();$('lookTools').classList.remove('hidden');Look.open('bag',true)};
@@ -279,7 +290,19 @@ document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const modal=!$('
 document.addEventListener('keydown',e=>{const b=e.target;if(!Game.started||!(b instanceof HTMLButtonElement)||b.disabled||b.closest('#map,#lookPicker')||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();if(!e.repeat)b.click()});
 $('lookMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('lookExit').onclick=()=>Game.requestExit();
 $('overlayMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('overlayExit').onclick=()=>Game.requestExit();
-const syncOverlayControls=()=>{const visible=id=>!$(id).classList.contains('hidden');const blocked=['login','map','lookPicker','trip','exitConfirm'].some(visible);$('overlayControls').classList.toggle('hidden',!Game.started||blocked||!['bag','qian','slip','result','journal','daoGuide'].some(visible))};
+const syncOverlayControls=()=>{const visible=id=>!$(id).classList.contains('hidden');
+ const confirming=visible('exitConfirm'),trip=visible('trip'),look=visible('lookPicker'),map=visible('map');
+ const blocked=visible('login')||map||look||trip||confirming;
+ const overlay=Game.started&&!blocked&&['bag','qian','slip','result','journal','daoGuide'].some(visible);
+ $('overlayControls').classList.toggle('hidden',!overlay);
+ // 上层自己的静音和离开接管操作；保留下层布局，但移除下层按钮的可见性与焦点。
+ const upper=confirming||trip||look||map||overlay;
+ $('hud').querySelector('.btns').classList.toggle('ui-underlay',upper);
+ $('mgControls').classList.toggle('ui-underlay',upper);
+ $('mapControls').classList.toggle('ui-underlay',confirming||trip||look||overlay);
+ $('trip').querySelector('.trip-tools').classList.toggle('ui-underlay',confirming);
+ $('lookTools').classList.toggle('ui-underlay',confirming);
+};
 const overlayObserver=new MutationObserver(()=>{syncOverlayControls();Game.queueJournal()});['login','bag','map','lookPicker','trip','exitConfirm','qian','slip','result','journal','daoGuide','coach','dlg'].forEach(id=>overlayObserver.observe($(id),{attributes:true,attributeFilter:['class']}));
 window.addEventListener('journal-pending',()=>Game.queueJournal());
 $('journalClose').onclick=e=>{e.stopPropagation();Sfx.ui();Game.closeJournal()};

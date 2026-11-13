@@ -8,7 +8,7 @@ fs.mkdirSync(out,{recursive:true});
   const context=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500}),page=await context.newPage(),errors=[];
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
   const key=async(selector,k)=>{await page.locator(selector).focus();await page.keyboard.press(k)};
-  await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');
+  await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');
   await page.waitForFunction(()=>window.__world&&window.__world.hero&&Game.started);assert(await page.locator('#trip').isVisible());
   const pos=await page.evaluate(()=>({map:__world.mapId,x:__world.hero.x,y:__world.hero.y,muted:Sfx.muted}));
   await key('#tripMute','Enter');assert.equal(await page.evaluate(()=>Sfx.muted),!pos.muted,'去向卡 Enter 应切换静音');

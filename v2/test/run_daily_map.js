@@ -13,7 +13,7 @@ try{for(const [label,width,height] of [['desktop',1280,800],['mobile390',390,844
   await page.waitForFunction(()=>window.__world&&window.__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk')};
  const shot=label=>page.screenshot({path:path.join(out,prefix+name+'-'+label+'.png')});
  const hitNode=async(x,y)=>{const p=await page.evaluate(([x,y])=>{const o=Panorama.origin(),r=Panorama.cv.getBoundingClientRect();return{x:r.left+o.x+x*o.s,y:r.top+o.y+y*o.s}},[x,y]);if(width<500)await page.touchscreen.tap(p.x,p.y);else await page.mouse.click(p.x,p.y)};
- await login('?reset&days=1&date=2026-11-12&hour=10');
+ await login('?dev&reset&days=1&date=2026-11-12&hour=10');
  await page.evaluate(()=>{Store.set('daily',{date:'2026-11-12',ids:['fish','sweep','gift'],done:{}});Store.set('coach_done',1)});
  await click('#btnBag');await click('.tabs button[data-tab="task"]');
  assert.equal(await page.locator('#taskList button').count(),3);assert.match(await page.locator('#taskList').innerText(),/钓到一条鱼/);
@@ -51,7 +51,7 @@ try{for(const [label,width,height] of [['desktop',1280,800],['mobile390',390,844
  await page.waitForFunction(()=>__world.mapId==='east',null,{timeout:25000});
  await page.waitForFunction(()=>Tasks.state().done.gift&&Dao.count('goods','tea_mint')===0,null,{timeout:25000});
  assert.equal(await page.evaluate(()=>Dialog.who),'master','知了收过后应送给其他可收礼朋友');await shot('gift-done');
- await login('?days=1&date=2026-11-13&hour=10');assert.equal(await page.evaluate(()=>Tasks.activityDone('qin_free')),false);
+ await login('?dev&days=1&date=2026-11-13&hour=10');assert.equal(await page.evaluate(()=>Tasks.activityDone('qin_free')),false);
  await click('#btnMap');await hitNode(620,500);assert.doesNotMatch(await page.locator('#mapSelection [data-activity-id="qin"]').innerText(),/✓/);await shot('next-day');
  await page.evaluate(()=>Game.closeMap());await page.evaluate(()=>Store.P.set('date','2026-11-12'));
  await click('#btnBag');await click('.tabs button[data-tab="task"]');assert.match(await page.locator('#taskSub').innerText(),/2026-11-12/);

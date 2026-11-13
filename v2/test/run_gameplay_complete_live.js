@@ -45,7 +45,7 @@ console.log('REPORT', reportPath);
     const pos=await page.evaluate(([scene,x,y])=>{const c=Game.game.scene.getScene(scene).cameras.main,r=document.querySelector('#game canvas').getBoundingClientRect();return{x:r.left+(x-c.worldView.x)*c.zoom,y:r.top+(y-c.worldView.y)*c.zoom}},[scene,x,y]);
     if(mobile)await page.touchscreen.tap(pos.x,pos.y);else await page.mouse.click(pos.x,pos.y);
    };
-   await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10', {waitUntil:'domcontentloaded'});
+   await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10', {waitUntil:'domcontentloaded'});
    await page.waitForFunction(() => window.__booted);
    await page.locator('#nick').fill('山中客');
    await tap('#enter');

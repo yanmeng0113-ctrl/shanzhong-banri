@@ -115,7 +115,7 @@ const reportPath = path.join(out, prefix + 'report.json'); console.log('REPORT',
         const s = await state(); assert.equal(s.loadState, 'ready'); assert.equal(s.hasManifest, true); result.states[label] = s; await shot(label);
       };
 
-      const url = new URL(base); url.search = '?reset&days=1&date=2026-11-12&hour=10';
+      const url = new URL(base); url.search = '?dev&reset&days=1&date=2026-11-12&hour=10';
       await page.goto(url.href, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__booted, null, { timeout: 30000 });
       await page.fill('#nick', '听雨客'); await click('#enter');
       if (await page.locator('#lookPicker').isVisible()) { await click('[data-look-id="m_short"]'); await click('#lookConfirm'); }

@@ -10,7 +10,7 @@ const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',report
    context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});page=await context.newPage();
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
    const click=async s=>mobile?page.locator(s).first().tap():page.locator(s).first().click();
-   await page.goto(base+'?reset&days='+days+'&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+   await page.goto(base+'?dev&reset&days='+days+'&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
    await page.fill('#nick','山中客');await click('#enter');
    if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
    await page.waitForFunction(()=>window.__world&&__world.hero);

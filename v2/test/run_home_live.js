@@ -6,7 +6,7 @@ const base=new URL(process.argv[2]||'https://yunqi-shanzhong-v2.vercel.app/');
 if(base.origin!=='https://yunqi-shanzhong-v2.vercel.app'||base.pathname!=='/'||base.search||base.hash||base.username||base.password)throw Error('仅允许指定 v2 生产域名的 HTTPS 根地址');
 const out=path.resolve(__dirname,'../../shots'),prefix='live-home-'+Date.now()+'-';fs.mkdirSync(out,{recursive:true});
 const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',reportPath);
-const url=(days,date,reset=false)=>{const u=new URL(base);u.searchParams.set('days',String(days));u.searchParams.set('date',date);u.searchParams.set('hour','10');if(reset)u.searchParams.set('reset','');return u.href};
+const url=(days,date,reset=false)=>{const u=new URL(base);u.searchParams.set('dev','');u.searchParams.set('days',String(days));u.searchParams.set('date',date);u.searchParams.set('hour','10');if(reset)u.searchParams.set('reset','');return u.href};
 (async()=>{let browser,context,page,name;const report={ok:false,base:base.href,namespace:'yq2t_',fixture:'每尺寸新浏览器上下文；所有登录带 days，仅清测试命名空间。鱼图鉴一条作为摆件前置，旧药圃和薄荷库存为隔离断言前置，不声称实际钓鱼/制茶。地图入口测试前置仅将世界放到小院并标记已到访；随后地图选点、引路、种浇收和摆放均真实鼠标/触摸。跨日通过 date 参数，不等待真实自然日。',cases:{}};
  try{
   browser=await chromium.launch();

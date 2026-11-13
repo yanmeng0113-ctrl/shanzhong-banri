@@ -12,7 +12,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    const r=report.cases[name]={ok:false,errors:[]};page.on('console',m=>{if(m.type()==='error')r.errors.push(m.text())});page.on('pageerror',e=>r.errors.push(String(e)));
    const click=async selector=>{const el=page.locator(selector).first();if(mobile)await el.tap();else await el.click()};
    const shot=label=>page.screenshot({path:path.join(out,prefix+name+'-'+label+'.png')});
-   await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+   await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
    await page.locator('#nick').fill('山中客');await click('#enter');
    if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
    await page.waitForFunction(()=>window.__world&&__world.hero);

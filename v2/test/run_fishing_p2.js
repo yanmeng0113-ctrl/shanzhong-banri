@@ -13,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});console.log('REPORT',reportPath);
    context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
    page=await context.newPage();page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
    const click=async selector=>{const el=page.locator(selector).first();if(mobile)await el.tap();else await el.click()};
-   await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+   await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
    await page.fill('#nick','山中客');await click('#enter');if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
    await page.waitForFunction(()=>window.__world&&__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');
    await page.evaluate(()=>Game.startMinigame('fishing'));await page.waitForFunction(()=>window.__fishing&&Game.mg==='fishing'&&__fishing.state==='idle');

@@ -39,7 +39,7 @@ window.MAPS={
             {id:'sweep',x:58,y:460,w:126,h:50,label:'拿起扫帚 · 扫落叶',game:'sweep'},
             {id:'hut',x:195,y:402,w:40,h:30,label:'去我的小屋',game:'hut'},
             {id:'field',x:266,y:442,w:40,h:30,label:'去我的田',game:'field'},
-            {id:'exit',x:190,y:820,w:100,h:36,label:'走出山门',to:'outer',spawn:{x:188,y:262,face:'down'}}],
+            {id:'exit',x:190,y:820,w:100,h:36,label:'走出山门',to:'outer',spawn:{x:188,y:270,face:'down'}}],
  },
  east:{key:'map_east',name:'东院 · 抄经堂',w:480,h:856,ambient:'court',
   spawn:{x:62,y:522,face:'right'},

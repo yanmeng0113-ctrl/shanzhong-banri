@@ -14,7 +14,7 @@ try{for(const [name,width,height] of [['desktop',1280,800],['mobile390',390,844]
  const done=async id=>page.evaluate(id=>!!Tasks.state().done[id],id);
  const shot=async label=>{const p=path.join(out,prefix+name+'-'+label+'.png');await page.screenshot({path:p});return p};
  const close=async()=>{await click('#resClose');await click('#mgExit');await page.waitForFunction(()=>!Game.mg)};
- await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await click('#enter');
+ await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await click('#enter');
  if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
  await page.waitForFunction(()=>window.__world&&window.__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');
  const R=report.cases[name]={errors,scenes:{}};

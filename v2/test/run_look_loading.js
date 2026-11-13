@@ -17,7 +17,7 @@ const base = process.argv[2] || 'http://127.0.0.1:18940/';
       await blocked;
       await route.continue();
     });
-    await page.goto(base + '?reset&days=1', {waitUntil: 'domcontentloaded'});
+    await page.goto(base + '?dev&reset&days=1', {waitUntil: 'domcontentloaded'});
     await firstRequest;
     assert.equal(await page.evaluate(() => !!window.__booted), false, '角色素材仍在加载');
     await page.fill('#nick', '山中客');

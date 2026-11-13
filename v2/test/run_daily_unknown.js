@@ -14,7 +14,7 @@ console.log('REPORT',path.join(out,prefix+'report.json'));
    Storage.prototype.getItem=function(key){if(key==='yq2t_daily'&&window.__denyDailyRead)throw new DOMException('temporarily denied','SecurityError');return read.call(this,key)};
   });
   page=await context.newPage();const errors=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto(base+'?days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+  await page.goto(base+'?dev&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
   await page.fill('#nick','山中客');await page.locator('#enter').click();if(await page.locator('#lookPicker').isVisible()){
    await page.locator('[data-look-id="m_short"]').click();await page.locator('#lookConfirm').click()}
   await page.waitForFunction(()=>Game.started&&window.__world&&__world.hero);

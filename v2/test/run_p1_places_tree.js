@@ -21,7 +21,7 @@ try{browser=await chromium.launch();for(const [name,width,height] of sizes){
  const click=async selector=>{const e=page.locator(selector).first();if(width<500)await e.tap();else await e.click()};
  const shot=async suffix=>{const file=path.join(out,prefix+name+'-'+suffix+'.png');await page.screenshot({path:file});current.screenshots.push(file);return file};
  const state=()=>page.evaluate(()=>{const w=__world;return{map:w.mapId,x:w.hero.x,y:w.hero.y,target:!!w.target,guide:!!Game._taskGuide,transition:!!w._routeTransition,mg:Game.mg}});
- const login=async()=>{const url=new URL(base);url.search='?reset&days=1&date=2026-11-13&hour=10';await page.goto(url.href);await page.waitForFunction(()=>window.__booted);
+ const login=async()=>{const url=new URL(base);url.search='?dev&reset&days=1&date=2026-11-13&hour=10';await page.goto(url.href);await page.waitForFunction(()=>window.__booted);
   await page.fill('#nick','山中客');await click('#enter');if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
   await page.waitForFunction(()=>window.__world&&__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');
   assert.equal(await page.evaluate(()=>Store.NS),'yq2t_','只能使用隔离测试存档');

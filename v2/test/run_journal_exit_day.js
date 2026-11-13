@@ -3,12 +3,12 @@ const path=require('path'),fs=require('fs'),assert=require('assert/strict');
 const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
 const base=process.argv[2]||'http://127.0.0.1:18942/';
 const out=path.join(__dirname,'../../shots'),prefix='journal-exit-day-'+Date.now()+'-';fs.mkdirSync(out,{recursive:true});
-const report={ok:false,cases:{},note:'在隔离 ?days=1 测试存档中通过 ?date 切换模拟跨日，退出按钮使用真实点击。'};
+const report={ok:false,cases:{},note:'在隔离 ?dev&days=1 测试存档中通过 date 切换模拟跨日，退出按钮使用真实点击。'};
 (async()=>{const browser=await chromium.launch();let page,context,name;
  try{for(const [label,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]){
   name=label;context=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500});page=await context.newPage();
   const errors=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+  await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
   await page.fill('#nick','山中客');await page.locator('#enter').click();await page.locator('[data-look-id="m_short"]').click();await page.locator('#lookConfirm').click();
   await page.waitForFunction(()=>Game.started&&window.__world&&__world.hero);
   if(await page.locator('#tripSkip').isVisible())await page.locator('#tripSkip').click();

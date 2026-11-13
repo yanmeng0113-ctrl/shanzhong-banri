@@ -67,7 +67,7 @@ console.log('REPORT', reportPath);
         await page.waitForFunction(map => window.__world?.mapId === map && __world.hero && __world.hero !== window.__previousHero, map, { timeout: 20000 });
       };
 
-      const u = new URL(base); u.search = '?reset&days=1&date=2026-11-12&hour=10';
+      const u = new URL(base); u.search = '?dev&reset&days=1&date=2026-11-12&hour=10';
       await page.goto(u.href, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__booted, null, { timeout: 30000 });
       const initial = result.states.beforeClick = await state();
       assert.equal(initial.context, null); assert.equal(initial.audios.length, 0); assert.equal(initial.plays.length, 0); assert.equal(responses.length, 0);

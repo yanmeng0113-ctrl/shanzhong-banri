@@ -82,7 +82,7 @@ console.log('REPORT',REPORT);
   };
 
   // ================= Z5 钓鱼反馈 =================
-  await login('?reset&days=3&date=2026-11-12&hour=10');
+  await login('?dev&reset&days=3&date=2026-11-12&hour=10');
   await seed();
   await pg.evaluate(()=>{__world.scene.restart({map:'court',spawn:{x:140,y:650,face:'left'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='court'&&__world.hero,null,{timeout:15000});
@@ -153,7 +153,7 @@ console.log('REPORT',REPORT);
 
   // ================= Z6 道观引导 + 入口标记 + 地图可点 =================
   // 新会话，不跳过引导
-  await login('?days=3&date=2026-11-12&hour=10',true);
+  await login('?dev&days=3&date=2026-11-12&hour=10',true);
   await pg.evaluate(()=>{Store.set('visited',['dao','foot','outer','court','east']);Store.set('dao_guide',0)});
   await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:240,y:500,face:'up'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
@@ -203,7 +203,7 @@ console.log('REPORT',REPORT);
   await mgExit();
 
   // ================= Z7 夜里点亮 =================
-  await login('?days=3&date=2026-11-12&hour=20');
+  await login('?dev&days=3&date=2026-11-12&hour=20');
   await pg.evaluate(()=>{Store.set('visited',['dao','foot','outer','court','east']);Store.set('dao_guide',1);Store.set('stars',[]);Store.set('coach_done',1)});
   await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:360,y:420,face:'up'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});

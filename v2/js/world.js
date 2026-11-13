@@ -1,9 +1,19 @@
 // 可走动的大地图场景：键盘 / 虚拟摇杆 / 点地移动；跟随镜头；进门切场景。
+// 用前景真实 alpha 的少量人体区域采样，避免仅凭矩形范围在透明树枝间误亮。
+const GINKGO_MARKER_SAMPLES=[[-8,-34],[0,-34],[8,-34],[-8,-25],[0,-25],[8,-25],[-8,-16],[0,-16],[8,-16],[-5,-7],[0,-7],[5,-7]];
+function ginkgoCoversHero(mask,hero,depth){
+ if(!mask||!hero||hero.y>=depth)return false;
+ let covered=0;for(const [dx,dy] of GINKGO_MARKER_SAMPLES){const x=Math.round(hero.x+dx),y=Math.round(hero.y+dy);
+  if(x>=0&&y>=0&&x<mask.width&&y<mask.height&&mask.data[(y*mask.width+x)*4+3]>80&&++covered>=3)return true}
+ return false;
+}
 class WorldScene extends Phaser.Scene{
  constructor(){super('World')}
  init(d){this.mapId=d.map||'outer';this.spawn=d.spawn||null}
  create(){
   const M=this.M=MAPS[this.mapId];
+  this.ginkgoLocator=null;this.ginkgoAlpha=null;
+  const navToastScope=this._navToastScope={};this.events.once('shutdown',()=>Game.ui.clearToast(navToastScope));
   this.add.image(0,0,M.key).setOrigin(0);
   this.physics.world.setBounds(0,0,M.w,M.h);
   this.walls=this.physics.add.staticGroup();
@@ -56,10 +66,26 @@ class WorldScene extends Phaser.Scene{
    const glow=this.add.ellipse(454,582,52,12,0xffdf96,.33).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
    this.tweens.add({targets:[door,glow],alpha:{from:.55,to:1},duration:1100,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
+  if(this.mapId==='dao'){
+   // 牌坊与底图同源：只重绘屋顶、横梁和两根柱子，门洞中的道路保持透明。
+   // 人物脚位在柱基以北时显示于牌坊后方，不改变碰撞或寻路。
+   const shape=this.make.graphics({x:0,y:0,add:false});shape.fillStyle(0xffffff);
+   shape.fillPoints([{x:176,y:646},{x:178,y:650},{x:182,y:650},{x:188,y:647},{x:188,y:627},{x:185,y:626},{x:183,y:621},{x:183,y:619},{x:185,y:618},{x:190,y:623},{x:196,y:626},{x:198,y:624},{x:198,y:613},{x:199,y:611},{x:201,y:611},{x:203,y:615},{x:208,y:617},{x:265,y:617},{x:270,y:615},{x:273,y:611},{x:275,y:611},{x:277,y:615},{x:277,y:624},{x:280,y:626},{x:286,y:624},{x:290,y:619},{x:292,y:619},{x:292,y:625},{x:290,y:630},{x:290,y:646},{x:296,y:649},{x:300,y:648},{x:300,y:645},{x:301,y:644},{x:302,y:649},{x:300,y:653},{x:296,y:657},{x:286,y:662},{x:190,y:662},{x:180,y:657},{x:177,y:653}],true);
+   shape.fillRect(195,661,86,16);
+   shape.fillRect(194,676,17,62);shape.fillRect(265,676,17,62);
+   const mask=shape.createGeometryMask();
+   this.daoGateOccluder=this.add.image(0,0,M.key).setOrigin(0).setDepth(738).setMask(mask);
+   this.events.once('shutdown',()=>{mask.destroy();shape.destroy()});
+  }
   if(this.mapId==='east'){
    // 银杏同样烘焙在底图；透明前景取自原图树叶和树干，脚位越过树根后角色才走到树前。
    // 不添加树冠碰撞，避免改变下方通路；透明区域保留树枝间的空隙。
    this.ginkgoOccluder=this.add.image(0,0,'east_ginkgo_front').setOrigin(0).setDepth(510);
+   // 前景遮住角色时，在树层之上显示脚下定位圈；原画面与角色排序不变。
+   this.ginkgoAlpha=null;
+   try{const src=this.textures.get('east_ginkgo_front').getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;
+    const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(src,0,0);this.ginkgoAlpha=cx.getImageData(0,0,cv.width,cv.height)}catch(e){/* 遮挡检测不可用时不影响行走 */}
+   this.ginkgoLocator=this.add.ellipse(0,0,24,10,0x2b1d16,.55).setStrokeStyle(2,0xffe6a6,1).setDepth(511).setVisible(false);
    // 月洞门与墙体烘焙在底图中；从同一底图按门框轮廓取前景，角色脚位决定前后层次。
    const shape=this.make.graphics({x:0,y:0,add:false});shape.fillStyle(0xffffff);
    shape.fillRect(0,397,117,33);
@@ -141,7 +167,7 @@ class WorldScene extends Phaser.Scene{
  navigateTo(x,y,after,options={}){
   const h=this.hero,route=WorldPath.find(this.navMap,{x:h.x,y:h.y},{x,y},options);
   this.target=null;this._navProgress=null;this._selectedHot=null;
-  if(!route.points.length){Game.ui.toast('那里过不去');return false}
+  if(!route.points.length){Game.ui.toast('那里过不去',3200,this._navToastScope);return false}
   if(route.recovered){h.body.reset(route.start.x,route.start.y);h.setVelocity(0,0)}
   const points=route.points.slice(),first=points.shift();
   this.target={...first,path:points,reached:route.reached,after,guideToken:options.guideToken,onFailure:options.onFailure};this.ring(x,y);return route.reached;
@@ -177,7 +203,7 @@ class WorldScene extends Phaser.Scene{
    else if(this.target){const dx=this.target.x-h.x,dy=this.target.y-h.y,nav=Array.isArray(this.target.path);
     if(Math.hypot(dx,dy)<(nav?2:6)){
      if(nav&&this.target.path.length){const next=this.target.path.shift();this.target.x=next.x;this.target.y=next.y}
-     else{const t=this.target;this.target=null;this._navProgress=null;if(t.reached===false)Game.ui.toast('那里过不去');else if(t.after)t.after()}
+     else{const t=this.target;this.target=null;this._navProgress=null;if(t.reached===false)Game.ui.toast('那里过不去',3200,this._navToastScope);else if(t.after)t.after()}
     }else{vx=dx;vy=dy}}
    if((Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER))&&this.hot)Game.ui.act()}
   else if(Dialog.open){const advance=Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER);if(advance&&Dialog.canAdvance())Dialog.next()}
@@ -189,9 +215,10 @@ class WorldScene extends Phaser.Scene{
   // 实际位置而不是仅依赖物理 blocked 标志，防止动态障碍或角落卡住输入。
   if(this.target&&!Game.ui.blocked()){
    const p=this._navProgress;if(!p||Math.hypot(h.x-p.x,h.y-p.y)>3)this._navProgress={x:h.x,y:h.y,at:time};
-   else if(time-p.at>1000){const t=this.target;this.target=null;this._navProgress=null;if(t.onFailure)t.onFailure();Game.ui.toast('那里过不去')}
+   else if(time-p.at>1000){const t=this.target;this.target=null;this._navProgress=null;if(t.onFailure)t.onFailure();Game.ui.toast('那里过不去',3200,this._navToastScope)}
   }else this._navProgress=null;
   h.setDepth(h.y);this.shadow.setPosition(Math.round(h.x),Math.round(h.y)-1).setDepth(h.y-1);
+  if(this.ginkgoLocator)this.ginkgoLocator.setPosition(Math.round(h.x),Math.round(h.y)-1).setVisible(ginkgoCoversHero(this.ginkgoAlpha,h,510));
   const LF=this.M.leafFall;if(LF){this.leafT-=dt;if(this.leafT<=0){this.leafT=LF.every*(.6+Math.random()*.8);const l=this.add.image(LF.x+Math.random()*LF.w,LF.y+Math.random()*LF.h*.5,LF.keys[Math.floor(Math.random()*LF.keys.length)]).setDepth(8000).setAngle(Math.random()*360);
     l.t=0;l.ph=Math.random()*6.28;l.gy=l.y+LF.drop*(.7+Math.random()*.6);this.falling.push(l)}
    const s=dt/1000;this.falling=this.falling.filter(l=>{l.t+=s;if(l.y<l.gy){l.y+=20*s;l.x+=Math.sin(l.t*2.1+l.ph)*18*s;l.angle+=Math.cos(l.t*2.1+l.ph)*140*s;l.scaleY=.5+.5*Math.abs(Math.cos(l.t*2.7+l.ph))}else{l.setDepth(3);l.alpha-=s*.25}

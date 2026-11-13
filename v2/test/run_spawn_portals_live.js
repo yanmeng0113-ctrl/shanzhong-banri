@@ -32,7 +32,7 @@ const file=path.join(out,prefix+'report.json');console.log('REPORT',file);
    const freshState=async label=>{const s=await state();assert.equal(s.map,'foot');assert.equal(s.ns,'yq2t_');assert.ok(Math.abs(s.x-240)<3&&Math.abs(s.y-780)<3,`${label} 应在山下中央：${JSON.stringify(s)}`);assert.equal(s.face,'up');report.cases[name][label]=s;await shot(label)};
    const fixture=async(map,spawn)=>{await page.evaluate(({map,spawn})=>{if(Store.NS!=='yq2t_')throw Error('禁止操作正式存档');window.__spawnPortalOldHero=__world.hero;__world.scene.restart({map,spawn})},{map,spawn});await page.waitForFunction(map=>__world.mapId===map&&__world.hero&&__world.hero!==window.__spawnPortalOldHero,map);await page.waitForTimeout(500)};
 
-   const u=new URL(base);u.search='?reset&days=1&date=2026-11-12&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});
+   const u=new URL(base);u.search='?dev&reset&days=1&date=2026-11-12&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});
    await page.fill('#nick','山下客');await click('#enter');await page.locator('#lookPicker').waitFor({state:'visible'});await click('[data-look-id="m_short"]');await click('#lookConfirm');await waitWorld();await freshState('new-start');
    // 顶栏点击只打开/关闭面板，不应把点击透传成世界移动或误入场景。
    const beforeHud=await state();await click('#btnMap');await page.locator('#map').waitFor({state:'visible'});await page.waitForTimeout(300);await click('#map .x');await page.locator('#map').waitFor({state:'hidden'});await page.waitForTimeout(400);

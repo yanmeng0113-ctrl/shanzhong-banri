@@ -32,7 +32,7 @@ console.log('REPORT', reportPath);
     await page.waitForTimeout(600);
    };
    const sceneTexts = () => page.evaluate(() => __world.children.list.filter(item => typeof item.text === 'string' && item.visible).map(item => ({text: item.text, x: item.x, y: item.y})));
-   await page.goto(base + '?reset&days=1&date=2026-11-12&hour=10');
+   await page.goto(base + '?dev&reset&days=1&date=2026-11-12&hour=10');
    await page.waitForFunction(() => window.__booted);
    await page.fill('#nick', '山中客');
    await click('#enter');

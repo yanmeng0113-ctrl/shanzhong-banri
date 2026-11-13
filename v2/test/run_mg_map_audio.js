@@ -5,7 +5,7 @@ const base=process.argv[2]||'http://127.0.0.1:18942/';
 (async()=>{const browser=await chromium.launch();try{
  const page=await browser.newPage({viewport:{width:375,height:667}}),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
- await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');
+ await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');
  await page.waitForFunction(()=>window.__world&&window.__world.hero);await page.click('#tripSkip');if(await page.locator('#coachOk').isVisible())await page.click('#coachOk');
  await page.evaluate(()=>Game.startMinigame('zen'));await page.waitForFunction(()=>window.__zen&&__zen.man);await page.click('#mgBtnRow button[data-id="sit"]');
  await page.waitForFunction(()=>__zen.chant.audio&&!__zen.chant.audio.paused,null,{timeout:8000});await page.click('#mgMap');

@@ -1,4 +1,4 @@
-// ?fastsit 单独使用的端到端隔离与加速验证；真实点击坐下及起身。
+// ?dev&fastsit 的端到端隔离与加速验证；真实点击坐下及起身。
 const path=require('path'),fs=require('fs'),assert=require('assert/strict');
 const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
 const base=process.argv[2]||'http://127.0.0.1:18942/',out=path.join(__dirname,'../../shots'),prefix='daily-fastsit-'+Date.now()+'-';
@@ -9,7 +9,7 @@ try{for(const [name,width,height] of [['desktop',1280,800],['mobile390',390,844]
  await context.addInitScript(()=>localStorage.setItem('yq2_nick',JSON.stringify('真实存档不变')));page=await context.newPage();const errors=[];
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
  const click=async s=>{const e=page.locator(s).first();if(mobile)await e.tap();else await e.click()};
- await page.goto(base+'?reset&fastsit&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+ await page.goto(base+'?dev&reset&fastsit&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
  assert.equal(await page.evaluate(()=>Store.NS),'yq2t_');assert.equal(await page.evaluate(()=>Store.P.has('days')),false);
  await page.fill('#nick','山中客');await click('#enter');if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm')}
  await page.waitForFunction(()=>window.__world&&window.__world.hero);if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');

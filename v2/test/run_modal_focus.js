@@ -17,7 +17,7 @@ const cycle=async(selector)=>{const buttons=page.locator(selector+' button:visib
 const cancelFrom=async(opener)=>{await page.locator(opener).focus();await page.keyboard.press('Enter');assert(await page.locator('#exitConfirm').isVisible());await cycle('#exitConfirm');
  await page.locator('#exitCancel').focus();await page.keyboard.press('Enter');await page.waitForFunction(s=>document.activeElement===document.querySelector(s),opener,{timeout:3000});
 };
-await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');await page.waitForFunction(()=>window.__world&&Game.started);
+await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','山中客');await page.click('#enter');await page.click('[data-look-id="m_short"]');await page.click('#lookConfirm');await page.waitForFunction(()=>window.__world&&Game.started);
 await page.locator('#trip').waitFor({state:'visible'});if(process.env.FOCUS_PROBE)await page.locator('#tripMute').focus();await cycle('#trip');await cancelFrom('#tripExit');
 await page.locator('#tripSkip').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#trip').isVisible(),false);assert(await page.locator('#coach').isVisible());assert.equal(await activeId(),'coachOk','去向卡关闭后应聚焦操作提示');await page.keyboard.press('Enter');
 await cancelFrom('#btnExit');

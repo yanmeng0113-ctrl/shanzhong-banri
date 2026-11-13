@@ -22,7 +22,7 @@ console.log('REPORT',reportPath);
   let release,seen;const gate=new Promise(r=>release=r),requested=new Promise(r=>seen=r);
   await page.route('**/assets/looks/m_short_walk.png',async route=>{seen();await gate;await route.continue()});
   try{
-   await page.goto(base+'?reset&days=1',{waitUntil:'domcontentloaded'});
+   await page.goto(base+'?dev&reset&days=1',{waitUntil:'domcontentloaded'});
    await requested;
    report.externalAppScripts=await page.evaluate(()=>[...document.scripts].some(s=>/\/js\/world\.js(?:\?|$)/.test(s.src)));
    const progress=page.locator('#loadProgress'),status=page.locator('#loadStatus');
@@ -44,7 +44,7 @@ console.log('REPORT',reportPath);
   // 资源缺失时进度状态必须明确失败，不能显示就绪或进入空白选角。
   active='asset404';context=await browser.newContext({viewport:{width:375,height:667}});page=await context.newPage();
   await page.route('**/assets/looks/m_short_walk.png',route=>route.fulfill({status:404,body:''}));
-  await page.goto(base+'?reset&days=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});
+  await page.goto(base+'?dev&reset&days=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});
   assert.match(await page.locator('#loadStatus').innerText(),/失败|未能|出错/);
   assert.doesNotMatch(await page.locator('#loadStatus').innerText(),/就绪|完成/);
   await page.fill('#nick','山中客');await page.click('#enter');assert.equal(await page.locator('#lookPicker').isVisible(),false);
@@ -53,7 +53,7 @@ console.log('REPORT',reportPath);
   // Phaser 脚本无法执行时，提示必须由它之前的 HTML 逻辑提供。
   active='phaser404';context=await browser.newContext({viewport:{width:375,height:667}});page=await context.newPage();
   await page.route('**/lib/phaser.min.js',route=>route.fulfill({status:404,body:''}));
-  await page.goto(base+'?reset&days=1',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'?dev&reset&days=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>/失败|未能|出错/.test(document.querySelector('#loadStatus')?.textContent||''),null,{timeout:10000});
   assert.equal(await page.evaluate(()=>!!window.__booted),false);
   await page.screenshot({path:path.join(output,prefix+'phaser404.png')});report.cases.phaser404={ok:true};await context.close();context=null;page=null;
@@ -62,7 +62,7 @@ console.log('REPORT',reportPath);
   for(const script of report.externalAppScripts?['world','slips']:[]){
    active=script+'404';context=await browser.newContext({viewport:{width:375,height:667}});page=await context.newPage();
    await page.route('**/js/'+script+'.js',route=>route.fulfill({status:404,body:''}));
-   await page.goto(base+'?reset&days=1',{waitUntil:'domcontentloaded'});
+   await page.goto(base+'?dev&reset&days=1',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>/失败|未能|出错/.test(document.querySelector('#loadStatus')?.textContent||''),null,{timeout:10000});
    await page.waitForTimeout(1000);
    assert.doesNotMatch(await page.locator('#loadStatus').innerText(),/就绪|完成/);
@@ -74,7 +74,7 @@ console.log('REPORT',reportPath);
 
   active='phaserInvalid';context=await browser.newContext({viewport:{width:375,height:667}});page=await context.newPage();
   await page.route('**/lib/phaser.min.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:'/* missing Phaser */'}));
-  await page.goto(base+'?reset&days=1',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'?dev&reset&days=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>/失败|未能|出错/.test(document.querySelector('#loadStatus')?.textContent||''),null,{timeout:10000});
   assert.equal(await page.evaluate(()=>!!window.__booted),false);
   await page.screenshot({path:path.join(output,prefix+'phaserInvalid.png')});report.cases.phaserInvalid={ok:true};await context.close();context=null;page=null;
@@ -84,7 +84,7 @@ console.log('REPORT',reportPath);
    const errors=[];page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
    const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
    await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:500000,uploadThroughput:187500,connectionType:'cellular4g'});
-   await page.goto(base+'?reset&days=1&hour=10',{waitUntil:'commit'});
+   await page.goto(base+'?dev&reset&days=1&hour=10',{waitUntil:'commit'});
    await page.locator('#login').waitFor({state:'visible'});await page.locator('#loadProgress').waitFor({state:'visible'});
    const firstVisibleMs=await page.evaluate(()=>Math.round(performance.now()));
    await page.screenshot({path:path.join(output,prefix+name+'-loading.png')});

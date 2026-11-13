@@ -8,7 +8,7 @@ fs.mkdirSync(out,{recursive:true});
 const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',reportPath);
 
 async function openGame(page,reset=true){
- await page.goto(base+'?'+(reset?'reset&':'')+'days=1&date=2026-11-12&hour=10',{waitUntil:'domcontentloaded'});
+ await page.goto(base+'?dev&'+(reset?'reset&':'')+'days=1&date=2026-11-12&hour=10',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__booted);
  await page.locator('#nick').fill('山中客');await page.locator('#enter').click();
  if(await page.locator('#lookPicker').isVisible()){
@@ -84,7 +84,7 @@ async function openGame(page,reset=true){
   await openGame(page,false);await page.locator('#journal').waitFor({state:'visible',timeout:8000});
   assert.match(await page.locator('#journal').innerText(),/薄荷茶/);await page.locator('#journalClose').click();
   await page.evaluate(()=>Store.set('journal_notice',{date:'2026-11-12',status:'pending'}));
-  await page.goto(base+'?days=1&date=2026-11-13&hour=10');await page.waitForFunction(()=>window.__booted);
+  await page.goto(base+'?dev&days=1&date=2026-11-13&hour=10');await page.waitForFunction(()=>window.__booted);
   await page.locator('#nick').fill('山中客');await page.locator('#enter').click();
   await page.waitForFunction(()=>Game.started&&window.__world&&__world.hero);
   if(await page.locator('#tripSkip').isVisible())await page.locator('#tripSkip').click();

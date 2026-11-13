@@ -200,8 +200,9 @@ button{font-family:inherit;cursor:pointer}
 #bagTitle{font-size:16px;color:#ffd896;margin:0 34px 6px 0}
 #bag .tabs{position:sticky;top:-12px;z-index:2;background:#2a221b;padding:6px 0}
 #bag .x{position:sticky;top:-6px;float:right;z-index:3;margin-right:-6px}
-#overlayControls{position:fixed;top:calc(6px + env(safe-area-inset-top));left:8px;z-index:45;display:flex;gap:5px}
+#overlayControls{position:fixed;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:45;display:flex;gap:5px}
 #overlayControls button{background:#3a2c22f2;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:6px 10px;font-size:13px}
+.ui-underlay{visibility:hidden!important;pointer-events:none!important}
 #journal{position:fixed;inset:0 0 var(--foot);z-index:40;display:flex;align-items:center;justify-content:center;padding:54px 12px 12px;background:#0008}
 #journal .journal-card{width:min(90vw,400px);max-height:100%;overflow:auto;touch-action:pan-y;background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:16px 18px;text-align:center;box-shadow:0 8px 30px #000a}
 #journalTitle{margin:0;color:#8a5a3a;font-size:20px}#journal .journal-subtitle{margin:5px 0 12px;color:#6b4a32}
@@ -223,6 +224,14 @@ button{font-family:inherit;cursor:pointer}
 
 /* P0-Z1：宽屏把选种条放左侧，与提示「先从左侧选一种种子」一致 */
 @media (min-width:700px){#mgPick{left:12px;transform:none;bottom:calc(var(--foot) + 80px);flex-direction:column;width:auto;max-width:42vw}}
+
+/* 丹房方子可查看材料缺口；长列表在可用高度内滚动，不影响药圃选种条。 */
+#mgPick.danPick{max-height:calc(100dvh - var(--foot) - 155px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:flex-start}
+#mgPick.danPick .pk{font:inherit;font-size:13px;text-align:left;max-width:100%;min-height:40px}
+#mgPick.danPick .pk.dis{opacity:1;pointer-events:auto;border-color:#7a6a59;color:#e9e1cc}
+#mgPick.danPick .pk small{display:block;line-height:1.35}
+#mgPick.danPick .pk:focus-visible{outline:2px solid #ffd896;outline-offset:2px}
+@media (min-width:700px){#mgPick.danPick{flex-wrap:nowrap;align-items:stretch;justify-content:flex-start}#mgPick.danPick .pk{flex-shrink:0}}
 
 /* Z5 统一结果卡、Z6 道观引导与地图活动按钮 */
 #resWhy{font-size:15px;color:#3a2a1e;margin:4px 0 8px;line-height:1.55}

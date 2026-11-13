@@ -72,7 +72,7 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   };
 
   // 主图：昵称「云栖」2026-11-12 → 大吉
-  await login('云栖','?reset&days=1&date=2026-11-12&hour=10');
+  await login('云栖','?dev&reset&days=1&date=2026-11-12&hour=10');
   const computed=await pg.evaluate(()=>({a:Slips.rankOf('2026-11-12','云栖'),b:Slips.rankOf('2026-11-12','云栖'),c:Slips.rankOf('2026-11-13','云栖')}));
   R.computed=computed;
   await pg.evaluate(()=>Slips.draw());
@@ -107,7 +107,7 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   // 另外两等：山中客=小吉，阿明=吉（同日），确认三等都只从允许集合出，且两处一致
   const others={};
   for(const [nick,expect] of [['山中客','小吉'],['阿明','吉']]){
-   await login(nick,'?reset&days=1&date=2026-11-12&hour=10');
+   await login(nick,'?dev&reset&days=1&date=2026-11-12&hour=10');
    await pg.evaluate(()=>Slips.draw());
    await sleep(350);
    const s=await inspect('slip');

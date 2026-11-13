@@ -135,6 +135,40 @@ class BuildTest(unittest.TestCase):
             html = (deploy / 'site' / 'index.html').read_text(encoding='utf-8')
             self.assertIn('window.ready=true;', html)
 
+    def test_rejected_hum_candidates_are_not_published(self):
+        """已否决素材保留在源码，构建产物仅排除指定音频子树。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            samples = {
+                'audio/hum-candidates/rejected.mp3': b'rejected-audio',
+                'audio/hum-candidates/nested/source.txt': b'rejected-source',
+                'audio/other/hum-candidates/keep.mp3': b'other-audio',
+                'assets/hum-candidates/keep.png': b'other-asset',
+            }
+            for rel, data in samples.items():
+                file = src / rel
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(data)
+
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = json.loads((deploy / 'manifest.json').read_text(encoding='utf-8'))
+            files = {item['file']: item for item in manifest}
+            rejected = [rel for rel in samples if rel.startswith('audio/hum-candidates/')]
+            for rel in rejected:
+                self.assertEqual((src / rel).read_bytes(), samples[rel], '不得删除源素材')
+                self.assertNotIn(rel, files)
+                for output in ('site', 'dist'):
+                    self.assertFalse((deploy / output / rel).exists(), f'{output} 泄漏 {rel}')
+                self.assertFalse((deploy / 'b64' / (rel.replace('/', '__') + '.b64')).exists())
+            for rel in ('audio/chant/xinjing/seg01.mp3', 'audio/other/hum-candidates/keep.mp3',
+                        'assets/hum-candidates/keep.png'):
+                self.assertIn(rel, files)
+                expected = (src / rel).read_bytes()
+                for output in ('site', 'dist'):
+                    self.assertEqual((deploy / output / rel).read_bytes(), expected)
+                self.assertEqual(base64.b64decode(Path(files[rel]['b64']).read_text()), expected)
+
     def test_missing_input_fails_without_touching_previous_output(self):
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',

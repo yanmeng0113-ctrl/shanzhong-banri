@@ -34,7 +34,7 @@
 cd /workspace/healing-temple
 python3 -m http.server -d v2 18940
 # 打开 http://localhost:18940/
-# 常用：http://localhost:18940/?reset&date=2026-11-12&hour=10
+# 测试专用：http://localhost:18940/?dev&reset&date=2026-11-12&hour=10
 ```
 
 ## 构建
@@ -73,16 +73,17 @@ PREFIX=v2-regress-m3- QUICKSIT=1 node run_m3.js
 
 自测尺寸：**390×844**、**1280×800**、**375×667**。报告里 `audioBeforeTap` / `audioCtxBeforeTap` 为 `false` 才是正确结果。
 
-URL 测试参数（见 `v2/js/store.js` 等）：
+URL 测试参数须显式带 `?dev`，并使用隔离的 `yq2t_` 测试存档，不影响普通 `yq2_` 存档。没有 `dev` 但含旧测试参数的链接也会进入隔离测试存档，参数本身不生效；普通玩家请使用不带这些参数的网址。参数可组合，例如 `?dev&days=1&date=2026-11-12&hour=10`。
 
 | 参数 | 作用 |
 |---|---|
-| `?reset` | 清空当前命名空间的 localStorage |
-| `?days=N` | 改用测试前缀 `yq2t_`（与正式 `yq2_` 互不影响），并把累计登录天数设为 N |
-| `?date=YYYY-MM-DD` | 指定本地日期（每日任务、药圃跨日等） |
-| `?hour=H` | 指定小时（早课/晚课、观星台白天/夜里） |
-| `?fastsit` | 打坐 1 分钟按 1 秒算（仅测试） |
-| `?debug` | 显示碰撞框和热点 |
+| `dev` | 启用测试参数并使用隔离测试存档 |
+| `reset` | 清空测试命名空间的 localStorage |
+| `days=N` | 把测试存档的累计登录天数设为 N |
+| `date=YYYY-MM-DD` | 指定北京日期（每日任务、药圃跨日等） |
+| `hour=H` | 指定小时（早课/晚课、观星台白天/夜里） |
+| `fastsit` | 打坐 1 分钟按 1 秒算（仅测试） |
+| `debug` | 显示碰撞框和热点 |
 
 ## 硬约束
 

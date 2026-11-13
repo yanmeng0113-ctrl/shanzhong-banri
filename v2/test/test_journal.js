@@ -150,7 +150,7 @@ test('累计静坐读取失败时不覆盖旧总数和来源，恢复后合并�
 test('损坏 JSON 不当作缺键覆盖，数据修复后合并本会话操作',()=>{
  const data=new Map([['yq2t_journal_today','{'],['yq2t_daily_activity','{']]);
  const storage={getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
- const c={window:{},URLSearchParams,location:{search:'?days=1&date=2026-11-12'},localStorage:storage,Intl,Date,Math,
+ const c={window:{},URLSearchParams,location:{search:'?dev&days=1&date=2026-11-12'},localStorage:storage,Intl,Date,Math,
   Sfx:{task(){}},Game:{ui:{toast(){}},renderTasks(){}}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/store.js'),'utf8'),c);c.Store=c.window.Store;
  vm.runInNewContext(source,c);c.window.Journal.recordBell();c.window.Tasks.trackActivity('fish',1);

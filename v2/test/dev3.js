@@ -1,7 +1,7 @@
 const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const b=await chromium.launch();const W=process.argv[2]==='d'?{width:1280,height:800}:{width:390,height:844};const pg=await b.newPage({viewport:W});
 pg.on('console',m=>{if(m.type()==='error')console.log('C',m.text())});pg.on('pageerror',e=>console.log('E',e.stack||e));
-await pg.goto('http://localhost:18940/?days=1&reset&debug&fastsit');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','t');await pg.click('#enter');await sleep(800);
+await pg.goto('http://localhost:18940/?dev&days=1&reset&debug&fastsit');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','t');await pg.click('#enter');await sleep(800);
 const o='dev/d3_'+(W.width)+'_';
 await pg.evaluate(()=>__world.scene.restart({map:'east'}));await sleep(900);
 for(const [x,y] of [[240,300],[400,400],[250,620]]){await pg.evaluate(([x,y])=>{__world.hero.body.reset(x,y)},[x,y]);await sleep(700);await pg.screenshot({path:o+'east_'+y+'.png'})}

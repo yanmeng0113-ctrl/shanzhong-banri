@@ -8,7 +8,7 @@ fs.mkdirSync(out,{recursive:true});
   const ctx=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500}),page=await ctx.newPage(),errors=[];
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
   const click=async(sel)=>page.locator(sel).click();
-  await page.goto(base+'?days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+  await page.goto(base+'?dev&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
   assert.equal(await page.locator('#startFresh').isVisible(),false,'无位置存档时不应显示第二个入口');
   await page.fill('#nick','山中客');await click('#enter');await click('[data-look-id="m_short"]');await click('#lookConfirm');
   await page.waitForFunction(()=>window.__world&&__world.mapId==='foot');
@@ -53,7 +53,7 @@ fs.mkdirSync(out,{recursive:true});
   const beforeExit=await page.evaluate(()=>({total:Sit.total(),pending:Math.round(__zen.elapsed-__zen.saved)}));await click('#mgExit');await page.waitForFunction(before=>!Game.mg&&Sit.total()>=before+2,beforeExit.total,{timeout:5000});const sitAfter=await page.evaluate(()=>Sit.total()),delta=sitAfter-beforeExit.total;assert(Math.abs(delta-beforeExit.pending)<=1,`应仅提交尚未保存的 ${beforeExit.pending} 秒，实际增加 ${delta} 秒`);
   await page.evaluate(()=>Game.startMinigame('fishing'));await page.waitForFunction(()=>Game.mg==='fishing');await click('#mgMap');await click('#mapExit');await click('#exitAccept');assert(await page.locator('#login').isVisible());
   await click('#enter');await page.waitForFunction(()=>Game.started&&__world&&__world.hero);await page.evaluate(()=>Game.startMinigame('fishing'));await page.waitForFunction(()=>Game.mg==='fishing'&&Game.game.scene.isActive('Fishing'));await click('#mgExit');
-  await page.goto(base+'?reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','<b>客</b>');await click('#enter');await click('[data-look-id="m_short"]');await click('#lookConfirm');
+  await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','<b>客</b>');await click('#enter');await click('[data-look-id="m_short"]');await click('#lookConfirm');
   await page.waitForFunction(()=>window.__world&&Game.started);assert.match(await page.locator('#toast').innerText(),/<b>客<\/b>/);assert.equal(await page.locator('#toast b').count(),0,'欢迎语不能把昵称作为 HTML');
   assert.deepEqual(errors,[]);report.cases[name]={ok:true,errors};await ctx.close();
  }report.ok=true}finally{fs.writeFileSync(path.join(out,prefix+'report.json'),JSON.stringify(report,null,2));await browser.close()}

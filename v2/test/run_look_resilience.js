@@ -12,7 +12,7 @@ const base = process.argv[2] || 'http://127.0.0.1:18940/';
       Storage.prototype.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };
     });
     const page = await context.newPage();
-    await page.goto(base + '?days=1&date=2026-11-12&hour=10');
+    await page.goto(base + '?dev&days=1&date=2026-11-12&hour=10');
     await page.waitForFunction(() => window.__booted);
     await page.fill('#nick', '山中客');
     await page.click('#enter');

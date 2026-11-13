@@ -1,12 +1,12 @@
 // 私人田三尺寸验收，串行运行：node v2/test/run_field_acceptance.js [baseURL]
-// 所有页面均带 ?days=，仅使用 yq2t_ 测试命名空间；浏览器上下文相互隔离。
+// 所有页面均带 dev 与 days，仅使用 yq2t_ 测试命名空间；浏览器上下文相互隔离。
 // 种子、六格、结果卡和浇水通过真实鼠标或触摸操作；世界重启仅用于设置接近入口的测试出生点。
 const path=require('path'),fs=require('fs'),assert=require('node:assert/strict');
 const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
 const base=process.argv[2]||'http://127.0.0.1:18942/',out=path.join(__dirname,'../../shots');
 const prefix=(process.env.PREFIX||'field-acceptance-')+Date.now()+'-';fs.mkdirSync(out,{recursive:true});
 const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',reportPath);
-const url=(days,date,reset=false)=>{const u=new URL(base);u.search='';if(reset)u.searchParams.set('reset','');u.searchParams.set('days',String(days));u.searchParams.set('date',date);u.searchParams.set('hour','10');return u.href};
+const url=(days,date,reset=false)=>{const u=new URL(base);u.search='';if(reset)u.searchParams.set('reset','');u.searchParams.set('dev','');u.searchParams.set('days',String(days));u.searchParams.set('date',date);u.searchParams.set('hour','10');return u.href};
 (async()=>{const browser=await chromium.launch(),report={ok:false,base,namespace:'yq2t_',cases:{}};let context,page,name;
  try{
   for(const [size,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]){
