@@ -8,10 +8,11 @@ const LAYERS=[
  ['exitConfirm','#exitCancel'],['journal','#journalClose'],['result','#resClose'],['slip','#slipClose'],['qian','#qianClose'],
  ['trip','#tripSkip'],['coach','#coachOk'],['daoGuide','#daoSkip'],['map','[data-close="map"]'],['bag','[data-close="bag"]']
 ];
-const LOCKED=['login','lookPicker'];
 function dismiss(){
- if(!window.Game||!window.Game.started||LOCKED.some(shown))return false;
+ if(!window.Game||!window.Game.started||shown('login'))return false;
+ const lookLocked=shown('lookPicker');
  for(const [id,selector] of LAYERS){
+  if(lookLocked&&id!=='exitConfirm')return false;
   if(!shown(id))continue;
   const button=$(id).querySelector(selector);
   if(button&&!button.disabled){button.click();return true}

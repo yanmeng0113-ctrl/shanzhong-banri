@@ -43,6 +43,22 @@ test('离开确认高于山中记和地图：Esc 是取消离开，不是确认�
  assert.ok(!env.clicks.some(c=>c.includes('exitAccept')));
 });
 
+test('游戏中选角上方的离开确认先取消，下一次 Esc 保留选角',()=>{
+ const env=setup();env.show('exitConfirm','lookPicker','bag');
+ const first=env.press();assert.deepEqual(env.clicks,['exitConfirm|#exitCancel']);assert.equal(first.prevented,true);
+ env.show('lookPicker','bag');const second=env.press();assert.deepEqual(env.clicks,['exitConfirm|#exitCancel']);assert.equal(second.prevented,false);
+});
+
+test('未开始或登录仍显示时不因离开确认而解除保护',()=>{
+ const idle=setup({started:false});idle.show('exitConfirm','lookPicker');assert.equal(idle.press().prevented,false);assert.deepEqual(idle.clicks,[]);
+ const login=setup();login.show('login','exitConfirm','lookPicker');assert.equal(login.press().prevented,false);assert.deepEqual(login.clicks,[]);
+});
+
+test('选角上方的离开取消按钮不可用时不穿透关闭下层',()=>{
+ const env=setup();env.show('exitConfirm','lookPicker','bag');env.buttons['exitConfirm|#exitCancel']={disabled:true,click(){env.clicks.push('exitConfirm')}};
+ const e=env.press();assert.deepEqual(env.clicks,[]);assert.equal(e.prevented,false);
+});
+
 test('登录页、选角页打开时不响应，游戏未开始也不响应',()=>{
  for(const locked of ['login','lookPicker']){
   const env=setup();env.show('bag',locked);const e=env.press();
