@@ -75,7 +75,7 @@ const Game={
   joyShow(x,y){const j=$('joy');j.style.left=x+'px';j.style.top=(y)+'px';j.classList.remove('hidden');Game.ui.joyKnob(0,0)},
   joyKnob(dx,dy){$('knob').style.transform='translate('+dx+'px,'+dy+'px)'},
   joyHide(){$('joy').classList.add('hidden')},
-  toast(html,ms=3200,scope=null){const el=$('toast');el.innerHTML=html;el.style.top=$('mg').classList.contains('hidden')?'':'calc(92px + env(safe-area-inset-top))';el.classList.add('on');clearTimeout(Game.ui._tt);Game.ui._toastScope=scope;Game.ui._tt=setTimeout(()=>{el.classList.remove('on');Game.ui._tt=null},ms)},
+  toast(html,ms=3200,scope=null){const el=$('toast');Game.ui._toastVersion=(Game.ui._toastVersion||0)+1;el.innerHTML=html;el.style.top=$('mg').classList.contains('hidden')?'':'calc(92px + env(safe-area-inset-top))';el.classList.add('on');clearTimeout(Game.ui._tt);Game.ui._toastScope=scope;Game.ui._tt=setTimeout(()=>{el.classList.remove('on');Game.ui._tt=null},ms)},
   clearToast(scope){if(!scope||Game.ui._toastScope!==scope)return;const el=$('toast');clearTimeout(Game.ui._tt);Game.ui._tt=null;Game.ui._toastScope=null;
     el.style.transition='none';el.classList.remove('on');void el.offsetWidth;el.style.transition=''},
   hint(t){const h=$('hint');if(!t){h.classList.add('hidden');return}h.textContent=t;h.classList.remove('hidden')},
@@ -103,7 +103,7 @@ const Game={
   const touch=matchMedia('(pointer:coarse)').matches;
   Game.ui.hint(touch?'点地面或拖动即可走动 · 点上方地图看看':'方向键 / WASD 或点地面走动 · 走近后点上方按钮或按空格 / E');
   setTimeout(()=>Game.ui.hint(''),12000);
-  if(Store.get('visits',0)===0)Game.ui.toast('欢迎，'+escapeText(n)+'。慢慢走，随处看看。');Store.set('visits',Store.get('visits',0)+1);
+  Game._welcomeToastScope=null;if(Store.get('visits',0)===0){Game._welcomeToastScope={};Game.ui.toast('欢迎，'+escapeText(n)+'。慢慢走，随处看看。',3200,Game._welcomeToastScope)}Store.set('visits',Store.get('visits',0)+1);
  },
  lastLocation(){const v=Store.get('last_pos',null);if(!v||!MAPS[v.map]||!Number.isFinite(v.x)||!Number.isFinite(v.y))return null;const m=MAPS[v.map];if(v.x<0||v.y<0||v.x>m.w||v.y>m.h)return null;return {map:v.map,x:v.x,y:v.y,face:['up','down','left','right'].includes(v.face)?v.face:'up'}},
  saveLocation(w=window.__world){if(!Game.started||!w||!w.hero||!MAPS[w.mapId])return;Store.set('last_pos',{map:w.mapId,x:w.hero.x,y:w.hero.y,face:w.face})},
@@ -199,9 +199,9 @@ const Game={
  coach(touch){$('coachTxt').innerHTML=(touch?'<p>· <b>轻点地面</b>：走过去</p><p>· <b>按住拖动</b>：像摇杆一样走</p>':'<p>· <b>方向键 / WASD</b> 或 <b>点地面</b>：走动</p>')
    +'<p>· <b>靠近场景入口</b>：自动进入下一处</p><p>· 走到人物或活动点旁，点中间上方的按钮互动</p><p>· 点上方 <b>地图</b>：查看山中地点和活动，也可以让地图带路</p>';$('coach').classList.remove('hidden');Game._coachT=performance.now()},
  coachDone(){$('coach').classList.add('hidden');Store.set('coach_done',1)},
- onWorldReady(w){Mini.setWorld(w);w.events.once('shutdown',()=>Game.saveLocation(w));const v=Store.get('visited',[]),first=!v.includes(w.mapId);if(first){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}
+ onWorldReady(w){Mini.setWorld(w);w.events.once('shutdown',()=>Game.saveLocation(w));const introScope={};w._introToastScope=introScope;w.events.once('shutdown',()=>Game.ui.clearToast(introScope));const v=Store.get('visited',[]),first=!v.includes(w.mapId);if(first){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}
   if(Game._showTrip){Game._showTrip=false;Game.openTrip()}else if(!Store.get('coach_done',0))Game.coach(matchMedia('(pointer:coarse)').matches);
-  if(first){const tips={foot:'岔路口：左路去云栖小院，右路去青崖小观。',outer:'山门外：可以和知了聊聊天，继续往上走。',court:'云栖小院：可以钓鱼、扫叶、撞钟和求签。',east:'东院：可以抄经、静坐或去竹林听雨。',dao:'青崖小观：可以晨练、种药、制茶和观星。'};setTimeout(()=>{if(Game.started&&window.__world===w)Game.ui.toast(tips[w.mapId]||w.M.name)},1600)}
+  if(first){const tips={foot:'岔路口：左路去云栖小院，右路去青崖小观。',outer:'山门外：可以和知了聊聊天，继续往上走。',court:'云栖小院：可以钓鱼、扫叶、撞钟和求签。',east:'东院：可以抄经、静坐或去竹林听雨。',dao:'青崖小观：可以晨练、种药、制茶和观星。'},toastVersion=Game.ui._toastVersion||0;setTimeout(()=>{if(Game.started&&window.__world===w&&w._introToastScope===introScope&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('coach').classList.contains('hidden')&&$('lookPicker').classList.contains('hidden')&&(Game.ui._toastVersion||0)===toastVersion)Game.ui.toast(tips[w.mapId]||w.M.name,3200,introScope)},1600)}
   if(Game._afterTravel){const f=Game._afterTravel;Game._afterTravel=null;w.time.delayedCall(280,()=>{if(Game.started&&Game._navVersion===f.version&&w.mapId===f.mapId)f.run()})}
   if(Game._taskGuide){const g=Game._taskGuide;if(g.expectedMap===w.mapId){g.expectedMap=null;const map=w.mapId;w.time.delayedCall(280,()=>{if(Game._taskGuide===g&&w.mapId===map)Game.stepTaskGuide(g)})}else Game.cancelTaskGuide()}
   if(w.mapId==='dao'&&!Store.get('dao_guide'))Game.daoGuide(0)},
@@ -261,10 +261,10 @@ const Game={
  },
  MG:{fishing:'Fishing',muyu:'Muyu',bell:'Bell',sweep:'Sweep',copy:'Copy',zen:'Zen',rain:'Rain',taiji:'Taiji',herb:'Herb',dan:'Dan',star:'Star',qin:'Qin',jingshi:'Jingshi',hut:'Hut',field:'Field'},
  homeAllowed(id){if(id!=='hut'&&id!=='field')return true;const remaining=HomeAccess.remaining(id,Robe.days);if(!remaining)return true;Game.ui.toast('再登录 '+remaining+' 天解锁'+(id==='hut'?'我的小屋':'我的田'));return false},
- startMinigame(id){if(!Game.homeAllowed(id))return;Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);sc.sleep('World');sc.run(Game.MG[id])},
+ startMinigame(id){if(!Game.homeAllowed(id))return;Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();const w=window.__world;if(w)Game.ui.clearToast(w._introToastScope);Game.ui.clearToast(Game._welcomeToastScope);Game._welcomeToastScope=null;const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);sc.sleep('World');sc.run(Game.MG[id])},
  endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();sc.wake('World');
   const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.mapId);w.hot=null;if(w.M.plots)w.drawPlots()},
- exit(){Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;Game.saveLocation();Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();['bag','map','qian','slip','result','journal','daoGuide','coach','trip','exitConfirm','lookPicker','lookTools'].forEach(id=>$(id).classList.add('hidden'));Game._journalDate=null;Game._journalReturnFocus=null;Game._exitDate=null;Game._mapOpen=false;Game._mapPausedMg=null;Game._mapPausedAudio=null;Game._exitPausedMg=null;Game._exitPausedAudio=null;Game._exitReturnFocus=null;Game.ui.setAct(null);Game.ui.showLogin();$('enter').focus()},
+ exit(){Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;Game.saveLocation();Game.started=false;Game.ui.clearToast(Game._welcomeToastScope);Game._welcomeToastScope=null;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();['bag','map','qian','slip','result','journal','daoGuide','coach','trip','exitConfirm','lookPicker','lookTools'].forEach(id=>$(id).classList.add('hidden'));Game._journalDate=null;Game._journalReturnFocus=null;Game._exitDate=null;Game._mapOpen=false;Game._mapPausedMg=null;Game._mapPausedAudio=null;Game._exitPausedMg=null;Game._exitPausedAudio=null;Game._exitReturnFocus=null;Game.ui.setAct(null);Game.ui.showLogin();$('enter').focus()},
 };
 window.Game=Game;
 // —— DOM 事件 ——

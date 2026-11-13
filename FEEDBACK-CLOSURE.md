@@ -275,3 +275,10 @@ Claude 自报 Python 的 5 项构建测试和 3 项资源测试通过、其 JS �
 - 线上证据两批分别备份私有 Drive，远端只核对大小、父目录和权限，未获得远端哈希；丹房/叠层补充截图另行备份。
 
 - PU03/PU04：木鱼远拍即时文字与八段锦等待态、屏幕按钮键盘激活已在 10:16 批次上线；线上各三尺寸专项、完整玩法和安全回归证据见 [PROGRESS.md](PROGRESS.md)。判定窗口、八拍计数和任务门槛未调整；模拟触摸、场景前置与未测真人听感的限制仍适用。
+
+## 2026-11-13 抚琴与加载新证据
+
+- PU07/T15：生产桌面静音真实点拨 [报告](shots/qin-free-probe-1794538395005-desktop-report.json) 确认七弦有约 2–3px 线条动画和活动计数，非零反馈；截图显示琴板在圆窗前且原琴位于桌面。增强琴弦高亮和音符的本地桌面/390/375 图片见 shots/qin-free-probe-1794542001810-desktop-report.json、shots/qin-free-probe-1794540655617-mobile390-report.json、shots/qin-free-probe-1794541454035-mobile375-report.json；减少动画 shots/qin-free-probe-1794540794594-mobile375-reduced-report.json。视觉反馈未上线，琴板位置尚未调整；场景前置、模拟触摸非真机，未做人耳听感。
+- CL03/CL04：生产 4 Mbps/150ms、一次冷/暖隔离浏览器模拟 [桌面](shots/online-loading-1794539172060-desktop-report.json)、[375](shots/online-loading-1794539768802-mobile375-report.json)。冷资源就绪约5.43/6.50秒，包含自动填入和选角的实际移动确认约8.05/8.14秒；回访约2.76/2.65秒。非真实用户测速，单次不能代表分布；不要把 blob 解码项计成网络请求。按需加载及版本化缓存风险尚待方案核实，未改变缓存或压缩音频。
+- 地点介绍/欢迎提示作用域本地测试 [桌面](shots/welcome-intro-1794542806795-desktop-report.json)、[375](shots/welcome-intro-1794542898195-mobile375-report.json)、[390](shots/welcome-intro-1794542986527-mobile390-report.json) 各覆盖四种情形；延迟案例使用隔离存档中预置引导已完成，虚构新通知仅测试覆盖边界。尚未上线。
+- 本地完整玩法回归 [失败证据](shots/gameplay-complete-1794543229068-report.json) 为八段锦首拍未命中，旧测试未记录输入到达时刻；单独带时序诊断 [报告](shots/taiji-diagnostic-1794543406123-report.json) 本次 8/8，不能反推失败那次的原因。正在补完整回归输入时序并重测。

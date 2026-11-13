@@ -220,7 +220,12 @@ button{font-family:inherit;cursor:pointer}
 #qinFree .qf-s b{flex:1;height:2px;margin-right:16px;background:linear-gradient(90deg,#d8c7a0,#f4ead2);box-shadow:0 1px 0 #0006}
 #qinFree .qf-s:nth-child(-n+4) b{height:3px}
 #qinFree .qf-s.ring b{animation:qfRing .9s ease-out}
-@keyframes qfRing{0%{transform:scaleY(2.6);background:#ffe3a3;box-shadow:0 0 10px #e9b36a}30%{transform:scaleY(.6)}55%{transform:scaleY(1.6)}100%{transform:none}}
+#qinFree .qf-s.ring::after{content:'♪';position:absolute;right:22px;top:50%;font-size:18px;color:#fff0ba;text-shadow:0 0 8px #e9b36a;pointer-events:none;animation:qfNote .9s ease-out forwards}
+@keyframes qfRing{0%{transform:scaleY(2.6);background:#fff2c5;box-shadow:0 0 0 1px #ffd896,0 0 12px #e9b36a}30%{transform:scaleY(.6)}55%{transform:scaleY(1.6)}100%{transform:none}}
+@keyframes qfNote{0%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(calc(-50% - 14px))}}
+@keyframes qfRingStill{0%{background:#fff2c5;box-shadow:0 0 0 1px #ffd896,0 0 12px #e9b36a}100%{background:linear-gradient(90deg,#d8c7a0,#f4ead2);box-shadow:0 1px 0 #0006}}
+@keyframes qfNoteStill{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#qinFree .qf-s.ring b{animation:qfRingStill .9s steps(1,end)}#qinFree .qf-s.ring::after{animation:qfNoteStill .9s steps(1,end) forwards;transform:translateY(-50%)}}
 
 /* P0-Z1：宽屏把选种条放左侧，与提示「先从左侧选一种种子」一致 */
 @media (min-width:700px){#mgPick{left:12px;transform:none;bottom:calc(var(--foot) + 80px);flex-direction:column;width:auto;max-width:42vw}}

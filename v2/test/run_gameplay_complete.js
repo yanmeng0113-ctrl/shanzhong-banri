@@ -77,18 +77,52 @@ console.log('REPORT', reportPath);
    assert(result.zen.elapsed>=2);assert(result.zen.total>=2);assert.match(result.zen.why,/坐/);
    await shot('zen');await finish();
 
-   // 晨练：逐拍点击实际方向按钮，等待整套结束与结果卡。
-   await start('taiji','__taiji');await page.waitForFunction(()=>__taiji.state==='ready');await btn('go');
-   for(let i=0;i<8;i++){
-    await page.waitForFunction(i=>__taiji.state==='play'&&__taiji.i===i&&__taiji.cur&&!__taiji.cur.done,i,{timeout:6000});
-    const direction=await page.evaluate(()=>__taiji.cur.d);await tap('.taiji-pad button[data-d="'+direction+'"]');
-    // 拍号会在下一拍开始时变化；使用持久的逐拍日志验证命中，避免错过瞬时状态。
-    await page.waitForFunction(i=>__taiji.log.length>i,i);
-    assert.equal(await page.evaluate(i=>__taiji.log[i],i),1,`第 ${i+1} 拍必须跟上`);
+   // 晨练：记录读取方向、可信指针到达和每拍结果；不修改场景、节拍或时钟。
+   await start('taiji','__taiji');await page.waitForFunction(()=>__taiji.state==='ready');
+   result.taijiTiming={method:mobile?'touchscreen.tap':'mouse.click',attempts:[],
+    limitation:'按钮坐标预先测量；测试读取内部方向并直接进入场景。逐帧监听和跨进程操作会影响时序，不代表自然试玩或真实手机。'};
+   await page.evaluate(()=>{
+    const d=window.__gameplayTaijiDiagnostic={timeOrigin:performance.timeOrigin,transitions:[],pointers:[]};
+    d.snapshot=()=>{const s=window.__taiji,c=s&&s.cur;return {perf:performance.now(),epoch:Date.now(),sceneNow:s&&s.time.now,state:s&&s.state,
+     i:s&&s.i,direction:c&&c.d,done:c&&c.done,beatT0Scene:c&&c.t0,elapsedScene:c?s.time.now-c.t0:null,log:s?[...s.log]:null,ok:s&&s.ok}};
+    let last='';const sample=()=>{const s=window.__taiji;if(!s||Game.mg!=='taiji')return;const c=s.cur,key=[s.state,s.i,c&&c.d,c&&c.done,s.log.length].join('|');
+     if(key!==last){d.transitions.push(d.snapshot());last=key}if(s.state!=='done')requestAnimationFrame(sample)};requestAnimationFrame(sample);
+    document.addEventListener('pointerdown',event=>{if(!window.Game||Game.mg!=='taiji')return;
+     const b=event.target&&event.target.closest&&event.target.closest('.taiji-pad button');if(!b)return;
+     const p={trusted:event.isTrusted,pointerType:event.pointerType,targetDirection:b.dataset.d,clientX:event.clientX,clientY:event.clientY,beforeHandler:d.snapshot()};
+     d.pointers.push(p);setTimeout(()=>{p.afterHandler=d.snapshot()},0)},true);
+   });
+   await btn('go');
+   const boxes=await page.evaluate(()=>Object.fromEntries(['up','right','down','left'].map(direction=>{
+    const b=document.querySelector('.taiji-pad button[data-d="'+direction+'"]'),r=b&&b.getBoundingClientRect();
+    return [direction,r?{x:r.x,y:r.y,width:r.width,height:r.height}:null]})));
+   result.taijiTiming.boxes=boxes;
+   try{
+    for(const direction of ['up','right','down','left'])assert(boxes[direction]&&boxes[direction].width>0&&boxes[direction].height>0,`方向按钮 ${direction} 不可见`);
+    for(let i=0;i<8;i++){
+     const attempt={beat:i+1};result.taijiTiming.attempts.push(attempt);
+     await page.waitForFunction(i=>__taiji.state==='play'&&__taiji.i===i&&__taiji.cur&&!__taiji.cur.done,i,{timeout:6000});
+     attempt.selection=await page.evaluate(()=>window.__gameplayTaijiDiagnostic.snapshot());
+     assert(attempt.selection.state==='play'&&attempt.selection.i===i&&!attempt.selection.done,`第 ${i+1} 拍读取时已切换`);
+     const box=boxes[attempt.selection.direction];assert(box,`第 ${i+1} 拍方向无坐标`);
+     attempt.point={x:box.x+box.width/2,y:box.y+box.height/2};attempt.nodeBeforeInput=Date.now();
+     if(mobile)await page.touchscreen.tap(attempt.point.x,attempt.point.y);else await page.mouse.click(attempt.point.x,attempt.point.y);
+     attempt.nodeAfterInput=Date.now();
+     attempt.pointer=await page.evaluate(i=>window.__gameplayTaijiDiagnostic.pointers[i]||null,i);
+     assert(attempt.pointer&&attempt.pointer.trusted&&attempt.pointer.pointerType===(mobile?'touch':'mouse'),`第 ${i+1} 拍缺少可信方向输入`);
+     assert(attempt.pointer.beforeHandler.state==='play'&&attempt.pointer.beforeHandler.i===i&&!attempt.pointer.beforeHandler.done&&
+      attempt.pointer.targetDirection===attempt.selection.direction,`第 ${i+1} 拍输入到达时已跨拍或目标改变`);
+     await page.waitForFunction(i=>__taiji.log.length>i,i);
+     attempt.after=await page.evaluate(()=>window.__gameplayTaijiDiagnostic.snapshot());
+     attempt.result=await page.evaluate(i=>__taiji.log[i],i);
+     assert.equal(attempt.result,1,`第 ${i+1} 拍必须跟上`);
+    }
+    await page.waitForFunction(()=>__taiji.state==='done',null,{timeout:6000});await page.locator('#result').waitFor({state:'visible'});
+    result.taiji=await page.evaluate(()=>({ok:__taiji.ok,log:__taiji.log,total:Store.get('taiji_total',0),why:document.getElementById('resWhy').innerText}));
+    assert.equal(result.taiji.ok,8);assert.deepEqual(result.taiji.log,Array(8).fill(1));assert.equal(result.taiji.total,1);
+   }finally{
+    result.taijiTiming.diagnostic=await page.evaluate(()=>{const d=window.__gameplayTaijiDiagnostic;return d?{timeOrigin:d.timeOrigin,transitions:d.transitions,pointers:d.pointers,final:d.snapshot(),win:__taiji.WIN,beat:__taiji.BEAT}:null}).catch(()=>null);
    }
-   await page.waitForFunction(()=>__taiji.state==='done',null,{timeout:6000});await page.locator('#result').waitFor({state:'visible'});
-   result.taiji=await page.evaluate(()=>({ok:__taiji.ok,log:__taiji.log,total:Store.get('taiji_total',0),why:document.getElementById('resWhy').innerText}));
-   assert.equal(result.taiji.ok,8);assert.deepEqual(result.taiji.log,Array(8).fill(1));assert.equal(result.taiji.total,1);
    await shot('taiji');await finish();
 
    // 丹房：准备两份薄荷作为库存前置，实际选配方并点炉子六次。
