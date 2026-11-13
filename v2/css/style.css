@@ -13,11 +13,14 @@ button{font-family:inherit;cursor:pointer}
 #who #place{opacity:.75;margin-left:8px}
 #hud .btns{display:flex;gap:6px;pointer-events:auto}
 #hud button,#mgTop button{background:#3a2c22e6;color:#fff3d6;border:1px solid #8a6f52;border-radius:9px;padding:6px 10px;font-size:13px;min-height:32px}
-#act{position:fixed;right:16px;bottom:calc(var(--foot) + 22px);z-index:11;background:#e9b36a;color:#2b1d16;border:2px solid #fff3d6;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:600;box-shadow:0 4px 18px #0007;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{transform:scale(1.05)}}
+/* 互动入口固定在顶栏下方居中，长文案与操作提示顺序排列。 */
+#worldActions{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);z-index:11;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(94vw,520px);pointer-events:none}
+#act{position:relative;top:0;max-width:100%;pointer-events:auto;background:#e9b36a;color:#2b1d16;border:2px solid #fff3d6;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:600;line-height:1.4;text-align:center;overflow-wrap:anywhere;box-shadow:0 4px 18px #0007;animation:act-pulse 1.6s ease-in-out infinite}
+@keyframes act-pulse{50%{box-shadow:0 4px 18px #0007,0 0 0 5px #e9b36a33}}
 #joy{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#fff3d61c;border:2px solid #fff3d655;z-index:9;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff3d6aa;border:2px solid #2b1d1688}
-#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 12px);z-index:8;font-size:12px;color:#e9e1cccc;background:#1d231d99;padding:4px 10px;border-radius:8px;pointer-events:none;white-space:nowrap}
+#hint{position:relative;top:0;max-width:100%;font-size:12px;color:#e9e1cccc;background:#1d231d99;padding:4px 10px;border-radius:8px;pointer-events:none;white-space:normal;text-align:center}
+@media (prefers-reduced-motion:reduce){#act{animation:none}}
 .panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 10px);width:min(94vw,440px);max-height:70vh;overflow:auto;background:var(--panel);border:1px solid #8a6f52;border-radius:14px;padding:12px 14px;z-index:20;box-shadow:0 8px 30px #0009}
 .panel .x{position:absolute;right:8px;top:6px;background:none;border:0;color:#c9bda2;font-size:22px}
 .tabs{display:flex;gap:6px;margin:0 30px 8px 0}.tabs button{flex:1;background:#3a2c22;color:#c9bda2;border:1px solid #6b5640;border-radius:8px;padding:6px;font-size:14px}.tabs button.on{color:#2b1d16;background:var(--gold);border-color:var(--gold)}
@@ -32,6 +35,7 @@ button{font-family:inherit;cursor:pointer}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast b{color:#ffd896}
 #mg{position:fixed;left:0;right:0;top:0;bottom:var(--foot);z-index:15;pointer-events:none;display:flex;flex-direction:column}
 #mgTop{display:flex;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 6px;pointer-events:auto}
+#mgControls{display:flex;gap:4px;flex:none}#mgControls button{padding:6px 7px;font-size:12px}#mgTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mgTitle{flex:1;font-size:15px;text-shadow:0 1px 3px #000}
 #mgInfo{text-align:center;font-size:14px;color:#ffe9bf;text-shadow:0 1px 3px #000;min-height:20px;width:fit-content;max-width:94vw;margin:0 auto;padding:3px 12px;border-radius:9px;background:rgba(22,18,14,.62)}
 #mgInfo:empty{background:none}
@@ -47,11 +51,26 @@ button{font-family:inherit;cursor:pointer}
 #login .card{width:min(92vw,360px);background:#2a221bf2;border:1px solid #8a6f52;border-radius:16px;padding:22px 20px;text-align:center}
 #login h1{margin:0;font-size:30px;letter-spacing:.3em;font-weight:600;color:#fff3d6}
 #login .tag{font-size:13px;color:#c9bda2;margin:6px 0 18px}
+#loadProgress{display:block;width:100%;height:8px;accent-color:var(--gold)}
+#loadStatus{min-height:16px;margin:5px 0 10px;font-size:12px;color:#c9bda2}
 #login label{display:block;text-align:left;font-size:13px;color:#c9bda2;margin-bottom:6px}
 #login input{width:100%;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid #8a6f52;background:#1d1813;color:#fff3d6;outline:none;-webkit-user-select:text;user-select:text}
 #login .err{color:#e8987a;font-size:12px;min-height:16px;margin:4px 0}
 #login #enter{width:100%;font-size:17px;padding:11px;border-radius:10px;border:0;background:var(--gold);color:#2b1d16;font-weight:600}
+#startFresh{width:100%;margin-top:8px;background:transparent;color:#f3ecdf;border:1px solid #8a6f52;border-radius:10px;padding:9px}
 #login .small{font-size:11px;color:#9a948a;margin-top:12px;line-height:1.6}
+#lookOpen{background:#3a2c22;color:#ffd896;border:1px solid #8a6f52;border-radius:8px;padding:7px 10px;margin-bottom:5px}
+#lookPicker{position:fixed;inset:0 0 var(--foot);z-index:45;display:flex;align-items:center;justify-content:center;padding:12px;background:#151a15db}
+.look-card{width:min(94vw,460px);max-height:100%;overflow:auto;touch-action:pan-y;background:#2a221b;border:1px solid #8a6f52;border-radius:16px;padding:16px;color:#f3ecdf}
+.look-card h2{font-size:20px;color:#fff3d6;margin:0 0 4px}.look-card p{font-size:13px;color:#c9bda2;margin:0 0 10px;line-height:1.5}
+#lookTools{display:flex;justify-content:flex-end;gap:5px;margin-bottom:6px}#lookTools button{background:#3a2c22;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:6px 10px}
+.look-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.look-choice{min-height:70px;display:flex;align-items:center;gap:8px;text-align:left;background:#3a2c22;color:#fff3d6;border:1px solid #6b5640;border-radius:10px;padding:4px 8px;font-size:13px}
+.look-choice[aria-pressed="true"],.look-skins button[aria-pressed="true"]{border-color:#ffd896;box-shadow:0 0 0 1px #ffd896 inset;background:#6b4c31}
+.look-choice canvas{width:56px;height:56px;image-rendering:pixelated;flex:none}
+.look-skin-label{font-size:13px;color:#c9bda2;margin:10px 0 5px}.look-skins,.look-actions{display:flex;gap:7px;flex-wrap:wrap}
+.look-skins button,.look-actions button{background:#3a2c22;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:8px 10px;font-size:13px}
+.look-actions{margin-top:12px;justify-content:flex-end}.look-actions #lookConfirm{background:#e9b36a;color:#2b1d16;font-weight:600}.look-actions #lookConfirm:disabled{opacity:.4;cursor:default}
 #disclaimer{position:fixed;left:0;right:0;bottom:0;height:var(--foot);padding:7px 0 env(safe-area-inset-bottom);text-align:center;font-size:12px;color:#b9b19c;background:#1d231d;z-index:50}
 
 /* 每日小事 */
@@ -132,6 +151,29 @@ button{font-family:inherit;cursor:pointer}
 #map .mapTtl{font-size:16px;color:#ffd896;margin:0 26px 8px 0}#map .mapTtl small{display:block;font-size:12px;color:#c9bda2;margin-top:2px}
 #mapCv{display:block;width:min(100%,300px);margin:0 auto 10px;border-radius:10px;border:1px solid #8a6f52}
 @media (min-width:700px){#mapCv{width:300px}}
+/* 常驻地图入口与全景地图，保留旧小地图 DOM 以兼容引导数据。 */
+#mini{display:none!important}
+#who{min-width:0}
+#map.panel{top:calc(8px + env(safe-area-inset-top));bottom:calc(var(--foot) + 5px);width:min(96vw,980px);max-height:none;overflow:hidden;display:flex;flex-direction:column;padding:12px 14px}
+#map .mapTtl{flex:none;margin-bottom:4px;padding-right:174px}
+#map .mapTtl small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#map .x{position:absolute;z-index:2;top:5px;right:8px}
+#mapControls{position:absolute;right:38px;top:10px;z-index:2;display:flex;gap:5px}
+#mapControls button,#mapLocks button{border:1px solid #8a6f52;border-radius:7px;background:#3a2c22;color:#fff3d6;padding:5px 8px;font-size:12px}
+.mapGuide{color:#c9bda2;font-size:12px;margin-bottom:4px}
+.mapViewport{flex:1 1 310px;min-height:150px;overflow:hidden;border:1px solid #8a6f52;border-radius:10px;background:#253228}
+#mapCv{display:block;width:100%;height:100%;margin:0;border:0;border-radius:0;touch-action:none;cursor:grab}
+#mapCv:active{cursor:grabbing}
+.mapZoom{position:absolute;right:22px;top:62px;z-index:1;display:flex;gap:4px}
+.mapZoom button{border:1px solid #8a6f52;border-radius:7px;background:#30271fe8;color:#fff3d6;padding:5px 8px;font-size:14px}
+#mapSelection{flex:none;min-height:38px;max-height:25%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:5px 0;color:#f3e8d1;font-size:13px}
+#mapSelection button{margin-left:8px;background:#e9b36a;color:#2b1d16;border:0;border-radius:999px;padding:6px 12px}
+.mapActivities{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+#mapSelection .mapActivities button{margin:0;background:#4b3b2d;color:#fff3d6;border:1px solid #8a6f52;padding:5px 9px}
+#mapLocks{display:flex;gap:5px;flex:none;margin:2px 0 5px}
+#mapLocks button{flex:1;text-align:center}
+#mapBody{flex:0 1 27%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media(max-width:699px){#hud{gap:3px;padding-left:4px;padding-right:4px}#hud .btns{gap:3px}#hud button{padding:6px 7px;font-size:12px}#who{font-size:11px;padding:5px}#who #place{margin-left:3px}.mapViewport{flex-basis:260px}#mapBody{flex-basis:24%}}
 .mapRoute{display:flex;flex-direction:column;gap:0}
 .mapPl{position:relative;background:#2b231bcc;border:1px solid #6b553f;border-radius:10px;padding:8px 92px 8px 10px}
 .mapPl.here{border-color:#e9b36a;background:#3a2c22}
@@ -146,6 +188,28 @@ button{font-family:inherit;cursor:pointer}
 #coach .cc{width:min(84vw,330px);background:#2b231bf0;border:1px solid #e9b36a;border-radius:14px;padding:14px 16px;color:#fff3d6;box-shadow:0 8px 30px #000a;font-size:14px;line-height:1.55;margin-top:8vh}
 #coach .ch{font-size:17px;color:#ffd896;margin-bottom:6px}#coach p{margin:3px 0}#coach b{color:#ffd896}
 #coach button{pointer-events:auto;margin-top:10px;width:100%;background:#e9b36a;color:#2b1d16;border:0;border-radius:999px;padding:9px;font-size:15px}
+#trip,#exitConfirm{position:fixed;inset:0 0 var(--foot);display:flex;align-items:center;justify-content:center;background:#151a15aa;z-index:28;padding:12px}
+#exitConfirm{z-index:46}
+.trip-card{width:min(92vw,400px);max-height:100%;overflow:auto;touch-action:pan-y;border:1px solid #8a6f52;border-radius:14px;padding:16px;background:#2b231bf7;color:#fff3d6;box-shadow:0 8px 30px #000a}
+.trip-card h2{font-size:19px;color:#ffd896;margin:0 0 6px}.trip-card p{font-size:14px;line-height:1.5;margin:0 0 10px;color:#e9e1cc}
+.trip-tools{display:flex;gap:5px;justify-content:flex-end;margin-bottom:5px}.trip-tools button{background:#3a2c22;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:6px 10px}
+#tripTasks{display:flex;flex-direction:column;gap:6px}#tripTasks button,#tripSkip,.confirm-actions button{border:1px solid #8a6f52;border-radius:9px;padding:9px 10px;background:#3a2c22;color:#fff3d6;text-align:left;font-size:14px}
+#tripSkip{display:block;width:100%;margin-top:10px;text-align:center;background:var(--gold);color:#2b1d16}.confirm-actions{display:flex;justify-content:flex-end;gap:8px}.confirm-actions #exitAccept{background:var(--gold);color:#2b1d16}
+/* 山中记标签和关闭按钮随滚动固定，列表在面板内滚动。 */
+#bag{max-height:calc(100dvh - var(--foot) - 16px);overscroll-behavior:contain;touch-action:pan-y}
+#bagTitle{font-size:16px;color:#ffd896;margin:0 34px 6px 0}
+#bag .tabs{position:sticky;top:-12px;z-index:2;background:#2a221b;padding:6px 0}
+#bag .x{position:sticky;top:-6px;float:right;z-index:3;margin-right:-6px}
+#overlayControls{position:fixed;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:45;display:flex;gap:5px}
+#overlayControls button{background:#3a2c22f2;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:6px 10px;font-size:13px}
+.ui-underlay{visibility:hidden!important;pointer-events:none!important}
+#journal{position:fixed;inset:0 0 var(--foot);z-index:40;display:flex;align-items:center;justify-content:center;padding:54px 12px 12px;background:#0008}
+#journal .journal-card{width:min(90vw,400px);max-height:100%;overflow:auto;touch-action:pan-y;background:#f3e9d2;color:#3a2a1e;border:2px solid #8a6f52;border-radius:12px;padding:16px 18px;text-align:center;box-shadow:0 8px 30px #000a}
+#journalTitle{margin:0;color:#8a5a3a;font-size:20px}#journal .journal-subtitle{margin:5px 0 12px;color:#6b4a32}
+#journalBody,#exitJournal{text-align:left;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#journalBody p,#exitJournal p{margin:4px 0}#exitJournal{margin-bottom:12px;color:#e9e1cc}
+#journalClose{background:#8a5a3a;color:#fff3d6;border:0;border-radius:8px;padding:9px 24px;font-size:15px;margin-top:12px}
+#bag{padding-top:48px}
 /* M5 第三批：随手抚琴 */
 #qinFree{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(94vw,560px);height:min(46vh,300px);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
  background:linear-gradient(180deg,#3b2a1f,#2a1d15);border:2px solid #8a6f52;border-radius:14px 40px 40px 14px;box-shadow:0 8px 24px #000a;display:flex;flex-direction:column;justify-content:space-evenly;padding:10px 0}
@@ -156,10 +220,23 @@ button{font-family:inherit;cursor:pointer}
 #qinFree .qf-s b{flex:1;height:2px;margin-right:16px;background:linear-gradient(90deg,#d8c7a0,#f4ead2);box-shadow:0 1px 0 #0006}
 #qinFree .qf-s:nth-child(-n+4) b{height:3px}
 #qinFree .qf-s.ring b{animation:qfRing .9s ease-out}
-@keyframes qfRing{0%{transform:scaleY(2.6);background:#ffe3a3;box-shadow:0 0 10px #e9b36a}30%{transform:scaleY(.6)}55%{transform:scaleY(1.6)}100%{transform:none}}
+#qinFree .qf-s.ring::after{content:'♪';position:absolute;right:22px;top:50%;font-size:18px;color:#fff0ba;text-shadow:0 0 8px #e9b36a;pointer-events:none;animation:qfNote .9s ease-out forwards}
+@keyframes qfRing{0%{transform:scaleY(2.6);background:#fff2c5;box-shadow:0 0 0 1px #ffd896,0 0 12px #e9b36a}30%{transform:scaleY(.6)}55%{transform:scaleY(1.6)}100%{transform:none}}
+@keyframes qfNote{0%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(calc(-50% - 14px))}}
+@keyframes qfRingStill{0%{background:#fff2c5;box-shadow:0 0 0 1px #ffd896,0 0 12px #e9b36a}100%{background:linear-gradient(90deg,#d8c7a0,#f4ead2);box-shadow:0 1px 0 #0006}}
+@keyframes qfNoteStill{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#qinFree .qf-s.ring b{animation:qfRingStill .9s steps(1,end)}#qinFree .qf-s.ring::after{animation:qfNoteStill .9s steps(1,end) forwards;transform:translateY(-50%)}}
 
 /* P0-Z1：宽屏把选种条放左侧，与提示「先从左侧选一种种子」一致 */
 @media (min-width:700px){#mgPick{left:12px;transform:none;bottom:calc(var(--foot) + 80px);flex-direction:column;width:auto;max-width:42vw}}
+
+/* 丹房方子可查看材料缺口；长列表在可用高度内滚动，不影响药圃选种条。 */
+#mgPick.danPick{max-height:calc(100dvh - var(--foot) - 155px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:flex-start}
+#mgPick.danPick .pk{font:inherit;font-size:13px;text-align:left;max-width:100%;min-height:40px}
+#mgPick.danPick .pk.dis{opacity:1;pointer-events:auto;border-color:#7a6a59;color:#e9e1cc}
+#mgPick.danPick .pk small{display:block;line-height:1.35}
+#mgPick.danPick .pk:focus-visible{outline:2px solid #ffd896;outline-offset:2px}
+@media (min-width:700px){#mgPick.danPick{flex-wrap:nowrap;align-items:stretch;justify-content:flex-start}#mgPick.danPick .pk{flex-shrink:0}}
 
 /* Z5 统一结果卡、Z6 道观引导与地图活动按钮 */
 #resWhy{font-size:15px;color:#3a2a1e;margin:4px 0 8px;line-height:1.55}

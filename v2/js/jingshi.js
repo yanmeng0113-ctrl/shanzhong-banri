@@ -47,19 +47,19 @@ class JingshiScene extends Phaser.Scene{
  sitDown(){this.state='sitting';Sfx.soft();this.btns();
   this.tweens.add({targets:this.stand,y:this.sy+2,scaleY:.86,alpha:0,duration:420,ease:'Quad.easeIn',onComplete:()=>{this.stand.setVisible(false).setScale(1);this.cushion.setVisible(false);
    this.sit.setVisible(true).setScale(1.06,.92);this.tweens.add({targets:this.sit,scaleX:1,scaleY:1,duration:260,ease:'Back.easeOut'})}});
-  this.elapsed=0;this.saved=0;this.target=this.mins?this.mins*60/(this.fast?60:1):0;if(this.readOn)this.startRead()}
+  this.elapsed=0;this.saved=0;Sit.beginSession(this);this.target=this.mins?this.mins*60:0;if(this.readOn)this.startRead()}
  // 跟读：一句一句，每字约 0.55 秒点亮，句间停 2.2 秒；读完三段从头再来
  startRead(){this.li=this.li||0;this.readT=0;this.readK=-1;this.showLine()}
  showLine(){if(!this.lines)return;const L=this.lines[this.li%this.lines.length];Chant.renderSubtitle(this.sub,L,'《清静经》'+(this.li%this.lines.length+1)+'/'+this.lines.length+' · 维基文库 正统道藏本');Chant.highlight(this.sub,-1);this.readT=0;this.readK=-1}
  tickRead(s){if(!this.readOn||!this.lines)return;const L=[...this.lines[this.li%this.lines.length]];this.readT+=s;const k=Math.floor(this.readT/.55);
   if(k!==this.readK&&k<=L.length){this.readK=k;Chant.highlight(this.sub,k)}
   if(this.readT>L.length*.55+2.2){this.li++;this.showLine()}}
- commit(){const d=this.elapsed-this.saved;if(d>=1){Sit.add(d,'jingshi');this.saved+=Math.floor(d)}}
+ commit(){Sit.commitSession(this,'jingshi')}
  end(timeUp){this.state='done';this.commit();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');this.sub.innerHTML='';Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));
   Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp};
-  const ok=this.elapsed>=60;Tasks.hit('jingshi',{quiet:true});
+  const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('jingshi',{quiet:true});
   Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.elapsed),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'jingshi'})}
  cleanup(){if(this.state==='sitting')this.commit();this.sub.innerHTML=''}
  update(t,dt){const s=Math.min(dt,50)/1000;
@@ -74,7 +74,7 @@ class JingshiScene extends Phaser.Scene{
     if(this.breathOn){const r=16+e*22;this.ring.setVisible(true).setRadius(r).setStrokeStyle(1.5,0xf2f0d8,.35+.45*e);this.ringGlow.setVisible(true).setRadius(r).setAlpha(.04+.08*e);
      this.breathTxt.setText(B.inh?'吸 ……':'呼 ……').setY(this.sy-50-e*18);const ph=B.inh?'in':'out';if(ph!==this._ph){this._ph=ph;Sfx.breath(B.inh)}}}}
   if(this.state!=='sitting')return;
-  this.elapsed+=s;if(this.elapsed-this.saved>=10)this.commit();if(this.elapsed>=60)Tasks.hit('jingshi');this.tickRead(s);
+  if(Sit.advanceSession(this,s*(this.fast?60:1),'jingshi')+1e-8>=60)Tasks.hit('jingshi');this.tickRead(s);
   const tot=Sit.fmt(Sit.total()+this.elapsed-this.saved);
   if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+tot);if(left<=0)this.end(true)}
   else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+tot)}

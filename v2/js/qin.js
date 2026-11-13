@@ -15,12 +15,12 @@ class QinScene extends CopyScene{
   document.getElementById('mg').appendChild(el);
   const strs=[...el.querySelectorAll('.qf-s')];let cur=-1,lx=0,down=false;
   const hit=e=>{const y=e.clientY;let best=-1,bd=1e9;strs.forEach((s,i)=>{const r=s.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-y);if(d<bd){bd=d;best=i}});return best};
-  const pluck=(i,glide)=>{this.freeNote(i,glide);const b=strs[i];b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring');this.plucks=(this.plucks||0)+1};
+  const pluck=(i,glide)=>{this.freeNote(i,glide);const b=strs[i];b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring');this.plucks=(this.plucks||0)+1;Tasks.hit('qin_free')};
   el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();down=true;try{el.setPointerCapture(e.pointerId)}catch(_){};cur=hit(e);lx=e.clientX;pluck(cur,0)});
   el.addEventListener('pointermove',e=>{if(!down)return;const i=hit(e);if(i!==cur){cur=i;lx=e.clientX;pluck(i,0);return}
    const dx=e.clientX-lx;if(Math.abs(dx)>=34){lx=e.clientX;pluck(cur,dx>0?2:-2)}});
   const up=()=>{down=false;cur=-1};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  document.getElementById('mgTitle').textContent='琴亭 · 随手抚琴';Game.ui.mgInfo('轻点琴弦弹一声 · 按住左右滑出滑音 · 上下划过连拨 · 怎么弹都好听');Game.ui.mgBtns(this.freeBtns());Tasks.hit('qin_free');
+  document.getElementById('mgTitle').textContent='琴亭 · 随手抚琴';Game.ui.mgInfo('轻点琴弦弹一声 · 按住左右滑出滑音 · 上下划过连拨 · 怎么弹都好听');Game.ui.mgBtns(this.freeBtns());
   this.events.once('shutdown',()=>this.board&&this.board.remove())}
  exitFree(){this.free=false;this.board&&this.board.remove();this.board=null;this.paper.style.display='';document.getElementById('mgTitle').textContent=this.cfg.title;if(!this.pineOn)Sfx.music('qin');Game.ui.mgBtns(this.btns());Game.ui.mgInfo('按顺序轻触下方的字（共 '+[...this.line.text].length+' 字）')}
  freeNote(i,glide){const f=[146.8,164.8,196,220,246.9,293.7,329.6][i];Sfx.qin(f,{glide,vol:glide?.15:.2});this.ripple()}

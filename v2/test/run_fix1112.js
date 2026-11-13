@@ -1,12 +1,16 @@
 // Zeno P0 四条自测：药圃、扫叶、求签、日期时区。顺序跑，真实鼠标点击/拖动。
 // node run_fix1112.js [baseURL]
 // PREFIX 默认 fix-1112-；截图 shots/fix-1112-*-{desktop,short375x667,mobile}.png
-const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');
+const path=require('path');
+const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
 const BASE=process.argv[2]||'http://localhost:18940/';
-const PRE=process.env.PREFIX||'fix-1112-';
-const OUT='/workspace/healing-temple/shots/';
+const PRE=(process.env.PREFIX||'fix-1112-')+Date.now()+'-';
+const OUT=path.join(__dirname,'../../shots')+path.sep;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fs=require('fs');
+fs.mkdirSync(OUT,{recursive:true});
+const REPORT=path.join(OUT,PRE+'report.json');
+console.log('REPORT',REPORT);
 
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
@@ -16,15 +20,21 @@ const fs=require('fs');
   ['short375x667',{width:375,height:667},true],
  ];
  if(process.env.MOBILE!=='0') vps.push(['mobile',{width:390,height:844},true]);
+ if(process.env.VIEWPORT){
+  const chosen=vps.filter(([name])=>name===process.env.VIEWPORT);
+  if(!chosen.length)throw new Error('未知测试尺寸：'+process.env.VIEWPORT);
+  vps.splice(0,vps.length,...chosen);
+ }
 
  for(const [name,vp,mob] of vps){
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
   const pg=await ctx.newPage();ctx.setDefaultTimeout(25000);
-  const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('pageerror',e=>errs.push(String(e)));
+  const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(`${m.text()} [${m.location().url||'unknown'}]`)});pg.on('pageerror',e=>errs.push(String(e)));
   const R=report[name]={errs:[]};
   const shot=async n=>{const p=OUT+PRE+n+'-'+name+'.png';await pg.screenshot({path:p,fullPage:false});return p};
   const click=async sel=>{const l=pg.locator(sel).first();await l.waitFor({state:'visible',timeout:8000});if(mob)await l.tap({force:true});else await l.click({force:true})};
   const btn=id=>click('#mgBtnRow button[data-id="'+id+'"]');
+  const closeResult=async()=>{if(await pg.locator('#resClose').isVisible())await click('#resClose')};
   const toastLast=()=>pg.evaluate(()=>{const t=document.getElementById('toast');return t?t.innerText:''});
   const info=()=>pg.evaluate(()=>document.getElementById('mgInfo')?document.getElementById('mgInfo').innerText:'');
   const tapWorld=async(scene,x,y)=>{
@@ -40,18 +50,24 @@ const fs=require('fs');
     const c=document.getElementById('coach');if(c&&!c.classList.contains('hidden')){const b=document.getElementById('coachOk');if(b)b.click()}
     Store.set('coach_done',1);
    });
+   if(await pg.locator('#daoSkip').isVisible())await click('#daoSkip');
    await sleep(200);
   };
   const login=async(q)=>{
    await pg.goto(BASE+q,{waitUntil:'domcontentloaded'});
    await pg.waitForFunction(()=>window.__booted,null,{timeout:20000});
    await pg.fill('#nick','山中客');await click('#enter');
+   if(await pg.locator('#lookPicker').isVisible()){
+    if(await pg.locator('#lookSkip').isVisible())await click('#lookSkip');
+    else{await click('[data-look-id="m_short"]');await click('#lookConfirm')}
+   }
    await pg.waitForFunction(()=>window.__world&&window.__world.hero,null,{timeout:20000});
+   if(await pg.locator('#tripSkip').isVisible())await click('#tripSkip');
    await sleep(500);await dismiss();
   };
 
   // —— Z4 日期 ——
-  await login('?reset&days=1&date=2026-11-12&hour=10');
+  await login('?dev&reset&days=1&date=2026-11-12&hour=10');
   R.date=await pg.evaluate(()=>{
    const a=Store.localDate(new Date('2026-11-12T15:59:00.000Z'));
    const b=Store.localDate(new Date('2026-11-12T16:01:00.000Z'));
@@ -92,6 +108,7 @@ const fs=require('fs');
   R.herb.plantToast=await toastLast();
   R.herb.afterPlant=await pg.evaluate(()=>{const P=Dao.plots(),p=P[1];return{p,st:Dao.plotStage(p),info:document.getElementById('mgInfo').innerText}});
   R.shots.herbPlant=await shot('herb-plant');
+  await closeResult();
   // 浇水
   await btn('water');await sleep(800);
   R.herb.waterToast=await toastLast();
@@ -100,10 +117,10 @@ const fs=require('fs');
   await click('#mgExit');await sleep(400);
 
   // 次日收获 + 丹房（同一测试前缀，不 reset）
-  await login('?days=1&date=2026-11-13&hour=10');
+  await login('?dev&days=1&date=2026-11-13&hour=10');
   await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
-  await sleep(600);
+  await sleep(600);await dismiss();
   await pg.evaluate(()=>Game.startMinigame('herb'));
   await pg.waitForFunction(()=>window.__herb,null,{timeout:10000});
   await sleep(500);
@@ -114,6 +131,7 @@ const fs=require('fs');
   R.herb.harvestToast=await toastLast();
   R.herb.afterHarvest=await pg.evaluate(()=>({count:Dao.count('herbs','mint'),plots:Dao.plots(),toast:document.getElementById('toast').innerText}));
   R.shots.herbHarvest=await shot('herb-harvest');
+  await closeResult();
   await click('#mgExit');await sleep(400);
   // 丹房：薄荷茶 need mint:2
   await pg.evaluate(()=>Game.startMinigame('dan'));
@@ -134,6 +152,7 @@ const fs=require('fs');
   }
   R.herb.dan=await pg.evaluate(()=>({goods:Dao.inv().goods,herbs:Dao.inv().herbs,info:document.getElementById('mgInfo')&&document.getElementById('mgInfo').innerText,toast:document.getElementById('toast').innerText}));
   R.shots.herbDan=await shot('herb-dan');
+  await closeResult();
   if(await pg.locator('#mgExit').isVisible())await click('#mgExit');
   await sleep(300);
 
@@ -154,11 +173,11 @@ const fs=require('fs');
   await pg.evaluate(()=>{$('map').classList.add('hidden');Game._mapOpen=false});
   await sleep(200);
   // 走到热点出按钮
-  await pg.evaluate(()=>{__world.hero.body.reset(241,352);__world.face='up';__world.target=null});
+  await pg.evaluate(()=>{__world.hero.body.reset(241,375);__world.face='up';__world.target=null});
   await sleep(400);
   R.slip.act=await pg.evaluate(()=>{const a=document.getElementById('act');return a.classList.contains('hidden')?null:a.innerText});
-  if(R.slip.act){await click('#act');await sleep(800)}
-  else{await pg.evaluate(()=>Slips.draw());await sleep(800)}
+  if(!R.slip.act||!R.slip.act.includes('求签'))throw new Error('求签热点未出现：'+R.slip.act);
+  await click('#act');await sleep(800);
   R.slip.first={shown:await pg.evaluate(()=>!document.getElementById('slip').classList.contains('hidden')),
    text:await pg.evaluate(()=>document.getElementById('slipText').innerText),
    ch:await pg.evaluate(()=>document.getElementById('slipCh').innerText),
@@ -208,31 +227,17 @@ const fs=require('fs');
   // 逐片从叶子拖到叶堆
   const pile=await pg.evaluate(()=>{const c=__sweep.cameras.main,r=document.querySelector('#game canvas').getBoundingClientRect();
    return{x:r.left+(__sweep.pile.x-c.worldView.x)*c.zoom,y:r.top+(__sweep.pile.y-c.worldView.y)*c.zoom,wx:__sweep.pile.x,wy:__sweep.pile.y}});
-  for(let k=0;k<24;k++){
+  for(let k=0;k<64;k++){
    const left=await pg.evaluate(()=>__sweep.leaves.filter(l=>!l.got&&!l.falling).map(l=>({x:l.x,y:l.y})));
    if(!left.length||(await pg.evaluate(()=>__sweep.done)))break;
-   const L=left[0];
+   const L=left[0],dx=pile.wx-L.x,dy=pile.wy-L.y,dist=Math.hypot(dx,dy)||1;
+   // Start slightly behind the leaf, so the broom actually sweeps it toward the pile.
+   const start={x:Math.max(105,Math.min(325,L.x-dx/dist*16)),y:Math.max(375,Math.min(525,L.y-dy/dist*16))};
    const from=await pg.evaluate(([x,y])=>{const c=__sweep.cameras.main,r=document.querySelector('#game canvas').getBoundingClientRect();
-    return{x:r.left+(x-c.worldView.x)*c.zoom,y:r.top+(y-c.worldView.y)*c.zoom}},[L.x,L.y]);
-   if(mob){
-    // touch drag
-    await pg.touchscreen.tap(from.x,from.y);
-    await pg.mouse.move(from.x,from.y); // fallback
-    try{
-     await pg.locator('#game canvas').evaluate(()=>{});
-     const cdp=await ctx.newCDPSession(pg);
-     // use mouse for both: Playwright mouse works if hasTouch still allows it on some devices
-    }catch(e){}
-    await pg.mouse.move(from.x,from.y);await pg.mouse.down();
-    const steps=8;
-    for(let s=1;s<=steps;s++){await pg.mouse.move(from.x+(pile.x-from.x)*s/steps,from.y+(pile.y-from.y)*s/steps);await sleep(30)}
-    await pg.mouse.up();
-   }else{
-    await pg.mouse.move(from.x,from.y);await pg.mouse.down();
-    const steps=10;
-    for(let s=1;s<=steps;s++){await pg.mouse.move(from.x+(pile.x-from.x)*s/steps,from.y+(pile.y-from.y)*s/steps,{steps:1});await sleep(25)}
-    await pg.mouse.up();
-   }
+    return{x:r.left+(x-c.worldView.x)*c.zoom,y:r.top+(y-c.worldView.y)*c.zoom}},[start.x,start.y]);
+   await pg.mouse.move(from.x,from.y);await pg.mouse.down();
+   for(let s=1;s<=10;s++){await pg.mouse.move(from.x+(pile.x-from.x)*s/10,from.y+(pile.y-from.y)*s/10);await sleep(30)}
+   await sleep(120);await pg.mouse.up();
    await sleep(220);
   }
   // 若还没完，再扫几遍从中心拖到堆
@@ -266,9 +271,9 @@ const fs=require('fs');
   await ctx.close();
  }
  await b.close();
- fs.writeFileSync('/workspace/healing-temple/v2/test/fix1112-report.json',JSON.stringify(report,null,2));
+ fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  const all=vps.every(([n])=>report[n]&&Object.values(report[n].ok||{}).every(Boolean));
  console.log('ALL_OK',all);
  process.exit(all?0:1);
-})().catch(e=>{console.error(e);process.exit(2)});
+})().catch(e=>{fs.writeFileSync(REPORT,JSON.stringify({ok:false,error:String(e)},null,2));console.error(e);process.exit(2)});

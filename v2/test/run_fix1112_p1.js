@@ -1,12 +1,16 @@
 // Zeno P1（Z5–Z8）+ 回归：结果反馈、道观入口、观星台白天、去掉「占位」；撞钟/静坐/八段锦/丹房/古琴/今日一句/米白袍。
 // node run_fix1112_p1.js [baseURL]
 // 截图 shots/fix-1112-*-{desktop,short375x667,mobile}.png
-const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');
+const path=require('path');
+const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
 const BASE=process.argv[2]||'http://localhost:18940/';
-const PRE=process.env.PREFIX||'fix-1112-';
-const OUT='/workspace/healing-temple/shots/';
+const PRE=(process.env.PREFIX||'fix-1112-')+Date.now()+'-';
+const OUT=path.join(__dirname,'../../shots')+path.sep;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fs=require('fs');
+fs.mkdirSync(OUT,{recursive:true});
+const REPORT=path.join(OUT,PRE+'p1-report.json');
+console.log('REPORT',REPORT);
 
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
@@ -21,7 +25,7 @@ const fs=require('fs');
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
   const pg=await ctx.newPage();ctx.setDefaultTimeout(25000);
   const errs=[];
-  pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+  pg.on('console',m=>{if(m.type()==='error')errs.push(`${m.text()} [${m.location().url||'unknown'}]`)});
   pg.on('pageerror',e=>errs.push(String(e)));
   const R=report[name]={errs:[]};
   const shot=async n=>{const p=OUT+PRE+n+'-'+name+'.png';await pg.screenshot({path:p,fullPage:false});return p};
@@ -43,7 +47,12 @@ const fs=require('fs');
    await pg.goto(BASE+q,{waitUntil:'domcontentloaded'});
    await pg.waitForFunction(()=>window.__booted,null,{timeout:20000});
    await pg.fill('#nick','山中客');await click('#enter');
+   if(await pg.locator('#lookPicker').isVisible()){
+    if(await pg.locator('#lookSkip').isVisible())await click('#lookSkip');
+    else{await click('[data-look-id="m_short"]');await click('#lookConfirm')}
+   }
    await pg.waitForFunction(()=>window.__world&&window.__world.hero,null,{timeout:20000});
+   if(await pg.locator('#tripSkip').isVisible())await click('#tripSkip');
    await sleep(400);await dismiss(keepDao);
   };
   const seed=async()=>{
@@ -73,7 +82,7 @@ const fs=require('fs');
   };
 
   // ================= Z5 钓鱼反馈 =================
-  await login('?reset&days=3&date=2026-11-12&hour=10');
+  await login('?dev&reset&days=3&date=2026-11-12&hour=10');
   await seed();
   await pg.evaluate(()=>{__world.scene.restart({map:'court',spawn:{x:140,y:650,face:'left'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='court'&&__world.hero,null,{timeout:15000});
@@ -144,7 +153,7 @@ const fs=require('fs');
 
   // ================= Z6 道观引导 + 入口标记 + 地图可点 =================
   // 新会话，不跳过引导
-  await login('?days=3&date=2026-11-12&hour=10',true);
+  await login('?dev&days=3&date=2026-11-12&hour=10',true);
   await pg.evaluate(()=>{Store.set('visited',['dao','foot','outer','court','east']);Store.set('dao_guide',0)});
   await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:240,y:500,face:'up'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
@@ -194,7 +203,7 @@ const fs=require('fs');
   await mgExit();
 
   // ================= Z7 夜里点亮 =================
-  await login('?days=3&date=2026-11-12&hour=20');
+  await login('?dev&days=3&date=2026-11-12&hour=20');
   await pg.evaluate(()=>{Store.set('visited',['dao','foot','outer','court','east']);Store.set('dao_guide',1);Store.set('stars',[]);Store.set('coach_done',1)});
   await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:360,y:420,face:'up'}})});
   await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
@@ -285,10 +294,10 @@ const fs=require('fs');
   await ctx.close();
  }
  report.ok=['desktop','short375x667','mobile'].every(k=>!report[k]||report[k].ok);
- fs.writeFileSync('/workspace/healing-temple/v2/test/fix1112-p1-report.json',JSON.stringify(report,null,2));
+ fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
  console.log(JSON.stringify({ok:report.ok,desktop:report.desktop&&report.desktop.ok,short:report.short375x667&&report.short375x667.ok,mobile:report.mobile&&report.mobile.ok,
   d:report.desktop&&{fish:report.desktop.fish&&report.desktop.fish.okFlag,herb:report.desktop.herb&&report.desktop.herb.okFlag,dao:report.desktop.dao&&report.desktop.dao.okFlag,starDay:report.desktop.starDay&&report.desktop.starDay.okFlag,starNight:report.desktop.starNight&&report.desktop.starNight.okFlag,z8:report.desktop.z8&&report.desktop.z8.okFlag,reg:report.desktop.reg&&report.desktop.reg.okFlag,errs:report.desktop.errs},
  },null,2));
  await b.close();
  process.exit(report.ok?0:1);
-})().catch(e=>{console.error(e);process.exit(2)});
+})().catch(e=>{fs.writeFileSync(REPORT,JSON.stringify({ok:false,error:String(e)},null,2));console.error(e);process.exit(2)});

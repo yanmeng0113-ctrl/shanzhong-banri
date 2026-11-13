@@ -33,15 +33,15 @@ class RainScene extends Phaser.Scene{
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,W<H?this.H/2:178)}
  onBtn(id){
   if(id[0]==='m'&&this.state==='ready'){this.mins=+id.slice(1);Store.set('rain_mins',this.mins);Game.ui.mgBtns(this.readyBtns())}
-  if(id==='start'&&this.state==='ready'){this.state='sitting';this.elapsed=0;this.saved=0;this.target=this.mins?this.mins*60/(this.fast?60:1):0;Sfx.soft();Game.ui.mgBtns([{id:'rise',label:'起身'}])}
+  if(id==='start'&&this.state==='ready'){this.state='sitting';this.elapsed=0;this.saved=0;Sit.beginSession(this);this.target=this.mins?this.mins*60:0;Sfx.soft();Game.ui.mgBtns([{id:'rise',label:'起身'}])}
   if(id==='rise'&&this.state==='sitting')this.end(false);
   if(id==='again'&&this.state==='done'){this.state='ready';Game.ui.mgBtns(this.readyBtns());Game.ui.mgInfo(this.readyInfo())}}
- commit(){const d=this.elapsed-this.saved;if(d>=1){Sit.add(d,'rain');this.saved+=Math.floor(d)}}
+ commit(){Sit.commitSession(this,'rain')}
  end(timeUp){this.state='done';this.commit();Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));
   if(timeUp)Game.ui.toast('雨还在下 · 这一程静坐结束了',3000);
   Game.ui.mgBtns([{id:'again',label:'再听一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp};
-  const ok=this.elapsed>=60;Tasks.hit('rain',{quiet:true});
+  const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('rain',{quiet:true});
   Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.elapsed),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'rain'})}
  cleanup(){if(this.state==='sitting')this.commit();Sfx.stopAmbient()}
  update(t,dt){const s=Math.min(dt,50)/1000;
@@ -67,7 +67,7 @@ class RainScene extends Phaser.Scene{
   // 呼吸起伏：静坐时按「吸 4 秒、呼 6 秒」（与禅堂光圈同一节律），未开始时放慢
   {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600);this.breathE=B.e;this.hero.setScale(1+B.e*.015,1+B.e*(this.state==='sitting'?.04:.015))}
   if(this.state!=='sitting')return;
-  this.elapsed+=s;if(this.elapsed-this.saved>=10)this.commit();if(this.elapsed>=60)Tasks.hit('rain');
+  if(Sit.advanceSession(this,s*(this.fast?60:1),'rain')+1e-8>=60)Tasks.hit('rain');
   if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved));if(left<=0)this.end(true)}
   else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved))}
 }

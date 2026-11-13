@@ -13,7 +13,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const act=()=>pg.evaluate(()=>document.getElementById('act').innerText);
   const toMap=async m=>{await pg.evaluate(m=>__world.scene.restart({map:m}),m);await pg.waitForFunction(m=>__world.mapId===m&&__world.hero,m);await sleep(700)};
   const toasts=[];await pg.exposeFunction('__tlog',t=>toasts.push(t));
-  await pg.goto(BASE+'?days=30&reset');await pg.waitForFunction(()=>window.__booted);
+  await pg.goto(BASE+'?dev&days=30&reset');await pg.waitForFunction(()=>window.__booted);
   await pg.evaluate(()=>{const t=document.getElementById('toast');new MutationObserver(()=>{const s=t.innerText.trim();if(s)window.__tlog((t.querySelector('img[src*="assets/fish/"]')?'[img] ':'')+s)}).observe(t,{childList:true,subtree:true,characterData:true})});
   R.audioBeforeTap=await pg.evaluate(()=>!!Sfx.ctx());
   await pg.fill('#nick','山中客');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(4500);
@@ -106,8 +106,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   R.persist=await pg.evaluate(()=>localStorage.getItem(Object.keys(localStorage).find(k=>k.includes('daily'))));
   // 11) 不同日期生成不同任务
   R.dateSeeds=await pg.evaluate(async()=>null);
-  await pg.goto(BASE+'?date=2026-11-12');await pg.waitForFunction(()=>window.__booted);R.d1112=await pg.evaluate(()=>Tasks.list().map(t=>t.id));
-  await pg.goto(BASE+'?date=2026-11-13');await pg.waitForFunction(()=>window.__booted);R.d1113=await pg.evaluate(()=>Tasks.list().map(t=>t.id));
+  await pg.goto(BASE+'?dev&date=2026-11-12');await pg.waitForFunction(()=>window.__booted);R.d1112=await pg.evaluate(()=>Tasks.list().map(t=>t.id));
+  await pg.goto(BASE+'?dev&date=2026-11-13');await pg.waitForFunction(()=>window.__booted);R.d1113=await pg.evaluate(()=>Tasks.list().map(t=>t.id));
   // 静音/退出仍可用
   await pg.goto(BASE);await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');await click('#enter');await pg.waitForFunction(()=>window.__world&&window.__world.hero);await sleep(800);
   await click('#btnMute');R.mute=await pg.evaluate(()=>Sfx.muted);await click('#btnMute');await click('#btnExit');await sleep(300);R.exit=await pg.evaluate(()=>!document.getElementById('login').classList.contains('hidden'));

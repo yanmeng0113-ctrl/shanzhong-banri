@@ -1,0 +1,60 @@
+// P1 新开局、帮助、离开确认和续玩检查。由调用方保证 Playwright 串行运行。
+const path=require('path'),fs=require('fs'),assert=require('assert/strict');
+const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirname,'../../test')]}));
+const base=process.argv[2]||'http://127.0.0.1:18942/',out=path.join(__dirname,'../../shots'),prefix='p1-ui-'+Date.now()+'-';
+fs.mkdirSync(out,{recursive:true});
+(async()=>{const browser=await chromium.launch(),report={ok:false,cases:{}};
+ try{for(const [name,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500}),page=await ctx.newPage(),errors=[];
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
+  const click=async(sel)=>page.locator(sel).click();
+  await page.goto(base+'?dev&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);
+  assert.equal(await page.locator('#startFresh').isVisible(),false,'无位置存档时不应显示第二个入口');
+  await page.fill('#nick','山中客');await click('#enter');await click('[data-look-id="m_short"]');await click('#lookConfirm');
+  await page.waitForFunction(()=>window.__world&&__world.mapId==='foot');
+  assert(await page.locator('#trip').isVisible(),'新玩家应看到今日去向卡');
+  assert.equal(await page.locator('#tripTasks button').count(),3,'每日三项均可选择');
+  const tripMuted=await page.evaluate(()=>Sfx.muted);await click('#tripMute');assert.equal(await page.evaluate(()=>Sfx.muted),!tripMuted);await click('#tripMute');
+  await click('#tripExit');assert(await page.locator('#exitConfirm').isVisible());await click('#exitCancel');assert(await page.locator('#trip').isVisible());
+  await page.screenshot({path:path.join(out,prefix+name+'-start.png')});
+  await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');
+  await click('#btnHelp');assert(await page.locator('#coach').isVisible());await click('#coachOk');
+  const bars=await page.evaluate(()=>{const a=document.getElementById('act'),h=document.getElementById('hint'),f=document.getElementById('disclaimer');return {a:getComputedStyle(a).top,h:getComputedStyle(h).top,foot:f.getBoundingClientRect().top}});
+  assert.notEqual(bars.a,'auto');assert.notEqual(bars.h,'auto');
+  await click('#btnBag');await click('#lookOpen');assert(await page.locator('#lookMute').isVisible());assert(await page.locator('#lookExit').isVisible());
+  await page.locator('[data-look-id="f_buns"]').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('[data-look-id="f_buns"]').getAttribute('aria-pressed'),'true','游戏中 Enter 应能选择角色');
+  await page.locator('[data-skin="medium"]').focus();await page.keyboard.press('Space');assert.equal(await page.locator('[data-skin="medium"]').getAttribute('aria-pressed'),'true','游戏中空格应能选择肤色');
+  await click('#lookExit');assert(await page.locator('#exitConfirm').isVisible());await click('#exitCancel');assert(await page.locator('#lookPicker').isVisible());
+  await click('#lookCancel');await click('#bag .x');
+  const before=await page.evaluate(()=>({map:__world.mapId,x:__world.hero.x,y:__world.hero.y}));
+  await click('#btnExit');assert(await page.locator('#exitConfirm').isVisible());await page.screenshot({path:path.join(out,prefix+name+'-exit.png')});
+  await click('#exitCancel');assert(await page.evaluate(()=>Game.started));
+  await click('#btnExit');await click('#exitAccept');assert(await page.locator('#login').isVisible());
+  assert(await page.locator('#startFresh').isVisible());await click('#enter');await page.waitForFunction(()=>window.__world&&__world.mapId==='foot');
+  const after=await page.evaluate(()=>({map:__world.mapId,x:__world.hero.x,y:__world.hero.y}));assert.equal(after.map,before.map);assert(Math.hypot(after.x-before.x,after.y-before.y)<3,'继续应保留位置');
+  assert.equal(await page.locator('#trip').isVisible(),false,'继续上次位置不应强弹去向卡');
+  await page.evaluate(()=>Game.startMinigame('fishing'));await page.waitForFunction(()=>Game.mg==='fishing');
+  assert(await page.locator('#mgMute').isVisible());assert(await page.locator('#mgMap').isVisible());const old=await page.evaluate(()=>Sfx.muted);await click('#mgMute');assert.equal(await page.evaluate(()=>Sfx.muted),!old);await click('#mgMute');
+  await page.evaluate(()=>Store.set('visited',['foot','court']));await click('#mgMap');assert(await page.locator('#map').isVisible());
+  for(const selector of ['#mapBody .mpAct[data-map="foot"][data-hot="wild"]','#mapBody .mpGo[data-go="court"]','#mapBody .mpGo[data-guide="east"]']){
+   await click(selector);assert(await page.locator('#map').isVisible(),'活动中带路应保留地图');assert.equal(await page.evaluate(()=>Game.mg),'fishing');assert.equal(await page.evaluate(()=>!!Game._afterTravel),false,'活动中带路不能残留回调');assert.match(await page.locator('#toast').innerText(),/先结束当前活动/);
+  }
+  await click('#map .x');assert.equal(await page.evaluate(()=>Game.mg),'fishing');
+  await click('#mgBtnRow button[data-id="cast"]');await page.waitForFunction(()=>__fishing.state==='bite',null,{timeout:10000});
+  await click('#mgMap');await page.waitForTimeout(2400);assert.equal(await page.evaluate(()=>__fishing.state),'bite','查看地图期间咬钩计时应暂停');assert.equal(await page.locator('#result').isVisible(),false);
+  await click('#mapExit');assert(await page.locator('#exitConfirm').isVisible());await click('#exitCancel');assert(await page.locator('#map').isVisible(),'取消离开应回到地图');assert.equal(await page.evaluate(()=>__fishing.state),'bite');
+  await click('#map .x');await click('#mgBtnRow button[data-id="hook"]');assert.equal(await page.evaluate(()=>__fishing.state),'reel','关闭地图后应能继续起竿');
+  await page.screenshot({path:path.join(out,prefix+name+'-fishing.png')});
+  await click('#mgExit');await page.waitForFunction(()=>!Game.mg);await page.evaluate(()=>Game.startMinigame('zen'));await page.waitForFunction(()=>window.__zen&&__zen.man);
+  await click('#mgBtnRow button[data-id="sit"]');await page.waitForFunction(()=>__zen.chant&&__zen.chant.audio,null,{timeout:6000});
+  await click('#mgMute');assert.equal(await page.evaluate(()=>__zen.chant.audio.muted),true,'禅堂实际播放的音频应立即静音');
+  await click('#mgMute');assert.equal(await page.evaluate(()=>__zen.chant.audio.muted),false,'禅堂音频应随取消静音恢复');
+  const sitBefore=await page.evaluate(()=>Sit.total());await page.waitForTimeout(2200);await click('#mgLeave');assert.doesNotMatch(await page.locator('#exitSummary').innerText(),/静坐 0 秒/);await click('#exitCancel');assert.equal(await page.evaluate(()=>Sit.total()),sitBefore,'查看小结不应重复提交静坐时长');
+  const beforeExit=await page.evaluate(()=>({total:Sit.total(),pending:Math.round(__zen.elapsed-__zen.saved)}));await click('#mgExit');await page.waitForFunction(before=>!Game.mg&&Sit.total()>=before+2,beforeExit.total,{timeout:5000});const sitAfter=await page.evaluate(()=>Sit.total()),delta=sitAfter-beforeExit.total;assert(Math.abs(delta-beforeExit.pending)<=1,`应仅提交尚未保存的 ${beforeExit.pending} 秒，实际增加 ${delta} 秒`);
+  await page.evaluate(()=>Game.startMinigame('fishing'));await page.waitForFunction(()=>Game.mg==='fishing');await click('#mgMap');await click('#mapExit');await click('#exitAccept');assert(await page.locator('#login').isVisible());
+  await click('#enter');await page.waitForFunction(()=>Game.started&&__world&&__world.hero);await page.evaluate(()=>Game.startMinigame('fishing'));await page.waitForFunction(()=>Game.mg==='fishing'&&Game.game.scene.isActive('Fishing'));await click('#mgExit');
+  await page.goto(base+'?dev&reset&days=1&date=2026-11-12&hour=10');await page.waitForFunction(()=>window.__booted);await page.fill('#nick','<b>客</b>');await click('#enter');await click('[data-look-id="m_short"]');await click('#lookConfirm');
+  await page.waitForFunction(()=>window.__world&&Game.started);assert.match(await page.locator('#toast').innerText(),/<b>客<\/b>/);assert.equal(await page.locator('#toast b').count(),0,'欢迎语不能把昵称作为 HTML');
+  assert.deepEqual(errors,[]);report.cases[name]={ok:true,errors};await ctx.close();
+ }report.ok=true}finally{fs.writeFileSync(path.join(out,prefix+'report.json'),JSON.stringify(report,null,2));await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

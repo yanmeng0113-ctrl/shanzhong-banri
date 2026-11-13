@@ -2,10 +2,35 @@
 // manifest.json（yunqi.chant.v1）：segments[{src,text,duration,charTimes[],beats[]}]，时间单位秒、相对段起点。
 // 换成正式音频：同名替换 mp3，并改 charTimes/beats；不需要改代码。不使用 TTS。
 (function(){
+function validateManifest(man){
+ if(!man||!Array.isArray(man.segments)||!man.segments.length)throw new Error('Invalid chant manifest');
+ for(const s of man.segments){
+  if(!s||typeof s.text!=='string'||!s.text)throw new Error('Invalid chant segment');
+  if(man.pending)continue;
+  if(typeof s.src!=='string'||!s.src||!Number.isFinite(s.duration)||s.duration<=0||!Array.isArray(s.charTimes)||s.charTimes.length!==[...s.text].length||!Array.isArray(s.beats))throw new Error('Invalid chant timing');
+  for(const times of [s.charTimes,s.beats])if(times.some((t,i)=>!Number.isFinite(t)||t<0||t>s.duration||(i&&t<times[i-1])))throw new Error('Invalid chant timing');
+ }
+ return man;
+}
 class ChantPlayer{
- constructor(base){this.base=base;this.man=null;this.audio=null;this.seg=-1;this.onChar=null;this.onSegEnd=null;this.onEnd=null;this._raf=0}
- async load(){const r=await fetch(this.base+'manifest.json');this.man=await r.json();
-   this.audios=this.man.segments.map(s=>{const a=new Audio();a.preload='auto';a.src=this.base+s.src;return a});return this.man}
+ constructor(base){this.base=base;this.man=null;this.audios=[];this.audio=null;this.seg=-1;this.onChar=null;this.onSegEnd=null;this.onEnd=null;this._raf=0}
+ async load({signal,timeoutMs=0}={}){
+   const controller=new AbortController();let timer,rejectCancel;
+   const cancelled=new Promise((_,reject)=>{rejectCancel=reject});
+   const cancel=()=>{controller.abort();const e=new Error('Chant loading cancelled');e.name='AbortError';rejectCancel(e)};
+   if(signal){if(signal.aborted)cancel();else signal.addEventListener('abort',cancel,{once:true})}
+   if(timeoutMs>0)timer=setTimeout(()=>{controller.abort();const e=new Error('Chant manifest load timed out');e.name='TimeoutError';rejectCancel(e)},timeoutMs);
+   try{return await Promise.race([cancelled,(async()=>{
+     if(controller.signal.aborted)throw new Error('Chant loading cancelled');
+     const r=await fetch(this.base+'manifest.json',{signal:controller.signal});
+     if(controller.signal.aborted)throw new Error('Chant loading cancelled');
+     if(!r.ok)throw new Error('Chant manifest HTTP '+r.status);
+     const man=validateManifest(await r.json());
+     if(controller.signal.aborted)throw new Error('Chant loading cancelled');
+     const audios=man.segments.map(s=>{const a=new Audio();a.preload='auto';a.src=this.base+s.src;return a});
+     this.man=man;this.audios=audios;return man;
+   })()])}finally{clearTimeout(timer);if(signal)signal.removeEventListener('abort',cancel)}
+ }
  get segments(){return this.man?this.man.segments:[]}
  time(){return this.audio?this.audio.currentTime:0}
  playSeg(i){this.stop(true);this.seg=i;const a=this.audio=this.audios[i];a.currentTime=0;a.muted=Sfx.muted;

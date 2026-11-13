@@ -19,6 +19,7 @@ class SweepScene extends Phaser.Scene{
   this.drift=[];this.driftT=1200;
   this.broom=this.add.image(240,470,'spr_broom').setOrigin(.5,.92).setDepth(900);this.head={x:240,y:470};this.prev={x:240,y:470};
   this.total=N;this.got=0;this.t0=0;this.done=false;this.swishT=0;
+  this.showGuide=!Store.get('sweep_guide_seen',false);if(this.showGuide)Store.set('sweep_guide_seen',true);
   Game.ui.mgOpen('银杏树下 · 扫落叶','按住扫帚拖过落叶，归拢到右下角圆圈（键盘：方向键）',[]);
   const wp=p=>{const w=Game.pointerWorld(this,p);return {x:w.x,y:w.y}};
   this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;this.drag=true;const w=wp(p);this.aim=w;this.head.x=Phaser.Math.Clamp(w.x,100,340);this.head.y=Phaser.Math.Clamp(w.y,370,530);this.prev={x:this.head.x,y:this.head.y}});
@@ -29,7 +30,7 @@ class SweepScene extends Phaser.Scene{
   this.counter();window.__sweep=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height;this.cameras.main.setZoom(Math.max(W/480,Math.min(W/230,H/300)))}
- counter(){Game.ui.mgInfo(this.done?this.result:('还剩 '+(this.total-this.got)+' 片落叶'))}
+ counter(){Game.ui.mgInfo(this.done?this.result:((this.showGuide?'按住扫帚拖过落叶，归拢到右下角圆圈（键盘：方向键） · ':'')+'还剩 '+(this.total-this.got)+' 片落叶'))}
  update(t,dt){if(this.done)return;const s=dt/1000,h=this.head,k=this.keys;
   let kx=(k.LEFT.isDown?-1:0)+(k.RIGHT.isDown?1:0),ky=(k.UP.isDown?-1:0)+(k.DOWN.isDown?1:0);
   if(kx||ky){h.x+=kx*90*s;h.y+=ky*90*s}else if(this.aim){h.x+=(this.aim.x-h.x)*Math.min(1,s*14);h.y+=(this.aim.y-h.y)*Math.min(1,s*14)}
@@ -41,10 +42,13 @@ class SweepScene extends Phaser.Scene{
    if(k>=1){l.falling=false;l.x=l.tx;l.y=l.ty;l.setScale(1);return}
    l.y=l.fy+(l.ty-l.fy)*k;l.x=l.tx+Math.sin(k*9+l.ph)*10*(1-k);l.angle+=Math.cos(k*9+l.ph)*220*s;l.setScale(1,.55+.45*Math.abs(Math.cos(k*7+l.ph)))});
   // 装饰：偶尔再飘下一片（不计数，落地后淡出）
-  this.driftT-=dt;if(this.driftT<=0){this.driftT=1600+Math.random()*2400;const v=this.cameras.main.worldView,d=this.add.image(v.x+Math.random()*v.width,v.y-8,Math.random()<.7?'spr_leaf_ginkgo':'spr_leaf_brown').setDepth(950).setAlpha(.95);d.ph=Math.random()*6;d.t=0;d.gy=v.y+v.height*(.55+Math.random()*.4);this.drift.push(d)}
+  this.driftT-=dt;if(this.driftT<=0){this.driftT=1600+Math.random()*2400;const v=this.cameras.main.worldView,d=this.add.image(v.x+Math.random()*v.width,v.y-8,Math.random()<.7?'spr_leaf_ginkgo':'spr_leaf_brown').setDepth(950).setAlpha(.35);d.ph=Math.random()*6;d.t=0;d.gy=v.y+v.height*(.55+Math.random()*.4);this.drift.push(d)}
   this.drift=this.drift.filter(d=>{d.t+=s;if(d.y<d.gy){d.y+=22*s;d.x+=Math.sin(d.t*2+d.ph)*20*s;d.angle+=Math.cos(d.t*2+d.ph)*120*s;d.scaleY=.55+.45*Math.abs(Math.cos(d.t*3+d.ph))}else d.alpha-=s*.4;if(d.alpha<=0){d.destroy();return false}return true});
   this.leaves.forEach(l=>{if(l.got||l.falling)return;const d=Phaser.Math.Distance.Between(l.x,l.y,h.x,h.y);
-   if(d<32&&sp>6){const m=Math.hypot(vx,vy),c=Math.min(1,170/m),ux=vx/m,uy=vy/m,ahead=(l.x-h.x)*ux+(l.y-h.y)*uy;if(ahead<6){l.x+=ux*(6-ahead);l.y+=uy*(6-ahead)}l.vx=vx*c*1.05;l.vy=vy*c*1.05;l.spin=(Math.random()-.5)*600;if(!l.rs||t-l.rs>300){l.rs=t;Sfx.rustle()}}
+   if(d<32&&sp>6){const m=Math.hypot(vx,vy),c=Math.min(1,170/m),ux=vx/m,uy=vy/m,ahead=(l.x-h.x)*ux+(l.y-h.y)*uy;if(ahead<6){l.x+=ux*(6-ahead);l.y+=uy*(6-ahead)}l.vx=vx*c*1.05;l.vy=vy*c*1.05;l.spin=(Math.random()-.5)*600;if(!l.rs||t-l.rs>300){l.rs=t;Sfx.rustle();
+    // 短暂飘起的影子不改变可扫叶子的物理位置和计数。
+    const puff=this.add.image(l.x,l.y,l.texture.key).setDepth(900).setAlpha(.8).setScale(.8);
+    this.tweens.add({targets:puff,x:l.x+ux*12,y:l.y-14,alpha:0,scale:.35,duration:350,onComplete:()=>puff.destroy()})}}
    l.x+=l.vx*s;l.y+=l.vy*s;l.vx*=Math.pow(.04,s);l.vy*=Math.pow(.04,s);l.angle+=l.spin*s;l.spin*=Math.pow(.05,s);
    l.x=Phaser.Math.Clamp(l.x,100,340);l.y=Phaser.Math.Clamp(l.y,370,530);l.setDepth(300+l.y);
    if(Phaser.Math.Distance.Between(l.x,l.y,this.pile.x,this.pile.y)<this.pile.r+12){this.collect(l,t)}});

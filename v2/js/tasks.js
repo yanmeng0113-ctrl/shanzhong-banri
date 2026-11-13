@@ -29,20 +29,217 @@ function today(){return Store.P.get('date')||Store.localDate()}
 function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function pick(date){const r=rng('yunqi-'+date);const g=POOL.filter(t=>t.game),o=POOL.filter(t=>!t.game);
  const sh=a=>a.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return [...sh(g).slice(0,2),sh(o)[0]].map(t=>t.id)}
-const T={POOL,
- state(){const d=today();let s=Store.get('daily',null);if(!s||s.date!==d){s={date:d,ids:pick(d),done:{}};Store.set('daily',s)}return s},
- list(){const s=T.state();return s.ids.map(id=>({...POOL.find(p=>p.id===id),done:!!s.done[id]}))},
- hit(id,opt){const s=T.state();if(!s.ids.includes(id)||s.done[id])return false;s.done[id]=true;Store.set('daily',s);
-  const n=s.ids.filter(i=>s.done[i]).length,t=POOL.find(p=>p.id===id);Sfx.task();
-  if(!(opt&&opt.quiet)) Game.ui.toast('今日小事完成 · <b>'+t.name+'</b>（'+n+'/3）'+(n===3?'<br><span style="font-size:12px;opacity:.85">今天的三件小事都做完了，慢慢逛吧</span>':''),3600);
+// 札记与每日小事、累计图鉴分开记录；老存档没有的当日内容不推测。
+// Store.set 可能因权限或空间失败：未持久化的数据留在本次会话，防止重复展示。
+let journalVolatile=null,noticeVolatile=null,dailyVolatile=null,activityVolatile=null,journalCached=null,activityCached=null,dailyCached=null,marksCached=null,marksVolatile=null;
+let sitTotalPending=0,sitByPending={},sitTotalCached=0,sitByCached={},dailyUnverifiedDate=null,dailyUnknownHits=null;
+// 区分不可读取与键不存在；异常时不能用空默认值覆盖未知的旧存档。
+function safeRead(key,fallback){if(typeof Store.read==='function'){const r=Store.read(key);return r.ok?{ok:true,value:r.found?r.value:fallback}:{ok:false,value:fallback}}
+ return {ok:true,value:Store.get(key,fallback)}}
+function validStoredDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s}
+function validDaily(v,date){return v&&v.date===date&&Array.isArray(v.ids)&&v.done&&typeof v.done==='object'}
+function mergeDaily(stored,pending){const done={...stored.done};for(const key of stored.ids)if(pending.done[key]===true)done[key]=true;return {...stored,done}}
+function dailyComplete(v){return v.ids.length===3&&v.ids.every(id=>v.done[id]===true)}
+function writeDaily(v){dailyVolatile=v;const r=safeRead('daily',null);if(!r.ok)return v;
+ const stored=validDaily(r.value,v.date)?r.value:null,wasComplete=stored&&dailyComplete(stored);
+ const recovering=dailyUnverifiedDate===v.date,pending=recovering&&dailyUnknownHits&&dailyUnknownHits.date===v.date?
+  {...v,done:{...v.done,...dailyUnknownHits.done}}:v;
+ const next=stored?mergeDaily(stored,pending):recovering?mergeDaily(v,pending):v;
+ if(recovering){dailyUnverifiedDate=null;dailyUnknownHits=null}
+ const written=Store.set('daily',next),saved=Store.get('daily',null);
+ if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(next))){dailyVolatile=null;dailyCached=next}else dailyVolatile=next;
+ if(recovering&&!wasComplete&&dailyComplete(next))Journal.enqueue();return next}
+function journalBase(){const date=today(),r=safeRead('journal_today',null),v=r.ok?r.value:(journalCached&&journalCached.date===date?journalCached:null);
+ const blank={date,copies:[],goods:[],bell:0,copiesTotal:0,goodsTotal:0};
+ const bad=v=>!v||typeof v!=='object'||Array.isArray(v)||!validStoredDate(v.date)||v.date>date||
+  ('eventIds' in v&&(!Array.isArray(v.eventIds)||v.eventIds.some(x=>typeof x!=='string')))||
+  ('goods' in v&&(!Array.isArray(v.goods)||v.goods.some(x=>typeof x!=='string')))||
+  ('copies' in v&&(!Array.isArray(v.copies)||v.copies.some(x=>!x||typeof x.text!=='string'||!['copy','qin'].includes(x.source))))||
+  ['bell','copiesTotal','goodsTotal'].some(k=>k in v&&(!Number.isFinite(v[k])||v[k]<0));
+ if(r.ok&&v!==null&&bad(v))return {ok:false,value:journalCached&&journalCached.date===date?journalCached:blank};
+ if(!v||v.date!==date){if(r.ok)journalCached=blank;return {ok:r.ok,value:blank}}
+ const value={date,copies:Array.isArray(v.copies)?v.copies.filter(x=>x&&typeof x.text==='string'&&['copy','qin'].includes(x.source)).map(x=>({text:x.text,source:x.source})).slice(-100):[],
+  goods:Array.isArray(v.goods)?v.goods.filter(x=>typeof x==='string').slice(-100):[],bell:Number.isFinite(v.bell)?Math.max(0,v.bell):0,
+  copiesTotal:Number.isFinite(v.copiesTotal)?Math.max(0,v.copiesTotal):0,goodsTotal:Number.isFinite(v.goodsTotal)?Math.max(0,v.goodsTotal):0};
+ if('eventIds' in v)value.eventIds=v.eventIds;
+ if(r.ok)journalCached=value;return {ok:r.ok,value}}
+function journalRead(base){const v=base||journalBase().value,p=journalVolatile;if(!p||p.date!==v.date)return v;
+ return {...v,copies:[...v.copies,...p.copies].slice(-100),goods:[...v.goods,...p.goods].slice(-100),
+  bell:v.bell+p.bell,copiesTotal:v.copiesTotal+p.copiesTotal,goodsTotal:v.goodsTotal+p.goodsTotal}}
+function journalFlush(){if(!journalVolatile)return;if(journalVolatile.date!==today()){journalVolatile=null;return}
+ // 未写入的真实操作合并到最新存档，不能用失败前的完整快照覆盖其他标签的内容。
+ const base=journalBase();if(!base.ok)return;const v=journalRead(base.value),written=Store.set('journal_today',v),saved=Store.get('journal_today',null);
+ if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(v))){journalVolatile=null;journalCached=v}}
+function journalAppend(kind,value){const date=today();if(!journalVolatile||journalVolatile.date!==date)
+ journalVolatile={date,copies:[],goods:[],bell:0,copiesTotal:0,goodsTotal:0};
+ if(kind==='copy'){journalVolatile.copies.push(value);journalVolatile.copies=journalVolatile.copies.slice(-100);journalVolatile.copiesTotal++}
+ else if(kind==='goods'){journalVolatile.goods.push(value);journalVolatile.goods=journalVolatile.goods.slice(-100);journalVolatile.goodsTotal++}
+ else journalVolatile.bell++;journalFlush()}
+function noticeRead(){const date=today(),r=safeRead('journal_notice',null),saved=r.value;
+ // 已由其他页面展示的同日札记，不应被本会话旧待办覆盖。
+ if(r.ok&&saved&&saved.date===date&&saved.status==='seen'){noticeVolatile=null;return saved}
+ const v=noticeVolatile&&noticeVolatile.date===date?noticeVolatile:saved;
+ return v&&v.date===date&&(v.status==='pending'||v.status==='seen')?v:{date,status:null}}
+function noticeWrite(v){noticeVolatile=v;const r=safeRead('journal_notice',null);if(!r.ok)return;
+ if(r.value&&r.value.date===v.date&&r.value.status==='seen'){noticeVolatile=null;return}
+ const written=Store.set('journal_notice',v),saved=Store.get('journal_notice',null);
+ if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(v)))noticeVolatile=null}
+const Journal={
+ recordCopy(text,source){if(typeof text!=='string'||!text||!['copy','qin'].includes(source))return;
+  journalAppend('copy',{text,source})},
+ recordGoods(name){if(typeof name!=='string'||!name)return;journalAppend('goods',name)},
+ // 成品和去重 ID 同键保存；清理失败重放时不会再次增加。
+ recordGoodsEvent(name,id,date){if(typeof name!=='string'||!name||typeof id!=='string'||!id||typeof date!=='string')return false;
+  if(date<today())return true;if(date!==today())return false;
+  journalFlush();if(journalVolatile)return false;
+  const raw=safeRead('journal_today',null),base=journalBase(),ir=safeRead('inv',null);
+  if(!raw.ok||(raw.value!==null&&(!raw.value||typeof raw.value!=='object'||Array.isArray(raw.value)||typeof raw.value.date!=='string'||raw.value.date>date))||!base.ok||!ir.ok||!ir.value||!Array.isArray(ir.value.pendingEvents))return false;
+  const v=base.value;if(v.date!==date||today()!==date)return date<today();const ids=v.eventIds===undefined?[]:v.eventIds;if(!Array.isArray(ids)||ids.some(x=>typeof x!=='string'))return false;
+  if(ids.includes(id))return true;
+  const active=new Set(ir.value.pendingEvents.map(e=>e&&e.id));v.eventIds=ids.filter(x=>active.has(x));v.eventIds.push(id);
+  v.goods=[...v.goods,name].slice(-100);v.goodsTotal++;if(Store.set('journal_today',v)!==true)return false;
+  const check=safeRead('journal_today',null);return !!(check.ok&&check.value&&Array.isArray(check.value.eventIds)&&check.value.eventIds.includes(id))},
+ ensureNotice(date){if(date<today())return true;if(date!==today())return false;
+  const r=safeRead('journal_notice',null),v=r.value;if(!r.ok)return false;
+  if(v!==null&&(!v||typeof v!=='object'||Array.isArray(v)||!validStoredDate(v.date)||!['pending','seen'].includes(v.status)))return false;
+  if(v&&v.date>date)return false;if(v&&v.date===date)return true;if(today()!==date)return date<today();
+  if(Store.set('journal_notice',{date,status:'pending'})!==true)return false;
+  const check=safeRead('journal_notice',null);if(!check.ok||!check.value||check.value.date!==date||!['pending','seen'].includes(check.value.status))return false;
+  if(typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('journal-pending'));return true},
+ recordBell(){journalAppend('bell')},
+ snapshot(scene){journalFlush();const v=journalRead(),a=T.activityToday(),pending=window.Sit?window.Sit.sessionPendingToday(scene):0;
+  return {...v,sitSeconds:a.sitSeconds+pending,fish:a.fish}},
+ enqueue(){const v=noticeRead();if(v.status)return false;noticeWrite({date:v.date,status:'pending'});
+  if(typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('journal-pending'));return true},
+ pending(){return noticeRead().status==='pending'},
+ markShown(){const v=noticeRead();if(v.status!=='pending')return false;noticeWrite({date:v.date,status:'seen'});return true}
+};
+window.Journal=Journal;
+const T={POOL,today,
+ // 活动记录与每日抽中的三项分开：只在真实达成时记录，不能从累计数反推当天。
+ activityMarks(){const d=today(),r=safeRead('activity_marks',null),stored=r.ok?r.value:marksCached;
+  if(marksVolatile&&marksVolatile.date!==d)marksVolatile=null;
+  const base=stored&&stored.date===d&&stored.done&&typeof stored.done==='object'?{date:d,done:{...stored.done}}:{date:d,done:{}};
+  if(r.ok)marksCached=base;const v=marksVolatile?{date:d,done:{...base.done,...marksVolatile.done}}:base;
+  if(r.ok&&marksVolatile){const written=Store.set('activity_marks',v),saved=Store.get('activity_marks',null);
+   if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(v))){marksVolatile=null;marksCached=v}}
+  return v},
+ activityDone(id){return !!T.activityMarks().done[id]},
+ markActivity(id){if(!POOL.some(p=>p.id===id))return;const v=T.activityMarks();if(v.done[id])return;
+  if(!marksVolatile||marksVolatile.date!==v.date)marksVolatile={date:v.date,done:{}};marksVolatile.done[id]=true;T.activityMarks()},
+ activitySnapshot(){const q=Store.get('qian',null);return {done:T.activityMarks().done,slip:typeof Slips!=='undefined'&&!!Slips.todaySlip(),qian:!!(q&&q.date===today()),wild:typeof Dao!=='undefined'&&typeof Dao.wildDoneToday==='function'?Dao.wildDoneToday():Store.get('wild_date','')===today()}},
+ hotspotDone(map,h,snapshot){
+  if(!h)return false;
+  const s=snapshot||T.activitySnapshot();
+  // 这三项已有按日期保存的事实，可让旧存档当天状态正确显示。
+  if(h.slips)return s.slip;
+  if(h.qian)return s.qian||!!s.done.qian;
+  if(h.wild)return s.wild||!!s.done.wild;
+  const ids=map==='court'&&h.id==='pond'?['fish']:map==='dao'&&h.id==='qin'?['qin','qin_free']:
+   h.game?[h.game]:[];
+  return ids.some(id=>!!s.done[id]);
+ },
+ activityToday(){const d=today(),read=safeRead('daily_activity',null),stored=read.ok?read.value:(activityCached&&activityCached.date===d?activityCached:null);
+  if(activityVolatile&&activityVolatile.date!==d)activityVolatile=null;
+  const v=stored&&stored.date===d?{date:d,sitSeconds:Number(stored.sitSeconds)||0,fish:Number(stored.fish)||0}:{date:d,sitSeconds:0,fish:0};
+  if(read.ok)activityCached={...v};
+  // 写入成功但首次读回失败时，后续识别同一结果，不能再次叠加。
+  if(read.ok&&activityVolatile&&activityVolatile.attempted&&JSON.stringify(v)===JSON.stringify(activityVolatile.attempted))activityVolatile=null;
+  if(activityVolatile){v.sitSeconds+=activityVolatile.sitSeconds;v.fish+=activityVolatile.fish;
+   if(!read.ok)return v;
+   const written=Store.set('daily_activity',v),saved=Store.get('daily_activity',null);
+   // 仅旧式存储适配器未返回状态时可使用读回去重；明确失败绝不能丢弃增量。
+   activityVolatile.attempted=written===undefined?{...v}:null;
+   if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(v))){activityVolatile=null;activityCached={...v}}}
+  return v},
+ trackActivity(kind,amount,date=today()){if(!['sitSeconds','fish'].includes(kind)||!Number.isFinite(amount)||amount<=0)return;
+  if(date!==today()){const result=safeRead('daily_activity',null),old=result.value;
+   // 旧日提交仅能更新仍保留的旧日记录，不可覆盖已开始的新一天。
+   if(!result.ok||!old||old.date!==date)return;old[kind]=(Number(old[kind])||0)+amount;Store.set('daily_activity',old);return}
+  if(activityVolatile&&activityVolatile.date===date)T.activityToday();
+  if(!activityVolatile||activityVolatile.date!==date)activityVolatile={date,sitSeconds:0,fish:0};
+  activityVolatile[kind]+=amount;T.activityToday()},
+ state(){const d=today(),r=safeRead('daily',null),stored=r.ok?r.value:dailyCached;if(dailyVolatile&&dailyVolatile.date!==d)dailyVolatile=null;
+  if(dailyUnverifiedDate&&dailyUnverifiedDate!==d){dailyUnverifiedDate=null;dailyUnknownHits=null}
+  const valid=validDaily(stored,d);if(!r.ok){if(!dailyVolatile){dailyVolatile=valid?{...stored,ids:[...stored.ids],done:{...stored.done}}:{date:d,ids:pick(d),done:{}};if(!valid)dailyUnverifiedDate=d}return dailyVolatile}
+  if(dailyVolatile){
+   // 以恢复的任务列表为准，只合并该列表中真实完成的项目。
+   return writeDaily(dailyVolatile);
+  }
+  if(valid){dailyCached=stored;return stored}const s={date:d,ids:pick(d),done:{}};return writeDaily(s)},
+ dailyNeedsVerification(){return dailyUnverifiedDate===today()},
+ dailyView(){const s=T.state();return {tasks:s.ids.map(id=>({...POOL.find(p=>p.id===id),done:!!s.done[id]})),verified:dailyUnverifiedDate!==s.date}},
+ list(){return T.dailyView().tasks},
+ // 跨存档事务在确认药材入库后调用。按实际发生日记账，只有存储确认后才可清除事务。
+ hitForDate(id,date){if(!POOL.some(p=>p.id===id)||!validStoredDate(date))return false;
+  let now=today();if(date<now)return true;if(date!==now)return false;
+  const mr=safeRead('activity_marks',null),dr=safeRead('daily',null),obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(!mr.ok||!dr.ok)return false;const m=mr.value,d=dr.value;
+  if(m!==null&&(!obj(m)||!validStoredDate(m.date)||!obj(m.done)||m.date>date))return false;
+  if(d!==null&&(!obj(d)||!validStoredDate(d.date)||!Array.isArray(d.ids)||!obj(d.done)||d.date>date))return false;
+  const marks=m&&m.date===date?{date,done:{...m.done}}:{date,done:{}};
+  if(marksVolatile&&marksVolatile.date===date)Object.assign(marks.done,marksVolatile.done);marks.done[id]=true;
+  let daily=d&&d.date===date?{...d,ids:[...d.ids],done:{...d.done}}:{date,ids:pick(date),done:{}};
+  const wasComplete=dailyComplete(daily),wasDone=!!daily.done[id],recovering=dailyUnverifiedDate===date;
+  if(dailyVolatile&&dailyVolatile.date===date)daily=mergeDaily(daily,dailyVolatile);
+  if(recovering&&dailyUnknownHits&&dailyUnknownHits.date===date)daily=mergeDaily(daily,{done:dailyUnknownHits.done});
+  if(daily.ids.includes(id))daily.done[id]=true;
+  if(!wasComplete&&dailyComplete(daily))daily.noticeRequired=true;
+  if(!m||m.date!==date||JSON.stringify(m.done)!==JSON.stringify(marks.done)){
+   if(Store.set('activity_marks',marks)!==true)return false;const check=safeRead('activity_marks',null);if(!check.ok||!check.value||check.value.date!==date||!check.value.done||check.value.done[id]!==true)return false;
+  }
+  now=today();if(date<now)return true;if(date!==now)return false;
+  if(!d||d.date!==date||JSON.stringify(d.done)!==JSON.stringify(daily.done)||d.noticeRequired!==daily.noticeRequired){
+   if(Store.set('daily',daily)!==true)return false;const check=safeRead('daily',null);if(!check.ok||!validDaily(check.value,date)||(daily.ids.includes(id)&&check.value.done[id]!==true)||(daily.noticeRequired&&check.value.noticeRequired!==true))return false;
+  }
+  marksVolatile=null;marksCached=marks;dailyVolatile=null;dailyCached=daily;if(recovering){dailyUnverifiedDate=null;dailyUnknownHits=null}
+  if(daily.noticeRequired&&dailyComplete(daily)&&!Journal.ensureNotice(date))return false;
+  if(!wasDone&&daily.ids.includes(id)){Sfx.task();Game.renderTasks&&Game.renderTasks()}
+  return true},
+ hit(id,opt){T.markActivity(id);let s=T.state();
+  if(dailyUnverifiedDate===s.date&&POOL.some(p=>p.id===id)){if(!dailyUnknownHits||dailyUnknownHits.date!==s.date)dailyUnknownHits={date:s.date,done:{}};dailyUnknownHits.done[id]=true}
+  if(!s.ids.includes(id)||s.done[id])return false;s.done[id]=true;s=writeDaily(s);
+  const n=s.ids.filter(i=>s.done[i]).length,t=POOL.find(p=>p.id===id),verified=dailyUnverifiedDate!==s.date;if(verified&&n===3)Journal.enqueue();Sfx.task();
+  if(!(opt&&opt.quiet)) Game.ui.toast(verified&&s.ids.includes(id)?'今日小事完成 · <b>'+t.name+'</b>（'+n+'/3）'+(n===3?'<br><span style="font-size:12px;opacity:.85">今天的三件小事都做完了，慢慢逛吧</span>':''):'已记录活动，今日小事待存档恢复后确认',3600);
   Game.renderTasks&&Game.renderTasks();return true},
  pick
 };
 window.Tasks=T;
+// 恢复可写后，页面正常刷新或离开前尽力落盘会话中未保存的数据。
+if(typeof window.addEventListener==='function')window.addEventListener('pagehide',()=>{
+ if(dailyVolatile&&dailyVolatile.date===today())T.state();
+ if(activityVolatile&&activityVolatile.date===today())T.activityToday();
+ if(marksVolatile&&marksVolatile.date===today())T.activityMarks();
+ if(journalVolatile&&journalVolatile.date===today())journalFlush();
+ noticeRead();if(noticeVolatile&&noticeVolatile.date===today())noticeWrite(noticeVolatile);
+ if(sitTotalPending)window.Sit.total();if(Object.keys(sitByPending).length)window.Sit.by();
+});
 // 累计静坐（禅堂、竹林共用）：秒数存本地 sit_total；按来源另记 sit_by
 window.Breath={cycle(sec){const c=((sec%10)+10)%10,inh=c<4,k=inh?c/4:1-(c-4)/6;return{inh,e:(1-Math.cos(k*Math.PI))/2}}};
-window.Sit={add(sec,src){sec=Math.max(0,Math.round(sec));if(!sec)return;Store.set('sit_total',Store.get('sit_total',0)+sec);const b=Store.get('sit_by',{});b[src]=(b[src]||0)+sec;Store.set('sit_by',b);Game.renderTasks&&Game.renderTasks()},
- total(){return Store.get('sit_total',0)},by(){return Store.get('sit_by',{})},
+window.Sit={add(sec,src,daySeconds=sec,day=today()){sec=Math.max(0,Math.round(sec));if(!sec)return;
+ sitTotalPending+=sec;sitByPending[src]=(sitByPending[src]||0)+sec;window.Sit.total();window.Sit.by();
+ T.trackActivity('sitSeconds',Math.min(sec,Math.max(0,Math.round(daySeconds))),day);Game.renderTasks&&Game.renderTasks()},
+ beginSession(scene){scene._sitDay={date:today(),elapsed:0,saved:0}},
+ ensureSession(scene){if(!scene._sitDay)scene._sitDay={date:today(),elapsed:scene.elapsed||0,saved:scene.saved||0};return scene._sitDay},
+ commitSession(scene,src){const d=Sit.ensureSession(scene),whole=Math.floor(scene.elapsed-scene.saved+1e-8),daily=Math.floor(d.elapsed-d.saved+1e-8);
+  if(whole>0){Sit.add(whole,src,0,d.date);scene.saved+=whole}
+  if(daily>0){T.trackActivity('sitSeconds',daily,d.date);d.saved+=daily;Game.renderTasks&&Game.renderTasks()}},
+ advanceSession(scene,seconds,src){let d=Sit.ensureSession(scene);const date=today();if(d.date!==date){
+   // 实际跨零点的一帧按北京时间午夜切分；?date 人工换日从当前帧开始。
+   if(!Store.P.has('date')){const now=Date.now(),offset=8*60*60*1000,midnight=Math.floor((now+offset)/86400000)*86400000-offset;
+    const after=Math.min(seconds,Math.max(0,(now-midnight)/1000*(scene.fast?60:1))),before=seconds-after;
+    scene.elapsed+=before;d.elapsed+=before;seconds=after}
+   Sit.commitSession(scene,src);d=scene._sitDay={date,elapsed:0,saved:0}}
+  scene.elapsed+=seconds;d.elapsed+=seconds;if(scene.elapsed-scene.saved>=10)Sit.commitSession(scene,src);return d.elapsed},
+ taskSecondsToday(scene){const d=Sit.ensureSession(scene);return d.date===today()?d.elapsed:0},
+ sessionPendingToday(scene){const d=scene&&scene._sitDay;return d&&d.date===today()?Math.max(0,Math.floor(d.elapsed-d.saved+1e-8)):0},
+ total(){const r=safeRead('sit_total',0);if(r.ok&&Number.isFinite(r.value))sitTotalCached=r.value;
+  const n=sitTotalCached+sitTotalPending;if(r.ok&&Number.isFinite(r.value)&&sitTotalPending){const written=Store.set('sit_total',n),saved=Store.get('sit_total',null);
+   if(written===true||(written!==false&&saved===n)){sitTotalPending=0;sitTotalCached=n}}return n},
+ by(){const r=safeRead('sit_by',{}),valid=r.ok&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value);
+  if(valid)sitByCached={...r.value};const b={...sitByCached};for(const [key,value] of Object.entries(sitByPending))b[key]=(Number(b[key])||0)+value;
+  if(valid&&Object.keys(sitByPending).length){const written=Store.set('sit_by',b),saved=Store.get('sit_by',null);
+   if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(b))){sitByPending={};sitByCached=b}}return b},
  fmt(sec){sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+' 小时 ':'')+(h||m?m+' 分 ':'')+s+' 秒'},
  clock(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}};
 })();

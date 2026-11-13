@@ -18,7 +18,7 @@ class TaijiScene extends Phaser.Scene{
   this.cue=document.createElement('div');this.cue.className='taiji-cue';document.getElementById('mg').appendChild(this.cue);
   this.pad=document.createElement('div');this.pad.className='taiji-pad';this.pad.innerHTML=['up','left','down','right'].map(d=>'<button data-d="'+d+'">'+this.MOVES[d].arr+'</button>').join('');
   document.getElementById('mg').appendChild(this.pad);this.pad.style.display='none';
-  this.pad.querySelectorAll('button').forEach(b=>{b.addEventListener('pointerdown',e=>{e.stopPropagation();this.input_(b.dataset.d,'pad')})});
+  this.bindPad();
   Game.ui.onMgBtn=id=>{if(id==='go')this.begin()};
   const K=this.input.keyboard;[['UP','up'],['W','up'],['DOWN','down'],['S','down'],['LEFT','left'],['A','left'],['RIGHT','right'],['D','right']].forEach(([k,d])=>K.on('keydown-'+k,()=>this.input_(d)));
   this.input.on('pointerdown',p=>{this.sw=Game.onCanvas(p)?{x:p.x,y:p.y}:null});
@@ -28,6 +28,12 @@ class TaijiScene extends Phaser.Scene{
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/320,H/320)*(W<H?1.15:1));cam.centerOn(this.cx,this.cy)}
  cleanup(){this.cue&&this.cue.remove();this.pad&&this.pad.remove()}
+ bindPad(){this.pad.querySelectorAll('button').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();this.input_(b.dataset.d,'pad')});
+  // 指针在按下时计分；键盘或辅助技术产生的 click(detail=0) 才在这里计分。
+  b.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0)this.input_(b.dataset.d,'pad')});
+ })}
+ waitCue(){this.cue.innerHTML='<div class="nm">稍候，准备下一式</div>'}
  begin(){this.state='play';this.i=-1;this.ok=0;this.log=[];Game.ui.mgBtns([]);this.pad.style.display='';
   Game.ui.mgInfo('划屏、方向键或下面的按钮都可以 · 慢一点也没关系');this.next()}
  next(){this.dao.setFrame(0);this.hero.setFrame(0);this.i++;
@@ -35,11 +41,11 @@ class TaijiScene extends Phaser.Scene{
   this.time.delayedCall(500,()=>{const d=this.SEQ[this.i],m=this.MOVES[d];this.cur={d,t0:this.time.now,done:false};
    this.dao.setFrame(m.f);Sfx.tok&&Sfx.tok();
    this.cue.innerHTML='<div class="arr">'+m.arr+'</div><div class="nm">'+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
-   this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('慢一点也没关系，下一个');this.cue.querySelector('.bar i').style.width='0%'}});
+   this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('慢一点也没关系，下一个');this.waitCue()}});
    this.time.delayedCall(this.BEAT-500,()=>this.next())})}
  input_(d,how){if(this.state!=='play'||!this.cur||this.cur.done)return;this.lastHow=how||'key';
   if(d!==this.cur.d){Sfx.soft();this.say('道长做的是「'+this.MOVES[this.cur.d].name+'」');return}
-  this.cur.done=true;this.ok++;this.log.push(1);this.hero.setFrame(this.MOVES[d].f);
+  this.cur.done=true;this.ok++;this.log.push(1);this.hero.setFrame(this.MOVES[d].f);this.waitCue();
   Sfx.qin([196,220,246.9,293.7][this.ok%4],{vol:.12});this.glow();this.say('跟上了 · '+this.MOVES[d].name);
   this.tweens.add({targets:this.hero,y:{from:458,to:456},duration:220,ease:'Quad.easeOut'})}
  say(t){Game.ui.mgInfo(t)}

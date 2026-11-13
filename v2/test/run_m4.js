@@ -26,7 +26,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const goMap=async(id)=>{await pg.waitForFunction(id=>__world.mapId===id&&__world.hero&&__world.scene.isActive(),id);await sleep(700)};
   const ensureTask=id=>pg.evaluate(id=>{const s=Tasks.state();if(!s.ids.includes(id)){s.ids[2]=id;Store.set('daily',s)}},id); // 仅测试：把要测的任务放进今日 3 件
   const task=id=>pg.evaluate(id=>{const t=Tasks.list().find(t=>t.id===id);return t?t.done:'not-in-today'},id);
-  await login('?date=2026-11-23&hour=8&reset&fastsit');
+  await login('?dev&date=2026-11-23&hour=8&reset&fastsit');
   R.tasksDay1=await pg.evaluate(()=>Tasks.list().map(t=>t.id+':'+t.name));
   R.pool=await pg.evaluate(()=>Tasks.POOL.length);
   // —— B1 山门外 → 山脚岔路口 ——
@@ -96,7 +96,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await click('.tabs button[data-tab=task]');await sleep(200);R.bagTasks=await pg.evaluate(()=>[...document.querySelectorAll('#taskList .task')].map(e=>(e.classList.contains('done')?'[✓] ':'[ ] ')+e.innerText));
   await click('[data-close=bag]');
   // —— 第 2 天（?date 模拟）+ 夜里 ——
-  await login('?date=2026-11-24&hour=21');
+  await login('?dev&date=2026-11-24&hour=21');
   await pg.evaluate(()=>__world.scene.restart({map:'dao'}));await goMap('dao');
   R.day2Plots=await pg.evaluate(()=>Dao.plots().map(p=>p&&(p.herb+':'+Dao.plotStage(p))));await tp(140,470);await sleep(500);await shot('dao-day2-ready');
   await ensureTask('herb');await pg.evaluate(()=>Game.startMinigame('herb'));await pg.waitForFunction(()=>window.__herb&&Game.mg==='herb');await sleep(800);
@@ -121,7 +121,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await btn('yunqiang');await sleep(400);R.qin.yunqiang=toasts[toasts.length-1];
   await click('#mgExit');await sleep(600);
   // 观星（白天）
-  await login('?date=2026-11-24&hour=10');await pg.evaluate(()=>Game.startMinigame('star'));await sleep(1500);R.starDay=await info();await shot('star-day');await click('#mgExit');await sleep(500);
+  await login('?dev&date=2026-11-24&hour=10');await pg.evaluate(()=>Game.startMinigame('star'));await sleep(1500);R.starDay=await info();await shot('star-day');await click('#mgExit');await sleep(500);
   // —— A 修正 ——
   // 东院经幢
   await pg.evaluate(()=>__world.scene.restart({map:'east'}));await goMap('east');await tp(300,380);await sleep(600);

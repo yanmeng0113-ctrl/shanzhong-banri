@@ -1,7 +1,7 @@
 const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');const sleep=ms=>new Promise(r=>setTimeout(r,ms));const BASE='https://yunqi-shanzhong-v2.vercel.app/';
 (async()=>{const b=await chromium.launch();const out={};
  let pg=await (await b.newContext({viewport:{width:375,height:667},deviceScaleFactor:2})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(''+e));
- await pg.goto(BASE+'?reset&hour=21&date=2026-11-12');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','测');await pg.click('#enter');await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(3500);
+ await pg.goto(BASE+'?dev&reset&hour=21&date=2026-11-12');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','测');await pg.click('#enter');await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(3500);
  await pg.evaluate(()=>Game.startMinigame('star'));await pg.waitForFunction(()=>window.__star&&__star.S);await pg.evaluate(()=>{Dao.light('角');__star.draw()});await sleep(400);
  for(let i=0;i<2;i++){const p=await pg.evaluate(()=>{const s=__star,c=s.cameras.main,pt=s.S[s.nextXiu()].pts[s.k||0];return{x:(pt[0]-c.worldView.x)*c.zoom,y:(pt[1]-c.worldView.y)*c.zoom}});await pg.mouse.click(p.x,p.y);await sleep(300)}
  out.star=await pg.evaluate(()=>{const s=__star,c=s.cameras.main,pk=document.getElementById('mgPick').getBoundingClientRect();return{k:s.k,terraceBottom:Math.round((320-c.worldView.y)*c.zoom),pickTop:Math.round(pk.top)}});

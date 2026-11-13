@@ -1,6 +1,6 @@
 const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const b=await chromium.launch();const pg=await b.newPage({viewport:{width:390,height:844}});pg.on('pageerror',e=>console.log('E',e));
-await pg.goto('http://localhost:18940/?days=1&reset');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','t');await pg.click('#enter');await sleep(800);
+await pg.goto('http://localhost:18940/?dev&days=1&reset');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','t');await pg.click('#enter');await sleep(800);
 await pg.evaluate(()=>Game.startMinigame('sweep'));await pg.waitForFunction(()=>window.__sweep&&__sweep.leaves);await sleep(800);
 const box=await pg.locator('#game canvas').boundingBox();
 const w2s=(x,y)=>pg.evaluate(([x,y])=>{const c=__sweep.cameras.main,v=c.worldView;return{x:(x-v.x)*c.zoom,y:(y-v.y)*c.zoom}},[x,y]);

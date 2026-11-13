@@ -26,7 +26,7 @@ const M={
  setCollapsed(v,quiet){this.el.classList.toggle('min',v);document.getElementById('miniTog').textContent=v?'地图 ▾':'–';if(!quiet)Store.set('mini_min',v?1:0)},
  setWorld(w){this.w=w;this.img=w.textures.get(w.M.key).getSourceImage();this.t=0;this.draw(this.cv,true)},
  // 当前要指的目标：第一件没做完的今日小事。返回 {x,y,label,far}（far=要先出这张图）
- target(){const w=this.w;if(!w)return null;const t=Tasks.list().find(t=>!t.done&&TASK[t.id]);if(!t)return null;const [map,key]=TASK[t.id];
+ target(view){const w=this.w;if(!w)return null;view=view||Tasks.dailyView();if(!view.verified)return null;const t=view.tasks.find(t=>!t.done&&TASK[t.id]);if(!t)return null;const [map,key]=TASK[t.id];
   if(map!==w.mapId){const h=nextHop(w.mapId,map);if(!h)return null;return{x:h.x+h.w/2,y:h.y+h.h/2,label:t.name,far:true}}
   if(!key)return null;
   if(key.startsWith('npc:')){const n=(w.M.npcs||[]).find(n=>n.id===key.slice(4));return n?{x:n.x,y:n.y-10,label:t.name}:null}

@@ -1,7 +1,7 @@
 // 禅堂 · 打坐听唱诵：主角坐上蒲团开始计时；唱诵走 mp3 分段接口（占位音频），字幕逐字高亮；
 // 可选经（早课默认《心经》、晚课默认《往生咒》），呼吸引导光圈可开关；静坐时长累计到本地。
 const SUTRAS=[{id:'xinjing',name:'心经'},{id:'wangsheng',name:'往生咒'}];
-function lessonNow(){const q=new URLSearchParams(location.search).get('hour');const h=q!==null?+q:new Date().getHours();return h>=4&&h<12?'morning':'evening'}
+function lessonNow(){const q=Store.P.get('hour');const h=q!==null&&q!==''?+q:Store.shanghaiHour();return h>=4&&h<12?'morning':'evening'}
 class ZenScene extends Phaser.Scene{
  constructor(){super('Zen')}
  create(){
@@ -24,7 +24,7 @@ class ZenScene extends Phaser.Scene{
   this.breathTxt=this.add.text(this.sx,this.sy-62,'',{fontSize:'8px',color:'#fff3d6',resolution:6}).setOrigin(.5).setAlpha(.85);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.lesson=lessonNow();this.sutra=Store.get('zen_sutra_'+this.lesson,this.lesson==='morning'?'xinjing':'wangsheng');
-  this.breathOn=Store.get('zen_breath',true);this.state='ready';this.elapsed=0;this.saved=0;
+  this.breathOn=Store.get('zen_breath',true);this.fast=Store.P.has('fastsit');this.state='ready';this.elapsed=0;this.saved=0;
   this.sub=document.getElementById('subtitle');
   Game.ui.mgOpen('禅堂 · 打坐听唱诵',this.readyInfo(),this.readyBtns());
   Game.ui.onMgBtn=id=>this.onBtn(id);
@@ -48,19 +48,18 @@ class ZenScene extends Phaser.Scene{
  sitDown(){if(!this.man)return;this.state='sitting';Sfx.soft();Game.ui.mgBtns(this.sitBtns());
   this.tweens.add({targets:this.stand,y:this.sy+2,scaleY:.86,alpha:0,duration:420,ease:'Quad.easeIn',onComplete:()=>{this.stand.setVisible(false).setScale(1);this.cushion.setVisible(false);
    this.sit.setVisible(true).setScale(1.06,.92);this.tweens.add({targets:this.sit,scaleX:1,scaleY:1,duration:260,ease:'Back.easeOut'})}});
-  this.elapsed=0;this.saved=0;this.t0=this.time.now;this.chant.setMuted(Sfx.muted);this.time.delayedCall(900,()=>{if(this.state==='sitting')this.chant.play(0)})}
- commit(){const d=this.elapsed-this.saved;if(d>=1){Sit.add(d,'zen');this.saved+=Math.floor(d)}}
+  this.elapsed=0;this.saved=0;Sit.beginSession(this);this.t0=this.time.now;this.chant.setMuted(Sfx.muted);this.time.delayedCall(900,()=>{if(this.state==='sitting')this.chant.play(0)})}
+ commit(){Sit.commitSession(this,'zen')}
  rise(){this.state='done';this.commit();this.chant.stop();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');Sfx.bowl();
   this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
   Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=Math.round(this.elapsed);
-  const ok=this.elapsed>=60;Tasks.hit('zen',{quiet:true});
+  const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('zen',{quiet:true});
   Game.ui.result({ok,why:ok?'静坐满了一分钟':'这次坐了 '+Sit.fmt(this.elapsed)+'，满一分钟会记入今日小事',got:['本次 '+Sit.fmt(this.elapsed),'累计 '+Sit.fmt(Sit.total())],taskId:'zen'})}
  cleanup(){if(this.state==='sitting')this.commit();this.chant&&this.chant.stop();this.sub.innerHTML=''}
  update(t,dt){const s=dt/1000;
   this.motes.forEach(p=>{p.x+=p.vx*s;p.y+=p.vy*s;p.alpha=.25+.25*Math.sin(t/700+p.x);if(p.y<20){p.y=220;}});
   if(this.state!=='sitting')return;
-  this.elapsed+=s;if(this.elapsed-this.saved>=10)this.commit();
-  if(this.elapsed>=60)Tasks.hit('zen');
+  if(Sit.advanceSession(this,s*(this.fast?60:1),'zen')+1e-8>=60)Tasks.hit('zen');
   Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved));
   {const B=Breath.cycle(this.elapsed),inh=B.inh,e=B.e,r=16+e*22;this.breathE=e;this.sit.setScale(1+e*.015,1+e*.04);
   if(this.breathOn){

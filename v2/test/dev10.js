@@ -2,7 +2,7 @@
 const {chromium}=require('/workspace/healing-temple/test/node_modules/playwright');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BASE=process.env.BASE;const OUT=process.env.OUT;
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:375,height:667},deviceScaleFactor:2,hasTouch:true,isMobile:true});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(''+e));
- await pg.goto(BASE+'?reset&date=2026-11-12&hour=10');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');await pg.tap('#enter');await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(1500);
+ await pg.goto(BASE+'?dev&reset&date=2026-11-12&hour=10');await pg.waitForFunction(()=>window.__booted);await pg.fill('#nick','山中客');await pg.tap('#enter');await pg.waitForFunction(()=>window.__world&&__world.hero);await sleep(1500);
  const S=n=>pg.screenshot({path:OUT+'short-'+n+'.png'});const R={};
  await S('1-first');R.coach=await pg.evaluate(()=>!document.getElementById('coach').classList.contains('hidden'));
  await pg.touchscreen.tap(200,400);await sleep(2000);
