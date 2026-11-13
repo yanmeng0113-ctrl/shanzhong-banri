@@ -18,8 +18,8 @@ const out = path.join(__dirname, '../../shots');
 fs.mkdirSync(out, { recursive: true });
 const prefix = `muyu-input-${Date.now()}-${name}-`, reportFile = path.join(out, prefix + 'report.json');
 const report = { base: base.href, viewport: { name, width, height }, ok: false, inconclusive: false, errors: [], attempts: [], screenshots: {},
-  fixture: '全新隔离浏览器上下文，?dev 测试存档；登录后 Game.startMinigame("muyu") 为场景前置，开始跟唱使用真实界面按钮。之后使用可信鼠标或模拟触摸及键盘空格，不直接调用 strike。',
-  limitation: '读取音频 currentTime 与未命中拍点只用于观察和决定何时发送真实输入；进程调度、帧率、网络及浏览器音频播放可能影响时序。首次观察和事件捕获不是绝对精确的音频事件时刻；手机模拟不代表真机，也不证明人工听感。截图可能错过短暂动画。' };
+  fixture: '全新隔离浏览器上下文，?dev 测试存档；每次尝试单独以前置进入木鱼场景、真实按钮开始跟唱，尝试间真实结束活动并重新前置场景。之后使用可信鼠标或模拟触摸及键盘空格，不直接调用 strike。',
+  limitation: '读取音频 currentTime 与未命中拍点只用于观察和决定何时发送真实输入；进程调度、帧率、网络及浏览器音频播放可能影响时序。首次观察和事件捕获不是绝对精确的音频事件时刻；手机模拟不代表真机，也不证明人工听感。截图和定时采样可能错过短暂动画或文字，此时记为无结论。' };
 console.log('REPORT', reportFile);
 
 (async () => {
@@ -61,8 +61,8 @@ console.log('REPORT', reportFile);
         const s=window.__muyu, b=s && s.running && s.man && s.chant ? s.beatsNow() : null;
         const pending=b ? b.beats.map((beat,j)=>({key:b.i+':'+j, beat, delta:b.t-beat}))
           .filter(x=>!s.hit.has(x.key)).sort((a,c)=>Math.abs(a.delta)-Math.abs(c.delta)) : [];
-        const feedback=s && s.children ? s.children.list.filter(o=>typeof o.text==='string' && ['妙','好','早','晚'].includes(o.text))
-          .map(o=>({id:id(o),text:o.text,alpha:o.alpha,x:o.x,y:o.y})) : [];
+        const feedback=s && s.children ? s.children.list.filter(o=>typeof o.text==='string' && ['妙','好','早','晚','轻轻一敲'].includes(o.text))
+          .map(o=>({id:id(o),text:o.text,type:o.type,visible:o.visible,alpha:o.alpha,x:o.x,y:o.y,depth:o.depth})) : [];
         return { t:performance.now(), sceneTime:s && s.time.now, running:!!s?.running,
           seg:s?.chant?.seg ?? null, audioTime:s?.chant?.time() ?? null, audioPaused:s?.chant?.audio?.paused ?? null,
           audioReadyState:s?.chant?.audio?.readyState ?? null, nearest:pending[0] || null,
@@ -84,29 +84,40 @@ console.log('REPORT', reportFile);
         setTimeout(()=>{event.after120ms=snap();event.nearestHitAfter120ms=hitSelected()},120);
       },true);
     });
-    await shot('ready'); await click('#mgBtnRow button[data-id="start"]');
-    await page.waitForFunction(() => __muyu.running && __muyu.chant.audio && !__muyu.chant.audio.paused && __muyu.chant.time() > 0,
-      null, { timeout: 20000 });
-    // 先尝试远离未命中拍点，再试接近拍点；每类均同时观察实际事件时的真实偏差。
+    await shot('ready');
+    // 每项重新开始一段，避免前一项截图与等待耗尽段落开始的远拍窗口。
+    // 重新进入是明确的场景前置，时间、拍点与计分均由游戏自然运行。
     const plan = [
       { kind:'pointer', desired:'far' }, { kind:'pointer', desired:'near' },
       { kind:'keyboard', desired:'far' }, { kind:'keyboard', desired:'near' }
     ];
-    for (const spec of plan) {
-      const a = { ...spec }; report.attempts.push(a);
+    for (const [attemptIndex,spec] of plan.entries()) {
+      const a = { ...spec, attemptIndex, independentRun:true }; report.attempts.push(a);
       try {
+        if(attemptIndex>0) {
+          await click('#mgExit');
+          await page.waitForFunction(() => Game.mg===null);
+          await page.evaluate(() => Game.startMinigame('muyu'));
+          await page.waitForFunction(() => Game.mg==='muyu' && window.__muyu && ['ready','error'].includes(__muyu._chantLoadState), null, {timeout:30000});
+          if(await page.evaluate(() => __muyu._chantLoadState!=='ready')) throw Error('重新进入后唱诵清单未就绪');
+        }
+        await click('#mgBtnRow button[data-id="start"]');
+        await page.waitForFunction(() => __muyu.running && __muyu.chant.audio && !__muyu.chant.audio.paused && __muyu.chant.time()>0,
+          null, {timeout:20000});
+        // 在等待条件前确定日志起点；选择时机后不再额外跨进程读取，缩短输入延迟。
+        a.eventIndex = await page.evaluate(() => window.__muyuInputProbe.events.length);
         await page.waitForFunction(desired => {
           const s=window.__muyu, b=s && s.running && s.man && s.chant && s.beatsNow();
           if(!b || !s.chant.audio || s.chant.audio.paused) return false;
           const pending=b.beats.map((beat,j)=>({key:b.i+':'+j,d:b.t-beat})).filter(x=>!s.hit.has(x.key));
           const d=pending.length ? Math.min(...pending.map(x=>Math.abs(x.d))) : Infinity;
-          return desired==='near' ? d<.09 : d>.35;
-        }, spec.desired, { timeout: 7000, polling:'raf' });
-        a.selected = await page.evaluate(() => window.__muyuInputProbe.snapshot());
-        a.eventIndex = await page.evaluate(() => window.__muyuInputProbe.events.length);
+          return desired==='near' ? d<.06 : d>.40;
+        }, spec.desired, { timeout: 12000, polling:'raf' });
         if (spec.kind==='keyboard') await page.keyboard.press('Space');
         else if (mobile) await page.touchscreen.tap(point.x,point.y);
         else await page.mouse.click(point.x,point.y);
+        // 尽早截图以捕获持续 700ms 的文字；截图仍可能错过，不能替代对象采样。
+        await shot(`${spec.kind}-${spec.desired}`);
         await page.waitForTimeout(180);
         a.event = await page.evaluate(i => window.__muyuInputProbe.events[i] || null, a.eventIndex);
         if (!a.event || !a.event.trusted || !a.event.before.running || a.event.before.blocked ||
@@ -132,18 +143,19 @@ console.log('REPORT', reportFile);
           perfect:afterStats.perfect-beforeStats.perfect, good:afterStats.good-beforeStats.good,
           miss:afterStats.miss-beforeStats.miss
         } : null;
-        a.feedbackObserved=a.newFeedback.some(x=>x.text==='妙'||x.text==='好');
+        a.feedbackObserved=a.newFeedback.some(x=>x.visible && x.alpha>0 && (spec.desired==='near'
+          ? (x.text==='妙'||x.text==='好') : x.text==='轻轻一敲'));
         a.nearestHitObserved=a.event.nearestHitAfter===true || a.event.nearestHitAfter120ms===true;
+        a.scoreUnchanged=!!a.statChanges && a.statChanges.perfect===0 && a.statChanges.good===0;
         a.inputHandled=spec.desired==='near'
           ? !!(a.nearestHitObserved && a.feedbackObserved && a.statChanges &&
               ((a.statChanges.perfect>0 && a.newFeedback.some(x=>x.text==='妙')) ||
                (a.statChanges.good>0 && a.newFeedback.some(x=>x.text==='好'))))
-          : a.animationObserved;
+          : !!(a.feedbackObserved && a.scoreUnchanged);
         if (a.matchedDesired && !a.inputHandled)
           a.inconclusive=spec.desired==='near'
             ? '可信输入已采样，但未同时观察到目标拍记命中、妙/好统计增加及对应新文字，不能证明游戏处理该输入'
-            : '可信输入已采样，但未捕获到可归属于该次输入的木鱼缩放，不能证明游戏处理该输入';
-        await shot(`${spec.kind}-${spec.desired}`);
+            : '可信远拍输入已采样，但未同时观察到新「轻轻一敲」文字及妙/好分数未增加，不能证明该次响应符合预期';
       } catch(e) { a.inconclusive=String(e); }
     }
     report.events=await page.evaluate(() => { const d=window.__muyuInputProbe; d.active=false; return d.events; });
@@ -152,7 +164,7 @@ console.log('REPORT', reportFile);
     assert.deepEqual(report.errors, [], 'console/pageerror 必须为零');
     report.samplingValid=report.attempts.every(a=>!!a.event?.trusted && a.matchedDesired && !!a.event?.after);
     report.inputHandled=report.attempts.every(a=>a.inputHandled===true);
-    report.feedbackObserved=report.attempts.filter(a=>a.desired==='near').every(a=>a.feedbackObserved===true);
+    report.feedbackObserved=report.attempts.every(a=>a.feedbackObserved===true);
     report.inconclusive=report.attempts.some(a=>a.inconclusive || !a.matchedDesired || !a.event?.after || !a.inputHandled);
     report.ok=!report.inconclusive;
     if(report.inconclusive) process.exitCode=1;

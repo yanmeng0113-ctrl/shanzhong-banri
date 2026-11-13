@@ -42,10 +42,10 @@ class MuyuScene extends Phaser.Scene{
  cleanup(){this._chantClosed=true;this._chantLoadVersion=(this._chantLoadVersion||0)+1;if(this._chantLoadController)this._chantLoadController.abort();this.chant&&this.chant.stop();this.man=null;this.sub.innerHTML='';}
  begin(){if(!this.man){Game.ui.mgInfo(this._chantLoadState==='error'?'唱诵节奏未能加载，请检查网络后重试。':'唱诵节奏正在加载，请稍候。');return}Sfx.pauseMusicRecording&&Sfx.pauseMusicRecording(true);this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this._taskDate=Tasks.today();this._taskHits=0;this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
  beatsNow(){const i=this.chant.seg;if(i<0)return null;return{i,beats:this.man.segments[i].beats,t:this.chant.time()}}
- strike(){if(!this.running){Sfx.tok(false);this.bonk();return}
-  const b=this.beatsNow();this.bonk();Sfx.tok(true);if(!b)return;
+ strike(){if(!this.running){Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);return}
+  const b=this.beatsNow();this.bonk();Sfx.tok(true);if(!b){this.judge('轻轻一敲',0xf3ecdf);return}
   let best=null;b.beats.forEach((bt,j)=>{const key=b.i+':'+j;if(this.hit.has(key))return;const d=b.t-bt;if(best===null||Math.abs(d)<Math.abs(best.d))best={d,key}});
-  if(!best||Math.abs(best.d)>0.32)return;
+  if(!best||Math.abs(best.d)>0.32){this.judge('轻轻一敲',0xf3ecdf);return}
   this.hit.add(best.key);const ad=Math.abs(best.d);
   if(ad<0.09){this.stats.perfect++;this.judge('妙',0xffd896)}else if(ad<0.18){this.stats.good++;this.judge('好',0xf3ecdf)}else{this.stats.miss++;this.stats.combo=-1;this.judge(best.d<0?'早':'晚',0x9a948a)}
   if(ad<0.18){const day=Tasks.today();if(this._taskDate!==day){this._taskDate=day;this._taskHits=0}this._taskHits++;if(this._taskHits>=10)Tasks.hit('muyu')}
