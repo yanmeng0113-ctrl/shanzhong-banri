@@ -212,7 +212,7 @@ const Game={
    {h:'也可以用地图带路',t:'打开「山中地图」，点活动名称，会自动带你走过去。'}
   ];
   if(step>=steps.length){Game.daoGuideDone();return}
-  $('daoGh').textContent=steps[step].h;$('daoGt').textContent=steps[step].t;$('daoGn').textContent=(step+1)+' / 3';
+  $('daoGh').textContent=steps[step].h;$('daoGt').textContent=steps[step].t;$('daoGn').textContent=(step+1)+' / 3';$('daoNext').textContent=step===steps.length-1?'开始':'下一步';
   $('daoNext').onclick=()=>{Sfx.ui();Game.daoGuide(step+1)};
   $('daoSkip').onclick=()=>{Sfx.ui();Game.daoGuideDone()};
   $('daoGuide').classList.remove('hidden')},

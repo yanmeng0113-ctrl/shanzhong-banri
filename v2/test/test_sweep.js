@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function setup(store = new Map()) {
+function setup(store = new Map(), lines = [], results = []) {
  const info = [], objects = [], tweens = [], handlers = {};
  const make = (x=0,y=0,key='') => {
   const obj={x,y,key,texture:{key},alpha:1,angle:0,scale:1};
@@ -26,12 +26,21 @@ function setup(store = new Map()) {
  }
  const math=Object.create(Math);math.random=()=>.5;
  const context={Phaser:{Scene,Math:{Clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),Distance:{Between:(x,y,x2,y2)=>Math.hypot(x-x2,y-y2)}}},
-  Game:{ui:{mgOpen:(_title,text)=>info.push(text),mgInfo:text=>info.push(text),blocked:()=>false,mgBtns(){},result(){}},pointerWorld:(_scene,p)=>p,onCanvas:()=>true},
+  Game:{ui:{mgOpen:(_title,text)=>info.push(text),mgInfo:text=>info.push(text),blocked:()=>false,mgBtns(){},result:r=>results.push(r)},pointerWorld:(_scene,p)=>p,onCanvas:()=>true},
   Store:{get:(k,d)=>store.has(k)?store.get(k):d,set:(k,v)=>store.set(k,v),localDate:()=> '2026-11-12'},
-  Sfx:{ambient(){},sweep(){},rustle(){},chime(){}},Tasks:{hit(){}},Dao:{daily:{lines:[]}},Math:math,window:{}};
+  Sfx:{ambient(){},sweep(){},rustle(){},chime(){}},Tasks:{hit(){}},Dao:{daily:{lines}},Math:math,window:{}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/sweep.js'),'utf8')+'\nglobalThis.SceneUnderTest=SweepScene;',context);
  const scene=new context.SceneUnderTest();scene.create();
- return {scene,info,objects,tweens,handlers,store};
+ return {scene,info,objects,tweens,handlers,store,results};
+}
+
+// 扫完最后一片叶子，返回结果卡与场景文字。
+function finishSweep(lines) {
+ const env = setup(new Map(), lines);
+ const {scene} = env;
+ scene.got = scene.total - 1;
+ scene.collect(scene.leaves[0], 5000);
+ return env;
 }
 
 test('首次进入的操作提示不被计数立刻覆盖，再次进入不重复提示',()=>{
@@ -55,4 +64,21 @@ test('扫中过的落叶有短暂升起的视觉反馈',()=>{
  const leaf=scene.leaves[0];Object.assign(leaf,{falling:false,x:225,y:450,vx:0,vy:0,got:false});
  scene.head={x:220,y:450};scene.prev={x:210,y:450};scene.update(1000,100);
  assert.ok(tweens.some(t=>t.y<450&&t.alpha===0&&t.duration<=600),'应有向上淡出的短动画');
+});
+
+test('扫完后寄语只带一层「」，结果卡与场景文字一致',()=>{
+ const {scene,results}=finishSweep([{text:'孰能浊以静之徐清'}]);
+ assert.equal(results.length,1);
+ const line=results[0].got.find(s=>s.startsWith('寄语：'));
+ assert.equal(line,'寄语：「孰能浊以静之徐清」（只当寄语）');
+ assert.ok(!line.includes('「「')&&!line.includes('」」'));
+ assert.ok(scene.result.includes('「孰能浊以静之徐清」（只当寄语）'));
+ assert.ok(!scene.result.includes('「「'));
+});
+
+test('没有寄语库时用兜底句，不出现空引号',()=>{
+ const {scene,results}=finishSweep([]);
+ const line=results[0].got.find(s=>s.startsWith('寄语：'));
+ assert.equal(line,'寄语：院子清清爽爽的。（只当寄语）');
+ assert.ok(!scene.result.includes('「」'));
 });
