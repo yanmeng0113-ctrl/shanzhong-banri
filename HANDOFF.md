@@ -2,7 +2,7 @@
 
 > **时效提示（2026-11-13，北京时间）**：本手册原交接日期为 2026-11-12，下文关于角色、全景地图、寻路、小屋和田等实现进度与开发顺序属于当时记录，后续已有变化，请勿据此重复开发。当前状态和逐项证据以 [PROGRESS.md](PROGRESS.md)、[FEEDBACK-CLOSURE.md](FEEDBACK-CLOSURE.md)、实际代码及重新核验的线上状态为准；原验收标准与红线继续适用。
 >
-> 2026-11-13 08:52 已发布 `dpl_oCkmmeR8Vr4W5QNDGRdCTa5G6c1G`（READY），对应 `wip-1112` 的 `cc14c6e`；线上专项及限制见 PROGRESS。此前 `dpl_EEF3JWVhZxp4mEMkAsSpLEUxArg4` 曾上线，后因八段锦回归异常回滚至 `dpl_DSY8G89N93MynG5WZskJMS5nEwcG`，异常确切原因尚未确认。部署状态可能变化，上线前须重新核验。
+> 2026-11-13 10:16 已发布 `dpl_GAbtDFTU9sHqGuvu8bTbRqGDMzqn`（READY），对应 `wip-1112` 的 `a093deb`；上一批为 `dpl_oCkmmeR8Vr4W5QNDGRdCTa5G6c1G`，线上专项及限制见 PROGRESS。此前 `dpl_EEF3JWVhZxp4mEMkAsSpLEUxArg4` 曾上线，后因八段锦回归异常回滚至 `dpl_DSY8G89N93MynG5WZskJMS5nEwcG`，异常确切原因尚未确认。部署状态可能变化，上线前须重新核验。
 
 本文给接手 bot / 人。先读完本节和「分支与线上」，再动代码。时间一律北京时间（Asia/Shanghai，UTC+8）。**停止开发后的约定：先把材料对齐，按下方优先级从「男女角色」开始做；不要改旧项目，不要绑 yanmeng.icu，不要花钱，不要对外发消息。**
 
