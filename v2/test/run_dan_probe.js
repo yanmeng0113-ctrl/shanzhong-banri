@@ -1,14 +1,14 @@
 // 丹房首日空库存诊断：场景由测试前置，逐个用真实鼠标或模拟触摸点击可见的配方卡。
-// 单次一个浏览器：VIEW=desktop、mobile390、mobile375 或 wide844。
+// 单次一个浏览器：VIEW=desktop、mobile390、mobile375、wide844 或 wide1024。
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { chromium } = require(require.resolve('playwright', { paths: [path.join(__dirname, '../../test')] }));
 const base = new URL(process.argv[2] || 'http://127.0.0.1:18943/');
 assert((base.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(base.hostname)) ||
   (process.env.ALLOW_PRODUCTION === '1' && base.origin === 'https://yunqi-shanzhong-v2.vercel.app'), '仅允许本机或明确许可的 v2 生产站');
 assert(base.pathname === '/' && !base.search && !base.hash && !base.username && !base.password, '请使用站点根地址');
-const views = { desktop:[1280,800], mobile390:[390,844], mobile375:[375,667], wide844:[844,390] };
+const views = { desktop:[1280,800], mobile390:[390,844], mobile375:[375,667], wide844:[844,390], wide1024:[1024,572] };
 const view = process.env.VIEW || 'mobile390'; assert(views[view], '未知 VIEW');
-const [width,height] = views[view], mobile = view !== 'desktop';
+const [width,height] = views[view], mobile = view === 'mobile375' || view === 'mobile390';
 const out = path.join(__dirname, '../../shots'); fs.mkdirSync(out, { recursive:true });
 const prefix = `dan-probe-${Date.now()}-${view}-`, reportFile = path.join(out, prefix+'report.json');
 const report = { base:base.href, view, viewport:{width,height}, ok:false, errors:[], cards:[], screenshots:{},

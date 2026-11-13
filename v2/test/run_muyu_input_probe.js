@@ -68,7 +68,8 @@ console.log('REPORT', reportFile);
           audioReadyState:s?.chant?.audio?.readyState ?? null, nearest:pending[0] || null,
           stats:s?.stats ? {...s.stats} : null, hitCount:s?.hit?.size ?? null,
           combo:s?.combo?.text ?? null, malletAngle:s?.mallet?.angle ?? null,
-          muyuScale:s?.muyu ? {x:s.muyu.scaleX,y:s.muyu.scaleY} : null, waveN:s?.waveN || 0,
+          muyuScale:s?.muyu ? {x:s.muyu.scaleX,y:s.muyu.scaleY} : null,
+          muyuTweens:s?.muyu && s?.tweens ? s.tweens.getTweensOf(s.muyu).length : null, waveN:s?.waveN || 0,
           info:document.getElementById('mgInfo')?.innerText, subtitle:document.getElementById('subtitle')?.innerText,
           feedback, blocked:window.Game ? Game.ui.blocked(true) : null };
       };
@@ -78,8 +79,9 @@ console.log('REPORT', reportFile);
         const event={type, trusted:e.isTrusted, pointerType:e.pointerType || null, code:e.code || null,
           target:{tag:e.target?.tagName || null,id:e.target?.id || null},before:snap()};
         d.events.push(event);
-        setTimeout(()=>{event.after=snap()},0);
-        setTimeout(()=>{event.after120ms=snap()},120);
+        const hitSelected=()=>{const key=event.before.nearest?.key,s=window.__muyu;return key&&s?.hit ? s.hit.has(key) : null};
+        setTimeout(()=>{event.after=snap();event.nearestHitAfter=hitSelected()},0);
+        setTimeout(()=>{event.after120ms=snap();event.nearestHitAfter120ms=hitSelected()},120);
       },true);
     });
     await shot('ready'); await click('#mgBtnRow button[data-id="start"]');
@@ -118,8 +120,29 @@ console.log('REPORT', reportFile);
         if (!a.matchedDesired) a.inconclusive='事件到达时已错过预选时机；以实际偏差为准';
         const seen=new Map([...(a.event.after?.feedback || []),...(a.event.after120ms?.feedback || [])].map(x=>[x.id,x]));
         a.newFeedback=[...seen.values()].filter(x=>!(a.event.before.feedback || []).some(y=>y.id===x.id));
-        a.animationObserved=!!a.event.after && (a.event.after.malletAngle!==a.event.before.malletAngle ||
-          a.event.after.muyuScale?.x!==a.event.before.muyuScale?.x || a.event.after120ms?.waveN>a.event.before.waveN);
+        // 木槌有自动摆动，单靠角度或声波数变化不能证明这次输入被处理。
+        // 空闲缩放为 (1,1)，bonk() 同步改为 (1.06,.92)；若采样错过则保持无结论。
+        const beforeScale=a.event.before.muyuScale,afterScale=a.event.after?.muyuScale;
+        a.animationObserved=!!beforeScale && !!afterScale &&
+          a.event.before.muyuTweens===0 && a.event.after.muyuTweens>0 &&
+          Math.abs(beforeScale.x-1)<.005 && Math.abs(beforeScale.y-1)<.005 &&
+          afterScale.x>1.005 && afterScale.y<.995;
+        const beforeStats=a.event.before.stats,afterStats=a.event.after120ms?.stats || a.event.after?.stats;
+        a.statChanges=beforeStats && afterStats ? {
+          perfect:afterStats.perfect-beforeStats.perfect, good:afterStats.good-beforeStats.good,
+          miss:afterStats.miss-beforeStats.miss
+        } : null;
+        a.feedbackObserved=a.newFeedback.some(x=>x.text==='妙'||x.text==='好');
+        a.nearestHitObserved=a.event.nearestHitAfter===true || a.event.nearestHitAfter120ms===true;
+        a.inputHandled=spec.desired==='near'
+          ? !!(a.nearestHitObserved && a.feedbackObserved && a.statChanges &&
+              ((a.statChanges.perfect>0 && a.newFeedback.some(x=>x.text==='妙')) ||
+               (a.statChanges.good>0 && a.newFeedback.some(x=>x.text==='好'))))
+          : a.animationObserved;
+        if (a.matchedDesired && !a.inputHandled)
+          a.inconclusive=spec.desired==='near'
+            ? '可信输入已采样，但未同时观察到目标拍记命中、妙/好统计增加及对应新文字，不能证明游戏处理该输入'
+            : '可信输入已采样，但未捕获到可归属于该次输入的木鱼缩放，不能证明游戏处理该输入';
         await shot(`${spec.kind}-${spec.desired}`);
       } catch(e) { a.inconclusive=String(e); }
     }
@@ -127,7 +150,10 @@ console.log('REPORT', reportFile);
     report.formalStorageKeys=await page.evaluate(() => Object.keys(localStorage).filter(k=>k.startsWith('yq2_')));
     assert.deepEqual(report.formalStorageKeys, [], '不得写入正式存档');
     assert.deepEqual(report.errors, [], 'console/pageerror 必须为零');
-    report.inconclusive=report.attempts.some(a=>a.inconclusive || !a.matchedDesired || !a.event?.after);
+    report.samplingValid=report.attempts.every(a=>!!a.event?.trusted && a.matchedDesired && !!a.event?.after);
+    report.inputHandled=report.attempts.every(a=>a.inputHandled===true);
+    report.feedbackObserved=report.attempts.filter(a=>a.desired==='near').every(a=>a.feedbackObserved===true);
+    report.inconclusive=report.attempts.some(a=>a.inconclusive || !a.matchedDesired || !a.event?.after || !a.inputHandled);
     report.ok=!report.inconclusive;
     if(report.inconclusive) process.exitCode=1;
   } catch(e) {
@@ -137,7 +163,9 @@ console.log('REPORT', reportFile);
   } finally {
     if(context) await context.close(); if(browser) await browser.close();
     fs.writeFileSync(reportFile, JSON.stringify(report,null,2));
-    console.log(JSON.stringify({ok:report.ok,inconclusive:report.inconclusive,error:report.error,
-      attempts:report.attempts.map(a=>({kind:a.kind,desired:a.desired,actualClass:a.actualClass,matchedDesired:a.matchedDesired,inconclusive:a.inconclusive})), report:reportFile},null,2));
+    console.log(JSON.stringify({ok:report.ok,inconclusive:report.inconclusive,samplingValid:report.samplingValid,
+      inputHandled:report.inputHandled,feedbackObserved:report.feedbackObserved,error:report.error,
+      attempts:report.attempts.map(a=>({kind:a.kind,desired:a.desired,actualClass:a.actualClass,matchedDesired:a.matchedDesired,
+        inputHandled:a.inputHandled,feedbackObserved:a.feedbackObserved,inconclusive:a.inconclusive})), report:reportFile},null,2));
   }
 })().catch(e=>{console.error(e);process.exitCode=1});
