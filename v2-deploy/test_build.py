@@ -107,6 +107,8 @@ process.stdout.write(JSON.stringify([...found]));
         (src / 'assets' / 'font').mkdir()
         (src / 'assets' / 'font' / 'lxgw-wenkai-subset.woff2').write_bytes(b'font')
         (src / 'audio' / 'chant' / 'xinjing' / 'seg01.mp3').write_bytes(b'audio')
+        (src / 'audio' / 'ambient').mkdir()
+        (src / 'audio' / 'ambient' / 'rain-loop.mp3').write_bytes(b'rain fixture')
         return src, deploy
 
     def run_build(self, deploy, cwd):
@@ -123,6 +125,11 @@ process.stdout.write(JSON.stringify([...found]));
             files = {item['file']: item for item in manifest}
             self.assertIn('assets/hero_sheet.png', files)
             self.assertIn('texts/qin_lines.json', files)
+            rain = (src / 'audio' / 'ambient' / 'rain-loop.mp3').read_bytes()
+            self.assertIn('audio/ambient/rain-loop.mp3', files)
+            for output in ('site', 'dist'):
+                self.assertEqual((deploy / output / 'audio' / 'ambient' / 'rain-loop.mp3').read_bytes(), rain)
+            self.assertEqual(base64.b64decode(Path(files['audio/ambient/rain-loop.mp3']['b64']).read_text()), rain)
             self.assertEqual((deploy / 'site' / 'assets' / 'hero_sheet.png').read_bytes(), asset)
             self.assertEqual((deploy / 'site' / 'assets' / 'east_ginkgo_front.png').read_bytes(),
                              (src / 'assets' / 'east_ginkgo_front.png').read_bytes())
@@ -175,7 +182,7 @@ process.stdout.write(JSON.stringify([...found]));
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
-                   'texts/qin_lines.json', 'audio/chant/xinjing/manifest.json',
+                   'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3', 'audio/chant/xinjing/manifest.json',
                    'audio/chant/xinjing/seg01.mp3')
         for name in missing:
             with self.subTest(missing=name), tempfile.TemporaryDirectory() as tmp:

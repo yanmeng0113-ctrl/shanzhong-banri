@@ -1,5 +1,9 @@
 # 山中半日 v2 · 素材来源与授权（里程碑 1，2026-11-11）
 
+## 竹林听雨实录（本地开发，尚未部署）
+
+- `audio/ambient/rain-loop.mp3`：老板选定的 [Ylmir「Rain (loopable)」](https://opengameart.org/content/rain-loopable) 原 MP3 第 3 段；发布页标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。原文件、许可全文、哈希与交叉淡化处理命令见 `audio-originals/ylmir-rain/README.md`。音频只在进入竹林后按需加载，失败时回退下文保留的程序合成雨声。老板已选原音，处理后接缝与游戏内音量仍待真人试听。
+
 ## 地图无损格式转换（本地开发，尚未部署）
 
 - `assets/map_{outer,court,east,foot,dao}.webp`：由项目中对应的 Agnes 生成 PNG 用 `v2-art/convert_maps_lossless.py` 转成无损 WebP，保留原 PNG；自动测试逐像素核对 RGBA 一致。仅改变编码，不改变素材来源；沿用原素材尚待核实的授权状态，不能据此认为已满足发布要求。
@@ -17,7 +21,7 @@
 | assets/hero_robe_mask.png | 由 v2-art/work/robemask6.py 从精灵表计算 | 自制 |
 | assets/map_outer.png、map_court.png | Agnes 文生图（736×1312）→ `generate2dmap` hibit_plate 量化到 480×856 / 32 色 | 自制生成图；无真实寺名、无文字标识、无造像特写 |
 | 钓鱼的鱼、木鱼殿内场景 | 里程碑 2 起改为 Agnes 像素图（见下表）；里程碑 1 为代码绘制 | 自制 |
-| 音效、环境声 | Web Audio 实时合成（audio.js） | 自制，无外部录音 |
+| 音效、环境声 | 本里程碑时为 Web Audio 实时合成（audio.js） | 自制；当前竹林雨声的实录例外见文首 |
 | audio/chant/xinjing/seg01–10.mp3 | 程序合成的五声音阶长音 + 低音持续音（占位） | 自制；**不是人声、不是寺院录音、不是 TTS** |
 | 唱诵字幕文字 | 《般若波罗蜜多心经》，唐 玄奘 译，CBETA T0251 | 古籍原文，公有领域 |
 | lib/phaser.min.js | Phaser 3.90.0 | MIT（见 lib/PHASER-LICENSE.md） |
@@ -44,7 +48,7 @@
 | assets/map_east.png（东院，重绘） | Agnes 以图生图（参考里程碑 2 东院图，保留布局，加禅堂、石灯、通往竹林的小径），请求 864×1536，实得 863×1538 → hibit_plate 480×856 / 32 色 | 同上；另在地图上叠加 d_* 小景和阴影 |
 | assets/hero_sit.png 与 hero_sit_mask.png（主角盘坐，正面 / 背面） | Agnes 以图生图（参考主角正面帧）→ 抠底、缩放、量化到主角调色板；袍色掩码 323 px | 换袍色与行走图一致 |
 | audio/chant/wangsheng/manifest.json（往生咒字幕） | 《拔一切业障根本得生净土神呪》，刘宋 求那跋陀罗 译，CBETA T0368（sutras/T0368_1.simp.txt 第 3 行，59 字，分 9 段） | 古籍原文，公有领域；音频沿用心经占位 mp3（相对路径引用），未新增、未改动任何音频 |
-| 雨声、颂钵、呼吸提示音 | Web Audio 实时合成（audio.js：两段带通 / 低通噪声 + LFO + 随机雨滴） | 无外部录音，无 CC0 素材 |
+| 雨声、颂钵、呼吸提示音 | 本里程碑时为 Web Audio 实时合成（audio.js：两段带通 / 低通噪声 + LFO + 随机雨滴） | 当前竹林雨声的实录例外见文首；合成雨声仍作失败回退 |
 
 ## 里程碑 4 新增（2026-11-11）
 
@@ -72,7 +76,7 @@
 | assets/spr/daozhang.png（明溪道长 5 帧，虚构人物）、daozhang_npc.png；assets/hero_lian.png + hero_lian_mask.png（主角 5 个晨练动作） | Agnes 以图生图（参考主角正面帧保持画风）→ 2×3 动作表取 5 格（「拉弓」那格画出了真弓箭，弃用）→ 脚底对齐 56×56；道长帧补胡须、去掉一条棕色带子（fix_dao.py）；主角帧量化到主角调色板，袍色掩码 756 px | 道长穿素色道袍，不画神像、不画法器特写 |
 | assets/map_east.png（修补） | 原东院图上抹掉石灯笼（用右侧 19 px 宽的墙脚像素覆盖，改前图 v2-art/m4/map_east_m3.png），再在原位放经幢精灵 | 不再有石灯笼 |
 
-### 声音（全部 Web Audio 实时合成，无录音、无 CC0 素材、无 TTS）
+### 声音（当时为 Web Audio 实时合成；当前竹林雨声实录例外见文首）
 - 雨声：棕噪声分两路，一路低通 520 Hz 做雨的“身体”，一路低通 1300 Hz 做细密雨点，再总低通 1600 Hz，加慢速 LFO 起伏，去掉白噪声的嘶嘶感。
 - 檐下滴水：每 0.3–1.8 秒随机一次，正弦 700–1200 Hz 在 45 ms 内上滑约 1.9 倍、130 ms 衰减，过 2200 Hz 低通；偶尔两滴连响，或一声低通噪声「嗒」。
 - 古琴：Karplus-Strong 拨弦合成，可选向上滑音（推弦，2–3 个半音），低通 2600 Hz + 180 Hz 共鸣峰；音高取五声音阶。
@@ -98,7 +102,7 @@
 | 钟亭 | 钟 | 风 |
 | 禅堂 | 颂钵长音 | — |
 | 抄经堂 | 轻钟 | 滴漏 |
-| 竹林雨亭 | 笛 | 原有雨声 |
+| 竹林雨亭 | 笛 | CC0 实录雨声，失败回退原有合成雨声 |
 | 观星台 | 高音轻钟 | 夜虫 |
 | 琴亭 | 只留低持续音（琴由玩家弹） | 松风 |
 | 丹房 | 古琴 | 炉火 |

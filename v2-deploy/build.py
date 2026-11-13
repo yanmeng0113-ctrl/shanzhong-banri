@@ -13,7 +13,8 @@ for directory in ['assets','audio','data','lib','texts']:
   path=os.path.join(SRC,directory)
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
 required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json',
-          'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json']
+          'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json',
+          'audio/ambient/rain-loop.mp3']
 # 与 BootScene.preload、Look.choices 和 FISH 保持一致；test_build 检查清单不漂移。
 BOOT_MAPS=('map_outer','map_court','map_east','map_foot','map_dao')
 BOOT_DIRECT=('hero_sheet','hero_robe_mask','hero_sit','hero_sit_mask','hero_lian','hero_lian_mask','east_ginkgo_front','court_south_gate_front')

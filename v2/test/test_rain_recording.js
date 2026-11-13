@@ -1,0 +1,33 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../js/audio.js'),'utf8');
+function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject}}
+function boot(){
+ const nodes=[],requests=[],timers=new Map();let timerId=0;
+ const param=()=>({value:0,setTargetAtTime(v){this.value=v},setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v}});
+ const node=kind=>{const n={kind,links:[],gain:param(),frequency:param(),Q:param(),connect(x){this.links.push(x);return x},disconnect(){this.disconnected=true},start(){this.started=true},stop(){this.stopped=true}};nodes.push(n);return n};
+ class Context{constructor(){this.sampleRate=100;this.currentTime=0;this.state='running';this.destination={name:'destination'}}createGain(){return node('gain')}createBufferSource(){return node('bufferSource')}createOscillator(){return node('oscillator')}createBiquadFilter(){return node('filter')}createBuffer(c,n){return{getChannelData:()=>new Float32Array(n)}}decodeAudioData(data){return Promise.resolve({decoded:data})}resume(){this.state='running'}suspend(){this.state='suspended'}}
+ const context={console,Math,Float32Array,AbortController,AudioContext:Context,Store:{get:()=>false,set(){}},document:{dispatchEvent(){}},CustomEvent:class{},setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)},setInterval(){return ++timerId},clearInterval(){},fetch(url,options){const d=deferred();requests.push({url,options,...d});return d.promise}};context.window=context;vm.createContext(context);vm.runInContext(source,context);
+ return{A:context.Sfx,nodes,requests,timers,timeout(){for(const [id,t] of timers)if(t.ms===10000){timers.delete(id);t.fn();return}throw Error('missing rain timeout')},async flush(){for(let i=0;i<12;i++)await Promise.resolve()},ok(r){r.resolve({ok:true,arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))})}};
+}
+test('解锁和进入竹林前不加载；成功录音按需循环并接入静音总线',async()=>{
+ const b=boot();b.A.ambient('rain');assert.equal(b.requests.length,0);b.A.unlock();assert.equal(b.requests.length,0);b.A.ambient('rain');assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'audio/ambient/rain-loop.mp3');b.ok(b.requests[0]);await b.flush();
+ assert.equal(b.A.rainStatus.mode,'recorded');const s=b.nodes.find(n=>n.kind==='bufferSource'&&n.loop&&n.buffer?.decoded);assert(s&&s.started);const g=s.links[0];assert(g.links.includes(b.A.out()));b.A.setMuted(true);assert.equal(b.A.out().gain.value,0);b.A.setMuted(false);assert.equal(b.A.out().gain.value,1);
+ b.A.stopAmbient();assert(s.stopped);assert.equal(b.A.rainStatus,null);
+});
+test('失败回退合成雨且下次进入会重新请求',async()=>{
+ const b=boot();b.A.unlock();b.A.ambient('rain');b.requests[0].resolve({ok:false,status:404});await b.flush();assert.equal(b.A.rainStatus.mode,'fallback');assert.equal(b.A.ambKind,'rain');b.A.ambient('rain');assert.equal(b.requests.length,2);b.ok(b.requests[1]);await b.flush();assert.equal(b.A.rainStatus.mode,'recorded');
+});
+test('超时回退，迟到的响应不能替换回退或在离开后复活',async()=>{
+ const b=boot();b.A.unlock();b.A.ambient('rain');const old=b.requests[0];b.timeout();assert(old.options.signal.aborted);assert.equal(b.A.rainStatus.mode,'fallback');b.ok(old);await b.flush();assert.equal(b.A.rainStatus.mode,'fallback');
+ b.A.stopAmbient();b.A.ambient('rain');const next=b.requests[1];b.A.stopAmbient();assert(next.options.signal.aborted);b.ok(next);await b.flush();assert.equal(b.A.ambKind,null);assert.equal(b.A.rainStatus,null);assert.equal(b.nodes.filter(n=>n.kind==='bufferSource'&&n.buffer?.decoded&&n.started).length,0);
+});
+test('切场后旧请求不得覆盖新雨声，重进不叠音',async()=>{
+ const b=boot();b.A.unlock();b.A.ambient('rain');const first=b.requests[0];b.A.ambient('rain');const second=b.requests[1];b.ok(first);await b.flush();assert.equal(b.A.rainStatus.mode,'loading');b.ok(second);await b.flush();const s=b.nodes.find(n=>n.kind==='bufferSource'&&n.buffer?.decoded&&n.started);assert(s);b.A.ambient('forest');assert(s.stopped);assert.equal(b.A.ambKind,'forest');assert.equal(b.A.rainStatus,null);
+});
+test('解码失败回退且下次进入仍可重试',async()=>{
+ const b=boot();b.A.unlock();b.A.ctx().decodeAudioData=()=>Promise.reject(Error('bad audio'));b.A.ambient('rain');b.ok(b.requests[0]);await b.flush();assert.equal(b.A.rainStatus.mode,'fallback');b.A.ambient('rain');assert.equal(b.requests.length,2);
+});
+test('解码等待期间退出或静音，迟到结果不会绕过总线或重新播放',async()=>{
+ const b=boot();b.A.unlock();const decode=deferred();b.A.ctx().decodeAudioData=()=>decode.promise;b.A.ambient('rain');b.ok(b.requests[0]);await b.flush();b.A.suspend();decode.resolve({decoded:true});await b.flush();assert.equal(b.A.rainStatus,null);assert.equal(b.A.ctx().state,'suspended');assert.equal(b.nodes.filter(n=>n.kind==='bufferSource'&&n.buffer?.decoded&&n.started).length,0);
+ const c=boot();c.A.unlock();c.A.ambient('rain');c.A.setMuted(true);c.ok(c.requests[0]);await c.flush();const s=c.nodes.find(n=>n.kind==='bufferSource'&&n.buffer?.decoded);assert(s.links[0].links.includes(c.A.out()));assert.equal(c.A.out().gain.value,0);c.A.setMuted(false);assert.equal(c.A.out().gain.value,1);
+});

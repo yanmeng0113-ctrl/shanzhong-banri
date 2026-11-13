@@ -1,6 +1,22 @@
-// Web Audio：首次点击后才创建/恢复；全部音效程序合成，无外部素材。
+// Web Audio：首次点击后才创建/恢复；竹林雨声按需加载录音，其余音效程序合成。
 (function(){
-let ac=null,master=null,amb=null;
+let ac=null,master=null,amb=null,rainLoad=null,ambientVersion=0;
+const RAIN_SRC='audio/ambient/rain-loop.mp3',RAIN_TIMEOUT=10000;
+// 仅在进入雨景后请求。离场使代次失效，防止旧请求或解码完成后重新出声。
+function recordedRain(){
+ const version=ambientVersion,controller=new AbortController();let done=false;
+ const active=()=>!done&&version===ambientVersion&&A.ambKind==='rain';
+ const cancelTimer=()=>{if(rainLoad&&rainLoad.version===version){clearTimeout(rainLoad.timer);rainLoad=null}};
+ const fallback=()=>{if(!active())return;done=true;cancelTimer();controller.abort();A.rainStatus={mode:'fallback',src:RAIN_SRC};A.rainAmb()};
+ const timer=setTimeout(fallback,RAIN_TIMEOUT);rainLoad={version,controller,timer};A.rainStatus={mode:'loading',src:RAIN_SRC};
+ try{fetch(RAIN_SRC,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('rain HTTP '+r.status);return r.arrayBuffer()})
+  .then(data=>ac.decodeAudioData(data)).then(buffer=>{
+   if(!active())return;
+   let s,g;try{s=ac.createBufferSource();g=ac.createGain();s.buffer=buffer;s.loop=true;g.gain.value=.22;s.connect(g).connect(master);s.start()}
+   catch(e){try{s&&s.disconnect();g&&g.disconnect()}catch(_){}fallback();return}
+   done=true;cancelTimer();amb={s,g};A.rainStatus={mode:'recorded',src:RAIN_SRC};
+  }).catch(fallback)}catch(e){fallback()}
+}
 const A={
  muted:false,
  unlock(){ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.connect(ac.destination);}
@@ -41,7 +57,7 @@ const A={
  bowl(){[[1,1],[2.71,.4],[5.13,.15]].forEach(([k,a])=>A.tone(196*k,6,{vol:.09*a,attack:.03}));A.tone(197.5,6,{vol:.05,attack:.03})},
  breath(inhale){A.noise(inhale?3.2:4.2,{vol:.012,f:inhale?900:600,q:.4,type:'lowpass'})},
  // 环境声：风（滤波噪声缓慢起伏）+ 随机鸟鸣
- ambient(kind){A.stopAmbient();A.ambKind=ac?kind:null;if(!ac)return;if(kind==='rain')return A.rainAmb();const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+0.02*(Math.random()*2-1))/1.02;d[i]=last*3}
+ ambient(kind){A.stopAmbient();A.ambKind=ac?kind:null;if(!ac)return;if(kind==='rain')return recordedRain();const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+0.02*(Math.random()*2-1))/1.02;d[i]=last*3}
    const s=ac.createBufferSource();s.buffer=b;s.loop=true;const fl=ac.createBiquadFilter();fl.type='lowpass';const quiet=kind==='hall'||kind==='zen';fl.frequency.value=quiet?300:700;const g=ac.createGain();g.gain.value=kind==='zen'?0.035:quiet?0.05:0.09;
    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=.04;lfo.connect(lg).connect(g.gain);lfo.start();s.connect(fl).connect(g).connect(master);s.start();
    const birds=quiet?null:setInterval(()=>{if(Math.random()<.5){const f=2200+Math.random()*1400;for(let k=0;k<2+Math.random()*3;k++)A.tone(f+Math.random()*300,.09,{vol:.025,at:k*.12,to:f*1.25})}},2600);
@@ -66,7 +82,7 @@ const A={
      const j=idx%p,k=(idx+1)%p,v=buf[j];const nv=.4985*(v+buf[k]);d[i]=v*(1-tt/dur);buf[j]=nv*.996+prev*.002;prev=v;idx++}
    const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2600;const g=ac.createGain();g.gain.value=vol;
    const body=ac.createBiquadFilter();body.type='peaking';body.frequency.value=180;body.gain.value=6;s.connect(fl).connect(body).connect(g).connect(master);s.start(ac.currentTime+at);A.qinN=(A.qinN||0)+1},
- stopAmbient(){A.ambKind=null;if(amb){amb.stop&&amb.stop();try{amb.s.stop();amb.s2&&amb.s2.stop();amb.lfo.stop()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}},
+ stopAmbient(){ambientVersion++;A.ambKind=null;A.rainStatus=null;if(rainLoad){clearTimeout(rainLoad.timer);rainLoad.controller.abort();rainLoad=null}if(amb){amb.stop&&amb.stop();try{amb.s.stop();amb.s2&&amb.s2.stop();amb.lfo&&amb.lfo.stop();amb.g&&amb.g.disconnect()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}},
  suspend(){A.stopAmbient();if(ac&&ac.state==='running')ac.suspend()}
 };
 window.Sfx=A;
