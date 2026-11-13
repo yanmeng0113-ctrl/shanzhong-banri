@@ -2,7 +2,7 @@
 
 > **时效提示（2026-11-13，北京时间）**：本手册原交接日期为 2026-11-12，下文关于角色、全景地图、寻路、小屋和田等实现进度与开发顺序属于当时记录，后续已有变化，请勿据此重复开发。当前状态和逐项证据以 [PROGRESS.md](PROGRESS.md)、[FEEDBACK-CLOSURE.md](FEEDBACK-CLOSURE.md)、实际代码及重新核验的线上状态为准；原验收标准与红线继续适用。
 >
-> 2026-11-13 12:42（北京时间）已发布 `dpl_BiEfo1QvTcMvMfCCLKuMzKpz6ayu`（READY），对应 `wip-1112` 产品代码 `2658bc6`；上一批是 `dpl_GAbtDFTU9sHqGuvu8bTbRqGDMzqn`。本批抚琴静音可见反馈和欢迎／地点提示清理已上线，琴板位置仍未调整；线上测试范围、备份及限制见 PROGRESS。此前 `dpl_EEF3JWVhZxp4mEMkAsSpLEUxArg4` 曾上线，后因八段锦回归异常回滚至 `dpl_DSY8G89N93MynG5WZskJMS5nEwcG`，异常确切原因尚未确认。部署状态可能变化，上线前须重新核验。
+> 2026-11-13 13:39（北京时间）已发布山脚凉亭遮挡批次 `dpl_5F7RXpPzCdJp1xuScWtyKpbNd227`（READY）；原底图屋檐重绘为前景，碰撞和寻路未改。此前 12:42 批次为 `dpl_BiEfo1QvTcMvMfCCLKuMzKpz6ayu`，产品代码 `2658bc6`，抚琴静音可见反馈及欢迎／地点提示清理已上线，琴板位置仍未调整。线上测试范围、备份及限制见 PROGRESS。更早 `dpl_EEF3JWVhZxp4mEMkAsSpLEUxArg4` 曾上线，后因八段锦回归异常回滚至 `dpl_DSY8G89N93MynG5WZskJMS5nEwcG`，异常确切原因尚未确认。部署状态可能变化，上线前须重新核验。
 
 本文给接手 bot / 人。先读完本节和「分支与线上」，再动代码。时间一律北京时间（Asia/Shanghai，UTC+8）。**接手约定：先把材料和现状对齐，依当前台账继续未完成项目；不要改旧项目，不要绑 yanmeng.icu，不要花钱，不要对外发消息。**
 

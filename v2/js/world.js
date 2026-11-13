@@ -66,6 +66,15 @@ class WorldScene extends Phaser.Scene{
    const glow=this.add.ellipse(454,582,52,12,0xffdf96,.33).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
    this.tweens.add({targets:[door,glow],alpha:{from:.55,to:1},duration:1100,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
+  if(this.mapId==='foot'){
+   // 凉亭烘焙在底图中。只把原图屋顶轮廓重绘到前景，屋檐两旁的山路保留透明。
+   // 以亭基脚位排序，走在亭后的人物会被屋檐遮住；不改变碰撞或寻路。
+   const shape=this.make.graphics({x:0,y:0,add:false});shape.fillStyle(0xffffff);
+   shape.fillPoints([{x:316,y:276},{x:319,y:277},{x:319,y:281},{x:324,y:285},{x:330,y:287},{x:340,y:287},{x:349,y:285},{x:358,y:280},{x:366,y:271},{x:371,y:261},{x:371,y:254},{x:374,y:253},{x:378,y:254},{x:379,y:261},{x:391,y:264},{x:404,y:267},{x:415,y:268},{x:416,y:263},{x:420,y:264},{x:422,y:270},{x:430,y:278},{x:441,y:284},{x:450,y:287},{x:464,y:287},{x:470,y:284},{x:476,y:278},{x:479,y:278},{x:479,y:287},{x:475,y:293},{x:468,y:299},{x:459,y:306},{x:455,y:314},{x:448,y:320},{x:438,y:324},{x:426,y:329},{x:415,y:331},{x:403,y:329},{x:392,y:326},{x:379,y:325},{x:367,y:325},{x:354,y:322},{x:345,y:317},{x:337,y:310},{x:330,y:304},{x:324,y:298},{x:320,y:292},{x:318,y:286}],true);
+   const mask=shape.createGeometryMask();
+   this.footPavilionOccluder=this.add.image(0,0,M.key).setOrigin(0).setDepth(407).setMask(mask);
+   this.events.once('shutdown',()=>{mask.destroy();shape.destroy()});
+  }
   if(this.mapId==='dao'){
    // 牌坊与底图同源：只重绘屋顶、横梁和两根柱子，门洞中的道路保持透明。
    // 人物脚位在柱基以北时显示于牌坊后方，不改变碰撞或寻路。
