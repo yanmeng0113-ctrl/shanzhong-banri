@@ -2,7 +2,7 @@
 
 更新时间：2026-11-13（北京时间）。范围是老板最新试玩反馈的网页优化；微信适配与多人同在暂缓。此表记录事实和待办，不把源码存在某段逻辑、测试场景前置或历史报告等同于自然试玩通过。问题状态按 **复现、未复现、已修待测、通过、未测** 记录，并在证据栏标出版本与限制；后续每完成一项，补充时间、版本、尺寸、操作、截图/报告和结果。
 
-2026-11-13 13:39 已部署凉亭遮挡批次 `dpl_5F7RXpPzCdJp1xuScWtyKpbNd227`；此前 12:42 批次为 `dpl_BiEfo1QvTcMvMfCCLKuMzKpz6ayu`（产品代码 `2658bc6`），10:16 批次为 `dpl_GAbtDFTU9sHqGuvu8bTbRqGDMzqn`（代码 `a093deb`）。线上状态仍须实时核验。下方各条按当时记录保留，“尚未部署”等历史表述以最新上线证据覆盖，不表示现在仍未上线。此前南门修复候选 `dpl_EEF3…` 曾发布后回滚至 `dpl_DSY8…`；本批上线与证据见 [PROGRESS.md](PROGRESS.md)。本表的旧报告在 `shots/`，不进仓库；若路径在别的机器不可用，查看私有 Drive 交接备份。
+2026-11-13 15:23 已部署钓鱼界面批次 `dpl_8wTex9TshwrqeKiP1JtB4K5Bdyxp`（READY）；线上专项与回归边界见文末及 PROGRESS。此前 13:39 已部署凉亭遮挡批次 `dpl_5F7RXpPzCdJp1xuScWtyKpbNd227`；此前 12:42 批次为 `dpl_BiEfo1QvTcMvMfCCLKuMzKpz6ayu`（产品代码 `2658bc6`），10:16 批次为 `dpl_GAbtDFTU9sHqGuvu8bTbRqGDMzqn`（代码 `a093deb`）。线上状态仍须实时核验。下方各条按当时记录保留，“尚未部署”等历史表述以最新上线证据覆盖，不表示现在仍未上线。此前南门修复候选 `dpl_EEF3…` 曾发布后回滚至 `dpl_DSY8…`；本批上线与证据见 [PROGRESS.md](PROGRESS.md)。本表的旧报告在 `shots/`，不进仓库；若路径在别的机器不可用，查看私有 Drive 交接备份。
 
 ## 已修好、必须保护
 
@@ -294,3 +294,11 @@ Claude 自报 Python 的 5 项构建测试和 3 项资源测试通过、其 JS �
 - PU01：新档从山脚带路到道观时，人物曾看似踩在烘焙于底图的亭檐上；本批以同一底图的屋顶轮廓作为前景，按亭基脚位排序，未改碰撞或寻路。生产 `dpl_5F7RXpPzCdJp1xuScWtyKpbNd227` 于 13:39 READY。本地桌面／390／375 的双向指定路线分别见 [桌面](shots/foot-pavilion-1794547806058-desktop-report.json)、[390](shots/foot-pavilion-1794547924205-mobile390-report.json)、[375](shots/foot-pavilion-1794547968555-mobile375-report.json)；线上桌面／375／1024 的对应证据分别见 [桌面](shots/foot-pavilion-1794548423449-desktop-report.json)、[375](shots/foot-pavilion-1794548509417-mobile375-report.json)、[1024](shots/foot-pavilion-1794548558387-wide1024-report.json)。均从新档真实界面带路到道观、返回山脚后到南侧采药，去返脚点进入疑似交叠区时暂停场景截图再恢复；六份报告 `inRegion` 均为 true、console/pageerror 为零。需结合截图判断画面，不能推断所有凉亭交互或未测路线均通过。移动端为模拟触摸，非真机。
 - 本地三尺寸 [完整玩法](shots/gameplay-complete-1794548046347-report.json) 与 [P0](shots/pavilion-p0-1794548177636-report.json)、线上三尺寸 [完整玩法](shots/gameplay-complete-1794548635883-report.json) 与 [P0](shots/pavilion-live-p0-1794548791833-report.json) 通过。完整玩法含场景／库存前置，日期使用测试参数，不能替代自然跨日或真人听感。抚琴板位置仍未调整。
 - 本批线上 1024×572 [完整玩法](shots/pavilion-wide-gameplay-1794549121410-report.json) 与 [P0](shots/pavilion-wide-p0-1794550203877-report.json) 通过，console/pageerror 为零；完整玩法含场景／库存前置、静坐约 2 秒，P0 使用测试日期参数及模拟时刻，不能证明自然跨日。Notion 已补部署及 P0 并回读；172 个截图／报告分 8 包备份私有交接目录，校验边界见 [PROGRESS.md](PROGRESS.md)。
+
+## 2026-11-13 钓鱼界面状态
+
+- 独立试玩反馈的规则上下重复、自然超时失败并关闭结果后仍显示咬钩提示，在本地隔离新档经地图带路的 [复现报告](shots/fishing-ui-states-1794553255083-desktop-report.json) 中均出现。修复将规则统一显示顶部，并在复位时同步恢复待机提示；等待、咬钩、收线和再钓仍有操作说明。3000ms 咬钩窗口及玩法未改。
+- 本地 1280×800、390×844、375×667 状态链分别见 [桌面](shots/fishing-ui-states-1794553596392-desktop-report.json)、[390](shots/fishing-ui-states-1794553690481-mobile390-report.json)、[375](shots/fishing-ui-states-1794553751403-mobile375-report.json)；线上 1280×800、375×667、1024×572 分别见 [桌面](shots/fishing-ui-states-1794554688484-desktop-report.json)、[375](shots/fishing-ui-states-1794554762973-mobile375-report.json)、[1024](shots/fishing-ui-states-1794554831115-wide1024-report.json)。覆盖入场、等待、咬钩、超时结果、关结果、重抛、退出重进，隔离新档真实地图带路和可信鼠标／模拟触摸，不注入场景、坐标、计时、随机或钓鱼状态；所测 console/pageerror 为零。移动端非真机，截图时序与浏览器调度影响不能视作真人反应和听感。
+- 本地 [收线成功和再钓](shots/fishing-p2-1794554320163-report.json) 三尺寸通过，使用小游戏场景前置与读取鱼位置的辅助操作；本地 [自然超时与收线失败](shots/fishing-failure-1794553966235-desktop-report.json) 桌面通过，收线失败同样使用场景前置及鱼位置辅助；不代表自然玩家成功率。本地 [完整玩法](shots/gameplay-complete-1794554004484-report.json)、[P0](shots/fishing-ui-p0-1794554420446-report.json) 和线上 [完整玩法](shots/gameplay-complete-1794554905194-report.json) 三尺寸通过；本地完整玩法运行于最终成功提示缩短之前，相关成功／再钓测试在最终文案后执行。完整玩法含场景／库存前置，日期检查使用测试参数，不能证明独立自然试玩或自然跨日。线上 [P0](shots/fishing-ui-live-p0-1794555077809-report.json) 桌面／375／390 通过，日期使用测试参数。
+- 本次独立试玩自报已覆盖跨图带路、南门自动切图、静音抚琴视觉、屏幕方向按钮首拍、山中记滚动及离开确认；未覆盖真手机触摸、实际音频、自然跨日以及未解锁小屋和田。历史八段锦首拍失败原因未知、慢网三秒目标未达、琴板位置未调整，仍保留待验。
+- 线上 1024×572 [完整玩法](shots/fishing-wide-gameplay-1794555340791-report.json) 与 [P0](shots/fishing-wide-p0-1794555404523-report.json) 均通过、错误为零；P0 报告使用 desktop 标签但截图实际为 1024×572。测试使用场景／日期前置，不代表独立自然试玩或自然跨日。前 185 个截图和报告已备份私有 Drive，校验范围见 PROGRESS；横屏 20 项已另备份私有 Drive；横屏 Notion 回归记录已追加并回读。
