@@ -13,38 +13,38 @@ import unittest
 
 class BuildTest(unittest.TestCase):
     def test_boot_resource_list_matches_preload_code(self):
-        """启动加载表变化时提示同步构建校验，而非静默漏检。"""
+        """首屏与延迟资源均须受构建输入检查保护，地图回退也不得遗漏。"""
         project = Path(__file__).resolve().parent.parent
-        boot = (project / 'v2/js/main.js').read_text(encoding='utf-8').split(' create(){', 1)[0]
+        source = (project / 'v2/js/main.js').read_text(encoding='utf-8').split('\nconst $=', 1)[0]
         look = (project / 'v2/js/look.js').read_text(encoding='utf-8').split('const choices=[', 1)[1].split('];', 1)[0]
         fish = (project / 'v2/js/fishing.js').read_text(encoding='utf-8').split('const FISH=[', 1)[1].split('];', 1)[0]
-        direct = re.findall(r"this\.load\.(?:image|spritesheet)\('[^']+','(assets/[^']+)'", boot)
-        arrays = re.findall(r"\[([^\]]+)\]\.forEach\(k=>this\.load\.image\('[^']*'\+k,'(assets/[^']*)'\+k\+'\.png'\)\)", boot)
-        methods = re.findall(r'this\.load\.(\w+)\(', boot)
-        self.assertTrue(set(methods) <= {'on', 'image', 'spritesheet'}, '新加载方式需纳入资源校验')
-        self.assertEqual(sum(m in ('image', 'spritesheet') for m in methods), len(direct) + len(arrays) + 3,
-                         '有未识别的启动资源加载方式')
-        self.assertIn("this.load.image(file.key,'assets/'+file.key+'.png')", boot)
-        look_load = re.search(r"Look\.choices\.forEach\(look=>\[([^\]]+)\]\.forEach\(kind=>this\.load\.image\('look_'\+look\.id\+'_'\+kind,'assets/looks/'\+look\.id\+'_'\+kind\+'\.png'\)\)\)", boot)
-        fish_load = re.search(r"FISH\.forEach\(f=>this\.load\.image\('fish_'\+f\.id,'assets/fish/fish_'\+f\.id\+'\.png'\)\)", boot)
-        self.assertIsNotNone(look_load, '角色图片加载表达式变化，需同步构建校验')
-        self.assertIsNotNone(fish_load, '鱼类图片加载表达式变化，需同步构建校验')
-        found = set(direct)
-        for values, prefix in arrays:
-            found.update(prefix + value + '.png' for value in re.findall(r"'([^']+)'", values))
         looks = re.findall(r"\bid:'([^']+)'", look)
         fish_ids = re.findall(r"\bid:'([^']+)'", fish)
         self.assertTrue(looks and fish_ids)
-        poses = re.findall(r"'([^']+)'", look_load.group(1))
-        self.assertTrue(poses)
-        found.update('assets/looks/'+item+'_'+kind+'.png' for item in looks for kind in poses)
-        found.update('assets/fish/fish_'+item+'.png' for item in fish_ids)
-
+        program = r'''
+const vm=require('node:vm'),fs=require('node:fs');
+const input=JSON.parse(fs.readFileSync(0,'utf8')), found=new Set(),maps={};
+for(const id of ['foot','outer','court','east','dao']) maps[id]={key:'map_'+id};
+let saved=null;
+class Scene {constructor(){this.load={imageLoadType:'XHR',on(){},image(k,p){found.add(p)},spritesheet(k,p){found.add(p)}};this.scale={width:1,height:1};this.add={text(){return {setOrigin(){return this},setText(){}}}}}}
+const c={Phaser:{Scene},MAPS:maps,Look:{choices:input.looks.map(id=>({id}))},FISH:input.fish.map(id=>({id})),Game:{lastLocation(){return saved?{map:saved}:null}},window:{},document:{getElementById(){return {}}}};
+vm.createContext(c);vm.runInContext(input.source+'\nglobalThis.Boot=BootScene;globalThis.mapFiles=mapAssets;globalThis.activities=activityAssets;',c);
+const descriptors=[];
+for(const id of Object.keys(maps)){saved=id;new c.Boot().preload();for(const d of c.mapFiles(id)) descriptors.push(d)}
+for(const id of ['fishing','muyu','bell','sweep','copy','zen','rain','taiji','herb','dan','star','qin','jingshi','hut','field']) for(const d of c.activities(id)) descriptors.push(d);
+for(const d of descriptors){if(!d.key||!d.url)throw Error('invalid resource descriptor');found.add(d.url);if(d.fallback)found.add(d.fallback)}
+for(const id of Object.keys(maps)){const d=c.mapFiles(id)[0];if(d.url!=='assets/map_'+id+'.webp'||d.fallback!=='assets/map_'+id+'.png')throw Error('missing map fallback '+id)}
+process.stdout.write(JSON.stringify([...found]));
+'''
+        result = subprocess.run(['node', '-e', program], input=json.dumps({'source': source, 'looks': looks, 'fish': fish_ids}),
+                                capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = set(json.loads(result.stdout))
         tree = ast.parse(Path(__file__).with_name('build.py').read_text(encoding='utf-8'))
         constants = {node.targets[0].id: ast.literal_eval(node.value) for node in tree.body
                      if isinstance(node, ast.Assign) and len(node.targets) == 1
                      and isinstance(node.targets[0], ast.Name) and node.targets[0].id.startswith('BOOT_')}
-        wanted = {'assets/'+item+'.png' for item in constants['BOOT_DIRECT']}
+        wanted = {'assets/'+item+'.png' for item in constants['BOOT_DIRECT']+constants['BOOT_MAPS']}
         wanted.update('assets/'+item+'.webp' for item in constants['BOOT_MAPS'])
         wanted.update('assets/spr/'+item+'.png' for item in constants['BOOT_NPC']+constants['BOOT_SPRITES'])
         wanted.update('assets/bg_'+item+'.png' for item in constants['BOOT_BACKGROUNDS'])
@@ -52,7 +52,6 @@ class BuildTest(unittest.TestCase):
         wanted.update('assets/fish/fish_'+item+'.png' for item in constants['BOOT_FISH'])
         wanted.update('assets/looks/'+item+'_'+kind+'.png' for item in constants['BOOT_LOOKS'] for kind in constants['BOOT_POSES'])
         self.assertSetEqual(found, wanted)
-
     def make_project(self, tmp):
         root = Path(tmp) / 'sample 项目 🌿'
         src = root / 'v2'

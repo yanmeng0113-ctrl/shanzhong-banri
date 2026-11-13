@@ -65,6 +65,7 @@
   <div id="tab-slip" class="hidden"><div class="sub" id="slipSub"></div><div id="slipList"></div></div>
 </div>
 <div id="toast"></div>
+<div id="assetStatus" class="hidden" role="status" aria-live="polite"></div>
 <div id="overlayControls" class="hidden" aria-label="常用操作"><button id="overlayMute" type="button">静音</button><button id="overlayExit" type="button">离开</button></div>
 <div id="journal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="journalTitle" aria-owns="overlayControls"><div class="journal-card">
   <h2 id="journalTitle">今日圆满</h2><p class="journal-subtitle">山中札记</p>
@@ -107,7 +108,7 @@
     <div id="loadStatus" role="status" aria-live="polite">正在准备山中风景…</div>
     <label for="nick">给自己取个昵称</label>
     <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
-    <div class="err" id="nickErr"></div>
+    <div class="err" id="nickErr" role="status" aria-live="polite"></div>
     <button id="enter">进入</button>
     <button id="startFresh" class="hidden" type="button">从岔路口开始</button>
     <div class="small">只存在这台设备的浏览器里，不需要手机号和密码。<br>进入后才会播放声音，可随时静音。</div>
@@ -165,5 +166,6 @@
 <script src="js/dismiss.js"></script>
 <script src="js/minimap.js"></script>
 <script src="js/panorama.js"></script>
+<script src="js/asset-gate.js"></script>
 <script src="js/main.js"></script>
 </body></html>

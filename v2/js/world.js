@@ -204,25 +204,37 @@ class WorldScene extends Phaser.Scene{
  update(time,dt){
   Mini.tick(time);this.updateSigns(time);if(this.moved<60&&Game._coachT&&!document.getElementById('coach').classList.contains('hidden')){const h=this.hero;if(h.body&&(Math.abs(h.body.velocity.x)+Math.abs(h.body.velocity.y)>1))this.moved+=dt/16;if(this.moved>=60)Game.coachDone()}
   const h=this.hero,k=this.keys,sp=72;let vx=0,vy=0;
+  // 自动门加载时停在门口；持续按住原方向不取消，新的操作仍可中断。
+  const loading=this._routeTransition;
+  if(loading&&loading.loading){
+   const a=loading.joy,b=this.joy;
+   if(a&&b&&b.on){const al=Math.hypot(a.vx,a.vy),bl=Math.hypot(b.vx||0,b.vy||0);if(bl>.15&&(al<=.15||(a.vx*b.vx+a.vy*b.vy)/(al*bl)<.94))Game.cancelAssetWait()}
+   if(this._routeTransition===loading){h.setVelocity(0,0);h.anims.play('idle-'+this.face,true);return}
+  }
   if(!Game.ui.blocked()){
    if(k.LEFT.isDown||k.A.isDown)vx=-1;else if(k.RIGHT.isDown||k.D.isDown)vx=1;
    if(k.UP.isDown||k.W.isDown)vy=-1;else if(k.DOWN.isDown||k.S.isDown)vy=1;
    if(vx||vy){Game.cancelTaskGuide();this.target=null;this._navProgress=null;this._selectedHot=null}
    else if(this.joy&&this.joy.on){vx=this.joy.vx||0;vy=this.joy.vy||0;if(vx||vy)this._selectedHot=null}
-   else if(this.target){const dx=this.target.x-h.x,dy=this.target.y-h.y,nav=Array.isArray(this.target.path);
+   else if(this.target&&!(Game._assetWait&&Game._assetWait.world===this)){const dx=this.target.x-h.x,dy=this.target.y-h.y,nav=Array.isArray(this.target.path);
     if(Math.hypot(dx,dy)<(nav?2:6)){
      if(nav&&this.target.path.length){const next=this.target.path.shift();this.target.x=next.x;this.target.y=next.y}
      else{const t=this.target;this.target=null;this._navProgress=null;if(t.reached===false)Game.ui.toast('那里过不去',3200,this._navToastScope);else if(t.after)t.after()}
     }else{vx=dx;vy=dy}}
    if((Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER))&&this.hot)Game.ui.act()}
   else if(Dialog.open){const advance=Phaser.Input.Keyboard.JustDown(k.SPACE)||Phaser.Input.Keyboard.JustDown(k.E)||Phaser.Input.Keyboard.JustDown(k.ENTER);if(advance&&Dialog.canAdvance())Dialog.next()}
+  // 若本帧按键开启了活动资源等待，不能再用本帧先前算出的方向恢复速度；已按住的摇杆明显转向则取消等待。
+  const activityWait=Game._assetWait;
+  if(activityWait&&activityWait.world===this){const a=activityWait.joy,b=this.joy;
+   if(a&&b&&b.on){const al=Math.hypot(a.vx,a.vy),bl=Math.hypot(b.vx||0,b.vy||0);if(bl>.15&&(al<=.15||(a.vx*b.vx+a.vy*b.vy)/(al*bl)<.94))Game.cancelAssetWait()}
+   if(Game._assetWait===activityWait){vx=0;vy=0}}
   const m=Math.hypot(vx,vy);
   if(m>0.15){let s=sp*Math.min(1,m);if(this.target&&Array.isArray(this.target.path))s=Math.min(s,m*1000/Math.max(1,dt));h.setVelocity(vx/m*s,vy/m*s);
    this.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');h.anims.play('walk-'+this.face,true);
    this.stepT+=dt;if(this.stepT>290){this.stepT=0;Sfx.step();this.dust()}}
   else{h.setVelocity(0,0);h.anims.play('idle-'+this.face,true)}
   // 实际位置而不是仅依赖物理 blocked 标志，防止动态障碍或角落卡住输入。
-  if(this.target&&!Game.ui.blocked()){
+  if(this.target&&!Game.ui.blocked()&&!(Game._assetWait&&Game._assetWait.world===this)){
    const p=this._navProgress;if(!p||Math.hypot(h.x-p.x,h.y-p.y)>3)this._navProgress={x:h.x,y:h.y,at:time};
    else if(time-p.at>1000){const t=this.target;this.target=null;this._navProgress=null;if(t.onFailure)t.onFailure();Game.ui.toast('那里过不去',3200,this._navToastScope)}
   }else this._navProgress=null;
@@ -255,9 +267,12 @@ class WorldScene extends Phaser.Scene{
   if(s.npc){this.target=null;this.hero.setVelocity(0,0);Dialog.start(s.npc);return}
   if(s.to){if(this._routeTransition)return;if(!this._portalBlocked)this.preparePortalEntries();this._portalBlocked.add(s.id);
    this.target=null;this._navProgress=null;this._selectedHot=null;this.hot=null;this.hero.setVelocity(0,0);Game.ui.setAct(null);
-   Sfx.door();this.cameras.main.fadeOut(300,20,24,20);const from=this.mapId,version=Game._navVersion;
-   const timer=this.time.delayedCall(320,()=>{this._routeTransition=null;if(!Game.started||this.mapId!==from||Game._navVersion!==version||(guard&&!guard())){this.cameras.main.fadeIn(180,20,24,20);return}this.scene.restart({map:s.to,spawn:s.spawn})});
-   this._routeTransition={timer,guideToken};return}
+   const files=mapAssets(s.to),from=this.mapId,version=Game._navVersion,anchor=()=>{const p=this.hero.body&&this.hero.body.position;return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:this.hero},x=anchor().x,y=anchor().y,marker={timer:null,guideToken,loading:!Game.assetsReady(files),joy:this.joy?{vx:this.joy.vx||0,vy:this.joy.vy||0}:null};this._routeTransition=marker;
+   const clear=()=>{if(this._routeTransition===marker)this._routeTransition=null};
+   const valid=()=>Game.started&&window.__world===this&&this.scene.isActive()&&!Game.ui.blocked()&&document.getElementById('lookPicker').classList.contains('hidden')&&this._routeTransition===marker&&this.mapId===from&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<2&&this.portalDistance(s)<=18&&(!guard||guard());
+   const fail=()=>{clear();if(guideToken!=null)Game.cancelTaskGuide()};
+   Game.waitForAssets(files,valid,()=>{marker.loading=false;Sfx.door();this.cameras.main.fadeOut(300,20,24,20);
+    marker.timer=this.time.delayedCall(320,()=>{clear();if(!Game.started||this.mapId!==from||Game._navVersion!==version||(guard&&!guard())){this.cameras.main.fadeIn(180,20,24,20);return}this.scene.restart({map:s.to,spawn:s.spawn})})},{cancel:fail,fail});return}
   if(s.game){Game.startMinigame(s.game)}
  }
  celebrate(tiers){ // 合并解锁：一次光晕动画 + 一次提示

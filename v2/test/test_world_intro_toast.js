@@ -7,10 +7,10 @@ function setup(){
  const data=new Map([['coach_done',1]]),events={};
  const Store={get:(k,d)=>data.has(k)?data.get(k):d,set:(k,v)=>data.set(k,v),recordLogin:()=>1};
  const w={mapId:'foot',M:{name:'山脚'},hero:{},robe:{apply(){}},events:{once:(name,fn)=>{(events[name]??=[]).push(fn)}},scene:{isActive:()=>active}};
- const c={window:{__world:w,__booted:true},document:{getElementById:element},Phaser:{Scene:class{}},Store,Mini:{setWorld(){}},Robe:{cur:{},init(){}},Dialog:{open:false},Sfx:{unlock(){},suspend(){}},Look:{current:()=>true},Tasks:{state(){}},Dao:{recoverPending(){}},matchMedia:()=>({matches:false}),
+ const c={window:{__world:w,__booted:true},document:{getElementById:element},Phaser:{Scene:class{}},MAPS:{foot:{key:'map_foot'}},FISH:[],Store,Mini:{setWorld(){}},Robe:{cur:{},init(){}},Dialog:{open:false},Sfx:{unlock(){},suspend(){}},Look:{choices:[],current:()=>true},Tasks:{state(){}},Dao:{recoverPending(){}},matchMedia:()=>({matches:false}),
   setTimeout:(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id},clearTimeout:id=>timers.delete(id)};
  vm.createContext(c);vm.runInContext(source.slice(0,source.indexOf('window.Game=Game;'))+'\nwindow.Game=Game;',c);
- const G=c.window.Game;G.started=true;G.game={scene:{sleep:()=>{active=false},run(){},isActive:()=>false,isSleeping:()=>false,stop(){},start(){}}};G.ui.closeResult=()=>{};G.ui.showLogin=()=>{};G.saveLocation=()=>{};G.renderBag=()=>{};element('nick').value='山中客';
+ const G=c.window.Game;G.started=true;G.game={textures:{exists:()=>true},scene:{sleep:()=>{active=false},run(){},isActive:()=>false,isSleeping:()=>false,stop(){},start(){}}};G.ui.closeResult=()=>{};G.ui.showLogin=()=>{};G.saveLocation=()=>{};G.renderBag=()=>{};element('nick').value='山中客';
  function fire(ms){const found=[...timers].find(([,t])=>t.ms===ms);assert(found,`找不到 ${ms}ms 定时器`);timers.delete(found[0]);found[1].fn()}
  function shutdown(){for(const fn of events.shutdown||[])fn();events.shutdown=[]}
  return{G,w,el:element,fire,shutdown,setActive:v=>{active=v}};
