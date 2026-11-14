@@ -221,7 +221,8 @@ button{font-family:inherit;cursor:pointer}
  background:linear-gradient(180deg,#3b2a1f,#2a1d15);border:2px solid #8a6f52;border-radius:14px 40px 40px 14px;box-shadow:0 8px 24px #000a;display:flex;flex-direction:column;justify-content:space-evenly;padding:10px 0}
 #qinFree .qf-hui{position:absolute;top:6px;bottom:6px;left:12%;right:6%;display:flex;justify-content:space-between;pointer-events:none}
 #qinFree .qf-hui i{width:5px;height:5px;border-radius:50%;background:#e9dcc0;opacity:.75;align-self:flex-start;margin-top:-2px}
-#qinFree .qf-s{position:relative;flex:1;display:flex;align-items:center}
+#qinFree .qf-s{position:relative;flex:1;display:flex;align-items:center;width:100%;padding:0;border:0;background:transparent;cursor:pointer}
+#qinFree .qf-s:focus-visible{outline:2px solid #ffd896;outline-offset:-2px}
 #qinFree .qf-s span{width:30px;text-align:center;font-size:12px;color:#c9b48a;font-family:"LXGW WenKai Sub","KaiTi",serif}
 #qinFree .qf-s b{flex:1;height:2px;margin-right:16px;background:linear-gradient(90deg,#d8c7a0,#f4ead2);box-shadow:0 1px 0 #0006}
 #qinFree .qf-s:nth-child(-n+4) b{height:3px}

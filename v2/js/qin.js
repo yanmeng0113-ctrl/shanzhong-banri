@@ -15,11 +15,12 @@ class QinScene extends CopyScene{
  freeBtns(){return [{id:'pine',label:'松风：'+(this.pineOn?'开':'关'),ghost:true,on:this.pineOn},{id:'back',label:'回去抄经',ghost:true}]}
  enterFree(){this.free=true;this.pineOn=Store.get('qin_pine',true);if(!this.pineOn)Sfx.musicOff(1);this.paper.style.display='none';
   const el=this.board=document.createElement('div');el.id='qinFree';const names=['一','二','三','四','五','六','七'];
-  el.innerHTML='<div class="qf-hui">'+Array.from({length:13},()=>'<i></i>').join('')+'</div>'+names.map((n,i)=>'<div class="qf-s" data-i="'+i+'"><span>'+n+'</span><b></b></div>').join('');
+  el.innerHTML='<div class="qf-hui">'+Array.from({length:13},()=>'<i></i>').join('')+'</div>'+names.map((n,i)=>'<button type="button" class="qf-s" data-i="'+i+'" aria-label="第'+n+'弦"><span>'+n+'</span><b></b></button>').join('');
   document.getElementById('mg').appendChild(el);
   const strs=[...el.querySelectorAll('.qf-s')];let cur=-1,lx=0,down=false;
   const hit=e=>{const y=e.clientY;let best=-1,bd=1e9;strs.forEach((s,i)=>{const r=s.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-y);if(d<bd){bd=d;best=i}});return best};
   const pluck=(i,glide)=>{this.freeNote(i,glide);const b=strs[i];b.classList.remove('ring');void b.offsetWidth;b.classList.add('ring');this.plucks=(this.plucks||0)+1;Tasks.hit('qin_free')};
+  el.addEventListener('keydown',e=>{const s=e.target.closest('.qf-s');if(!s||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();if(!e.repeat)pluck(Number(s.dataset.i),0)});
   el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();down=true;try{el.setPointerCapture(e.pointerId)}catch(_){};cur=hit(e);lx=e.clientX;pluck(cur,0)});
   el.addEventListener('pointermove',e=>{if(!down)return;const i=hit(e);if(i!==cur){cur=i;lx=e.clientX;pluck(i,0);return}
    const dx=e.clientX-lx;if(Math.abs(dx)>=34){lx=e.clientX;pluck(cur,dx>0?2:-2)}});
