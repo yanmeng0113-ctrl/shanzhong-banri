@@ -55,7 +55,7 @@ const Look={choices,skins,original,current,tintSkin,sourceKey,draft:null,mode:'e
  open(mode,old){
   Look.returnFocus=document.activeElement;Look.mode=mode;Look.draft=current();
   if(Look.draft&&Look.draft.id==='original'&&mode==='enter')Look.draft=null;
-  Look.skin=Look.draft?Look.draft.skin:'light';
+  Look.skin=Look.draft?Look.draft.skin:'light';Look.previewRow=0;
   el('lookTitle').textContent=mode==='bag'?'更换访客形象':'选择访客形象';
   el('lookSkip').classList.toggle('hidden',!(mode==='enter'&&old));
   el('lookCancel').classList.toggle('hidden',mode!=='bag');
@@ -82,8 +82,19 @@ const Look={choices,skins,original,current,tintSkin,sourceKey,draft:null,mode:'e
   for(const skin of skins){const button=document.createElement('button');button.type='button';button.textContent=skin.name;
    button.dataset.skin=skin.id;button.setAttribute('aria-pressed',skin.id===Look.skin?'true':'false');
    button.onclick=()=>{Look.skin=skin.id;if(Look.draft)Look.draft.skin=skin.id;Look.render({kind:'skin',id:skin.id})};skinList.append(button)}
-  el('lookConfirm').disabled=!Look.draft;
+  el('lookConfirm').disabled=!Look.draft;Look.renderPreview();
   if(focus){const target=(focus.kind==='look'?list:skinList).querySelector(focus.kind==='look'?'[data-look-id="'+focus.id+'"]':'[data-skin="'+focus.id+'"]');if(target)target.focus()}
+ },
+ renderPreview(){
+  const canvas=el('lookPreview'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,48,48);
+  const item=Look.draft&&(byId(Look.draft.id)||original);
+  el('lookPreviewLabel').textContent=item?(item.name||'访客·原貌'):'请选择访客形象';
+  for(const button of el('lookDirections').querySelectorAll('button'))button.setAttribute('aria-pressed',Number(button.dataset.row)===Look.previewRow?'true':'false');
+  if(!item)return;
+  const source=Game.game.textures.get(sourceKey('hero_src',item)).getSourceImage(),mask=Game.game.textures.get('hero_mask').getSourceImage();
+  const m=document.createElement('canvas');m.width=48;m.height=48;const mc=m.getContext('2d');
+  ctx.drawImage(source,192,Look.previewRow*48,48,48,0,0,48,48);mc.drawImage(mask,192,Look.previewRow*48,48,48,0,0,48,48);
+  ctx.putImageData(tintSkin(ctx.getImageData(0,0,48,48),mc.getImageData(0,0,48,48).data,Look.skin),0,0);
  },
  save(value){
   sessionLook=value;Store.set('look',value);picker().classList.add('hidden');
@@ -95,6 +106,7 @@ const Look={choices,skins,original,current,tintSkin,sourceKey,draft:null,mode:'e
   Game.ui.toast(saved?'已换好访客形象':'形象未能保存，本次仍可使用');
  }
 };
+el('lookDirections').addEventListener('click',event=>{const button=event.target.closest('button[data-row]');if(!button)return;Look.previewRow=Number(button.dataset.row);Look.renderPreview()});
 el('lookConfirm').onclick=()=>{if(Look.draft)Look.save({...Look.draft,skin:Look.skin})};
 el('lookSkip').onclick=()=>Look.save({...original});
 el('lookCancel').onclick=()=>{picker().classList.add('hidden');if(Look.returnFocus)Look.returnFocus.focus()};

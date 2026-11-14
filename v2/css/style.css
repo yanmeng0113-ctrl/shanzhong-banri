@@ -71,6 +71,7 @@ button{font-family:inherit;cursor:pointer}
 .look-choice{min-height:70px;display:flex;align-items:center;gap:8px;text-align:left;background:#3a2c22;color:#fff3d6;border:1px solid #6b5640;border-radius:10px;padding:4px 8px;font-size:13px}
 .look-choice[aria-pressed="true"],.look-skins button[aria-pressed="true"]{border-color:#ffd896;box-shadow:0 0 0 1px #ffd896 inset;background:#6b4c31}
 .look-choice canvas{width:56px;height:56px;image-rendering:pixelated;flex:none}
+.look-preview{display:flex;align-items:center;gap:12px;margin:0 0 10px;background:#3a2c22;border-radius:10px;padding:4px 10px}.look-preview canvas{width:96px;height:96px;image-rendering:pixelated;flex:none}.look-preview #lookPreviewLabel{font-size:13px;color:#fff3d6;margin-bottom:8px}.look-directions{display:flex;gap:5px;flex-wrap:wrap}.look-directions button{background:#2a221b;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:7px}.look-directions button[aria-pressed="true"]{border-color:#ffd896;background:#6b4c31}
 .look-skin-label{font-size:13px;color:#c9bda2;margin:10px 0 5px}.look-skins,.look-actions{display:flex;gap:7px;flex-wrap:wrap}
 .look-skins button,.look-actions button{background:#3a2c22;color:#fff3d6;border:1px solid #8a6f52;border-radius:8px;padding:8px 10px;font-size:13px}
 .look-actions{margin-top:12px;justify-content:flex-end}.look-actions #lookConfirm{background:#e9b36a;color:#2b1d16;font-weight:600}.look-actions #lookConfirm:disabled{opacity:.4;cursor:default}
