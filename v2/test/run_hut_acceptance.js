@@ -30,7 +30,7 @@ async function main(){
    if(selector==='#act'){const b=await el.boundingBox(),p={x:b.x+b.width/2,y:b.y+b.height/2};
     assert(await page.evaluate(({x,y})=>{const a=document.querySelector('#act'),hit=document.elementFromPoint(x,y);return !!a&&!!hit&&(hit===a||a.contains(hit))},p),'互动按钮被遮挡');
     if(mobile)await page.touchscreen.tap(p.x,p.y);else await page.mouse.click(p.x,p.y);return}
-   if(mobile)await el.tap();else await el.click()};
+   if(mobile)await el.tap();else await el.click();if(selector==='#btnMap'){await page.locator('#mapCv').waitFor({state:'visible',timeout:30000});await page.waitForFunction(()=>!!document.getElementById('mapLockHut').textContent.trim())}};
   const button=id=>click('#mgBtnRow button[data-id="'+id+'"]');
   const stored=()=>page.evaluate(()=>Store.get('hut_layout',null));
   const point=async(x,y)=>page.evaluate(([x,y])=>{const sc=Game.game.scene.getScene('Hut'),cam=sc.cameras.main,r=Game.game.canvas.getBoundingClientRect();return {x:r.left+(x-cam.worldView.x)*cam.zoom*r.width/cam.width,y:r.top+(y-cam.worldView.y)*cam.zoom*r.height/cam.height}},[25+x*18,113+y*18]);
