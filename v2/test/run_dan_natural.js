@@ -113,8 +113,8 @@ console.log('REPORT', reportFile);
     const point = await page.evaluate(() => {
       const cam = Game.game.scene.getScene('Dan').cameras.main;
       const r = document.querySelector('#game canvas').getBoundingClientRect();
-      return { x: r.left + (160 - cam.worldView.x) * cam.zoom * r.width / cam.width,
-        y: r.top + (190 - cam.worldView.y) * cam.zoom * r.height / cam.height };
+      return { x: r.left + (__dan.workX - cam.worldView.x) * cam.zoom * r.width / cam.width,
+        y: r.top + (__dan.workY - cam.worldView.y) * cam.zoom * r.height / cam.height };
     });
     report.stages.workPoint = point;
     for (let i = 1; i <= 6; i++) {

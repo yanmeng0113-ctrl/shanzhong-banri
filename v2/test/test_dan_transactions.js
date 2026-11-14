@@ -10,16 +10,20 @@ function setup(){
  const results=[],hits=[],journal=[],buttons=[],infos=[];
  const Store={P:new URLSearchParams(),read(k){if(errors.read.has(k))return {ok:false};return k in records?{ok:true,found:true,value:structuredClone(records[k])}:{ok:true,found:false}},
   get(k,d){const r=this.read(k);return r.ok&&r.found?r.value:d},set(k,v){if(errors.write.has(k))return false;records[k]=structuredClone(v);return true},localDate:()=> '2026-11-12',shanghaiHour:()=>10};
- const node=()=>({setAlpha(){return this},setScale(){return this},setDepth(){return this},destroy(){},x:0});
+ const node=()=>({setAlpha(){return this},setScale(){return this},setDepth(){return this},setPosition(x,y){this.x=x;this.y=y;return this},setVisible(v){this.visible=v;return this},destroy(){},x:0});
  const Game={renderBag(){},ui:{blocked:()=>false,mgInfo:s=>infos.push(s),mgBtns:b=>buttons.push(b),result:r=>results.push(r),toast(){}}};
  const Tasks={hitForDate:id=>{hits.push(id);return true}},Journal={recordGoodsEvent:n=>{journal.push(n);return true}};
  const context={window:{Tasks,Journal},Store,Game,Phaser:{Scene:class{}},Tasks,Journal,Sfx:{sweep(){},brush(){},chime(){}},fetch:async()=>({json:async()=>({lines:[],groups:[]})}),console};
  vm.createContext(context);vm.runInContext(fs.readFileSync('v2/js/dao.js','utf8'),context);context.Dao=context.window.Dao;
  vm.runInContext(fs.readFileSync('v2/js/dan.js','utf8')+'\nthis.DanScene=DanScene',context);
- const scene=new context.DanScene();Object.assign(scene,{state:'pick',sel:'sachet_mix',pick:{style:{},querySelectorAll:()=>[]},fire:node(),add:{image:node,circle:node,rectangle:node},tweens:{add(){}},time:{delayedCall(){}},sx:160,sy:218});
+ const scene=new context.DanScene();Object.assign(scene,{state:'pick',sel:'sachet_mix',pick:{style:{},querySelectorAll:()=>[]},fire:node(),hit:node(),sew:node(),add:{image:node,circle:node,rectangle:node},tweens:{add(){}},time:{delayedCall(){}},sx:160,sy:218});
  return {scene,records,errors,results,hits,journal,buttons,infos};
 }
 function finish(s){for(let i=0;i<6;i++)s.work()}
+test('香囊制作对象和点击区在桌面，煮茶仍在炉子',()=>{
+ const a=setup();a.scene.start();assert.equal(a.scene.hit.x,220);assert.equal(a.scene.hit.y,210);assert.equal(a.scene.sew.visible,true);
+ const b=setup();b.scene.sel='tea_mint';b.records.inv.herbs.mint=2;b.scene.start();assert.equal(b.scene.hit.x,160);assert.equal(b.scene.hit.y,190);assert.equal(b.scene.sew.visible,false);
+});
 
 test('开始与中途退出不消耗材料，多种材料和成品在完成时一次写入',()=>{
  const x=setup(),before=structuredClone(x.records.inv);x.scene.start();assert.deepEqual(x.records.inv,before);
