@@ -15,7 +15,7 @@ const url=(days,date,reset=false)=>{const u=new URL(base);u.search='';if(reset)u
    name=size;const mobile=width<500,errors=[],shots={};report.cases[name]={ok:false,errors,shots};
    context=await browser.newContext({viewport:{width,height},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile});page=await context.newPage();page.setDefaultTimeout(20000);
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
-   const click=async sel=>{const el=page.locator(sel).first();await el.waitFor({state:'visible'});if(mobile)await el.tap();else await el.click()};
+   const click=async sel=>{const el=page.locator(sel).first();await el.waitFor({state:'visible'});if(mobile)await el.tap();else await el.click();if(sel==='#btnMap'){await page.locator('#mapCv').waitFor({state:'visible',timeout:30000});await page.waitForFunction(()=>!!document.getElementById('mapLockField').textContent.trim())}};
    const shot=async label=>{const p=path.join(out,prefix+size+'-'+label+'.png');await page.screenshot({path:p});shots[label]=p};
    const state=()=>page.evaluate(()=>({ns:Store.NS,plots:Store.get('plots',null),field:Store.get('field_plots',null),inv:Store.get('inv',null),seen:Store.get('field_seen',false),production:Object.keys(localStorage).filter(k=>k.startsWith('yq2_')).sort()}));
    const login=async(days,date,reset=false)=>{

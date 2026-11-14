@@ -80,10 +80,8 @@ const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',report
      return{x,y,visible:x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight,canvas:document.elementFromPoint(x,y)===document.querySelector('#game canvas')}},id);
     assert(point.visible&&point.canvas,`入口牌必须在可点击画布内：${JSON.stringify(point)}`);
     if(mobile)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
-    await page.waitForFunction(id=>__world._selectedHot&&__world._selectedHot.id===id&&!__world.target,id,{timeout:20000});
-    const act=await page.evaluate(()=>{const e=document.getElementById('act'),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return{x,y,hit:document.elementFromPoint(x,y)===e}});
-    assert.ok(act.hit,'入口互动按钮应可点击');if(mobile)await page.touchscreen.tap(act.x,act.y);else await page.mouse.click(act.x,act.y);
-    await page.waitForFunction(id=>Game.mg===id&&!!window[id==='hut'?'__hut':'__field'],id,{timeout:10000});
+    // 明确活动入口点击后会走近并自动进入，必须等待真实到达与场景启动。
+    await page.waitForFunction(id=>Game.mg===id&&!!window[id==='hut'?'__hut':'__field'],id,{timeout:30000});
     await click('#mgExit');await page.waitForFunction(()=>!Game.mg&&__world.mapId==='home');
    }
    if(size==='desktop'&&days===7){

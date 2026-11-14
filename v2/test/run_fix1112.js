@@ -98,7 +98,7 @@ console.log('REPORT',REPORT);
   const beds=await pg.evaluate(()=>__herb.beds);
   await tapWorld('Herb',(beds[1][0]+beds[1][2])/2,(beds[1][1]+beds[1][3])/2);
   await sleep(400);
-  R.herb={noSelToast:await toastLast(),selBefore:await pg.evaluate(()=>__herb.sel)};
+  R.herb={noSelToast:await toastLast(),selBefore:await pg.evaluate(()=>__herb.sel),plotBefore:await pg.evaluate(()=>Dao.plots()[1])};
   // 选薄荷（真实点 UI）
   await click('#mgPick .pk[data-k="mint"]');
   await sleep(300);
@@ -258,7 +258,7 @@ console.log('REPORT',REPORT);
   R.ok={
    date:!!(R.date&&R.date.ok),
    herbPlant:/种下薄荷/.test(R.herb.plantToast||'')&&R.herb.afterPlant&&R.herb.afterPlant.p,
-   herbNoSel:/先从左侧选一种种子/.test(R.herb.noSelToast||''),
+   herbNoSel:/先选择一种种子/.test(R.herb.noSelToast||'')&&R.herb.selBefore===null&&!R.herb.plotBefore,
    herbWater:R.herb.afterWater&&R.herb.afterWater.water,
    herbHarvest:R.herb.afterHarvest&&R.herb.afterHarvest.count>=2,
    herbDan:R.herb.dan&&R.herb.dan.goods&&(R.herb.dan.goods.tea_mint>0||/薄荷茶|做好/.test(R.herb.dan.info||'')||/做好/.test(R.herb.dan.toast||'')),
