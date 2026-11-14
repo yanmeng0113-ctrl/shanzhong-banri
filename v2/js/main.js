@@ -94,9 +94,8 @@ const Game={
     if(o.taskId){view=view||Tasks.dailyView();Game._resultViewDate=Tasks.today();Game._resultViewVerified=view.verified;
       if(!view.verified)html='<div class="rt">今日小事待存档恢复后确认</div>';
       else{const L=view.tasks,t=L.find(x=>x.id===o.taskId),n=L.filter(x=>x.done).length;
-        if(!t)html='<div class="rt">「'+((Tasks.POOL.find(p=>p.id===o.taskId)||{}).name||o.taskId)+'」不在今天的三件小事里</div>';
-        else if(t.done)html='<div class="rt ok">每日任务已打勾 · '+t.name+'（'+n+'/3）</div>';
-        else html='<div class="rt">每日任务还没完成 · '+t.name+'（'+n+'/3）</div>'}}
+        if(t&&t.done)html='<div class="rt ok">每日任务已打勾 · '+t.name+'（'+n+'/3）</div>';
+        else if(t)html='<div class="rt">每日任务还没完成 · '+t.name+'（'+n+'/3）</div>'}}
     if(o.extra)html+='<div class="rx">'+o.extra+'</div>';$('resTask').innerHTML=html},
   closeResult(){$('result').classList.add('hidden');Game._resultTaskDetails=null},
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
