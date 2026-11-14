@@ -38,7 +38,7 @@ class HerbScene extends Phaser.Scene{
  draw(){if(this.storageError)return;const r=this.tx.readPlots();if(!r.ok){this.fail({reason:'药圃存档暂时无法读取，请检查浏览器存储后重试'});return}const P=r.value;this.imgs.forEach(i=>i.destroy());this.imgs=[];
   this.beds.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);
    if(p&&p.water&&st!=='empty'){const wet=this.add.ellipse((x0+x1)/2,(y0+y1)/2+2,(x1-x0)*.92,(y1-y0)*.72,0x2a160c,.48);this.imgs.push(wet)}
-   if(st==='empty'){const t=this.add.text((x0+x1)/2,(y0+y1)/2,'空地',{fontSize:this.fs[1]+'px',color:'#f3e3c3',resolution:8}).setOrigin(.5).setAlpha(.7);this.imgs.push(t);return}
+   if(st==='empty'){if(this.sel){const outline=this.add.rectangle((x0+x1)/2,(y0+y1)/2,x1-x0,y1-y0).setStrokeStyle(2,0xffd896,.85);this.imgs.push(outline)}const t=this.add.text((x0+x1)/2,(y0+y1)/2,this.sel?'可种植':'空地',{fontSize:this.fs[1]+'px',color:'#f3e3c3',resolution:8}).setOrigin(.5).setAlpha(.85);this.imgs.push(t);return}
    const tex=st==='ready'?Dao.HERBS[p.herb].tex:'spr_h_young'; // 种下即见幼苗
    plantBed(this,[x0,y0,x1,y1],tex,st==='seed'?'young':st,this.imgs,null);
    const wait='再登录 1 天可收';
