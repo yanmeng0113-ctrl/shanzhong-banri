@@ -101,8 +101,10 @@ const Game={
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     const saved=Game.lastLocation();$('enter').textContent=saved?'继续上次位置':'从岔路口开始';$('startFresh').classList.toggle('hidden',!saved);document.querySelector('#login h1').textContent='山中半日'},
   setPlace(p){$('place').textContent='· '+p},
-  setAct(s){const b=$('act'),p=Game.ui._actPress,g=Game._taskGuide;if(p&&(p.guide?p.guide!==g:!!g||p.hot!==s))Game.ui._actPress=null;
-    if(g){b.textContent='取消带路';b.classList.remove('hidden');b.classList.remove('info');return}
+  setAct(s){const b=$('act'),p=Game.ui._actPress,g=Game._taskGuide,goal=$('guideDestination');if(p&&(p.guide?p.guide!==g:!!g||p.hot!==s))Game.ui._actPress=null;
+    if(g){$('toast').classList.add('underGuide');const map=MAPS[g.map],key=g.key||'',npc=key.startsWith('npc:')?key.slice(4):null,hot=map&&(map.hotspots||[]).find(h=>h.id===key),person=npc&&typeof Dialog!=='undefined'&&Dialog.NPC&&Dialog.NPC[npc];
+     goal.textContent='正前往：'+(map?map.name:'目的地')+(hot?' · '+hot.label:person?' · '+person.name:'');goal.classList.remove('hidden');b.textContent='取消带路';b.classList.remove('hidden');b.classList.remove('info');return}
+    $('toast').classList.remove('underGuide');goal.textContent='';goal.classList.add('hidden');
     if(!s){b.classList.add('hidden');return}b.textContent=s.label;b.classList.remove('hidden');b.classList.toggle('info',!!s.info)},
   act(){const w=window.__world;if(!Game.started||Game.mg)return;if(Game._taskGuide){Game.cancelTaskGuide();return}if(w&&w.hot)w.trigger(w.hot)},
   joyShow(x,y){const j=$('joy');j.style.left=x+'px';j.style.top=(y)+'px';j.classList.remove('hidden');Game.ui.joyKnob(0,0)},

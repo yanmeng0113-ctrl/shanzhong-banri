@@ -15,6 +15,7 @@ button{font-family:inherit;cursor:pointer}
 #hud button,#mgTop button{background:#3a2c22e6;color:#fff3d6;border:1px solid #8a6f52;border-radius:9px;padding:6px 10px;font-size:13px;min-height:32px}
 /* 互动入口固定在顶栏下方居中，长文案与操作提示顺序排列。 */
 #worldActions{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);z-index:11;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(94vw,520px);pointer-events:none}
+#guideDestination{max-width:100%;padding:5px 12px;border:1px solid #c4a06a;border-radius:9px;background:#2a221bee;color:#fff3d6;font-size:14px;text-align:center;overflow-wrap:anywhere}
 #act{position:relative;top:0;max-width:100%;pointer-events:auto;background:#e9b36a;color:#2b1d16;border:2px solid #fff3d6;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:600;line-height:1.4;text-align:center;overflow-wrap:anywhere;box-shadow:0 4px 18px #0007;animation:act-pulse 1.6s ease-in-out infinite}
 @keyframes act-pulse{50%{box-shadow:0 4px 18px #0007,0 0 0 5px #e9b36a33}}
 #joy{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#fff3d61c;border:2px solid #fff3d655;z-index:9;pointer-events:none}
@@ -33,6 +34,7 @@ button{font-family:inherit;cursor:pointer}
 .fc{background:#3a2c2288;border:1px solid #6b5640;border-radius:10px;padding:8px;text-align:center;font-size:13px}.fc canvas{image-rendering:pixelated;width:72px;height:36px}.fc.un{opacity:.8}.fc small{display:block;color:#b9b19c;font-size:11px;margin-top:2px}
 #toast{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translate(-50%,-10px);opacity:0;transition:all .45s;z-index:30;background:#3a2c22f2;color:#fff3d6;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;font-size:14px;text-align:center;pointer-events:none;box-shadow:0 0 26px #e9b36a66;width:max-content;max-width:90vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast b{color:#ffd896}
+#toast.underGuide{top:calc(170px + env(safe-area-inset-top))}
 #assetStatus{position:fixed;left:50%;top:calc(155px + env(safe-area-inset-top));transform:translateX(-50%);z-index:31;max-width:90vw;padding:8px 14px;border:1px solid var(--gold);border-radius:10px;background:#3a2c22f2;color:#fff3d6;font-size:13px;text-align:center;pointer-events:none;box-shadow:0 2px 12px #0007}
 #mg{position:fixed;left:0;right:0;top:0;bottom:var(--foot);z-index:15;pointer-events:none;display:flex;flex-direction:column}
 #mgTop{display:flex;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 6px;pointer-events:auto}
