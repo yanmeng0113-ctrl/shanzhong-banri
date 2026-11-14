@@ -24,7 +24,7 @@ class BuildTest(unittest.TestCase):
         program = r'''
 const vm=require('node:vm'),fs=require('node:fs');
 const input=JSON.parse(fs.readFileSync(0,'utf8')), found=new Set(),maps={};
-for(const id of ['foot','outer','court','east','dao']) maps[id]={key:'map_'+id};
+for(const id of ['foot','outer','court','east','dao','home']) maps[id]={key:'map_'+id};
 let saved=null;
 class Scene {constructor(){this.load={imageLoadType:'XHR',on(){},image(k,p){found.add(p)},spritesheet(k,p){found.add(p)}};this.scale={width:1,height:1};this.add={text(){return {setOrigin(){return this},setText(){}}}}}}
 const c={Phaser:{Scene},MAPS:maps,Look:{choices:input.looks.map(id=>({id}))},FISH:input.fish.map(id=>({id})),Game:{lastLocation(){return saved?{map:saved}:null}},window:{},document:{getElementById(){return {}}}};
@@ -82,9 +82,9 @@ process.stdout.write(JSON.stringify([...found]));
             p.write_text(data, encoding='utf-8')
         for name in ('hero_sheet', 'hero_robe_mask', 'hero_sit', 'hero_sit_mask',
                      'hero_lian', 'hero_lian_mask', 'east_ginkgo_front', 'court_south_gate_front', 'map_outer', 'map_court',
-                     'map_east', 'map_foot', 'map_dao'):
+                     'map_east', 'map_foot', 'map_dao', 'map_home'):
             (src / 'assets' / (name + '.png')).write_bytes(b'example image bytes')
-        for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao'):
+        for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao', 'map_home'):
             (src / 'assets' / (name + '.webp')).write_bytes(b'webp image bytes')
         (src / 'assets' / 'looks').mkdir()
         for look in ('m_short', 'm_band', 'f_buns', 'f_long'):
@@ -189,7 +189,7 @@ process.stdout.write(JSON.stringify([...found]));
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',
                    'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/court_south_gate_front.png', 'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
-                   'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
+                   'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/map_home.png', 'assets/map_home.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
                    'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3', 'audio/bgm/xinjing.mp3',

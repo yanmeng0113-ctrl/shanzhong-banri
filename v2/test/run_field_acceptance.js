@@ -6,10 +6,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirnam
 const base=process.argv[2]||'http://127.0.0.1:18942/',out=path.join(__dirname,'../../shots');
 const prefix=(process.env.PREFIX||'field-acceptance-')+Date.now()+'-';fs.mkdirSync(out,{recursive:true});
 const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',reportPath);
+const allViews=[['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]],views=process.env.VIEW?allViews.filter(v=>v[0]===process.env.VIEW):allViews;
+assert(views.length,'未知 VIEW');
 const url=(days,date,reset=false)=>{const u=new URL(base);u.search='';if(reset)u.searchParams.set('reset','');u.searchParams.set('dev','');u.searchParams.set('days',String(days));u.searchParams.set('date',date);u.searchParams.set('hour','10');return u.href};
 (async()=>{const browser=await chromium.launch(),report={ok:false,base,namespace:'yq2t_',cases:{}};let context,page,name;
  try{
-  for(const [size,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]){
+  for(const [size,width,height] of views){
    name=size;const mobile=width<500,errors=[],shots={};report.cases[name]={ok:false,errors,shots};
    context=await browser.newContext({viewport:{width,height},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile});page=await context.newPage();page.setDefaultTimeout(20000);
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});page.on('pageerror',e=>errors.push(String(e)));
@@ -30,7 +32,7 @@ const url=(days,date,reset=false)=>{const u=new URL(base);u.search='';if(reset)u
     await page.evaluate(()=>{Store.set('visited',['outer','court']);Game.game.scene.getScene('World').scene.restart({map:'court',spawn:{x:240,y:510,face:'up'}})});
     await page.waitForFunction(()=>window.__world&&__world.mapId==='court'&&__world.hero);await page.waitForTimeout(600);
     await click('#btnMap');await click('#mapLockField');await click('#mapSelection [data-place-go]');
-    await page.waitForFunction(()=>Game.mg==='field'&&!!window.__field,{timeout:25000});
+    await page.waitForFunction(()=>Game.mg==='field'&&!!window.__field,null,{timeout:90000});
    };
    const tapBed=async index=>{
     const p=await page.evaluate(i=>{const sc=Game.game.scene.getScene('Field'),b=Field.beds[i],cam=sc.cameras.main,r=Game.game.canvas.getBoundingClientRect();

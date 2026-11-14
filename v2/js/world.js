@@ -57,6 +57,13 @@ class WorldScene extends Phaser.Scene{
    if(safe.recovered)this.hero.body.reset(safe.start.x,safe.start.y);
   }
   if(this.mapId==='court'){
+   // 家园入口坐落在院子右上侧路；门框不增加碰撞，进入仍走普通地图传送逻辑。
+   const homeGate=this.add.graphics().setDepth(370);
+   homeGate.fillStyle(0xd8c8a0,.55);homeGate.fillEllipse(385,390,42,14);
+   homeGate.fillStyle(0x674630);homeGate.fillRect(366,348,5,39);homeGate.fillRect(399,348,5,39);
+   homeGate.fillStyle(0x8a6442);homeGate.fillRoundedRect(365,343,40,8,2);
+   homeGate.lineStyle(1,0xe3c48c,.85);homeGate.strokeRoundedRect(365,343,40,8,2);
+   this.add.text(385,347,'家园',{fontFamily:'sans-serif',fontSize:'7px',color:'#fff3d6',resolution:6}).setOrigin(.5).setDepth(371);
    // 南门楼原在底图中：仅重绘屋檐和木柱，门洞与周围路面保持透明。
    // 按门基脚位排序，不改碰撞与进出门路径。
    this.southGateOccluder=this.add.image(0,0,'court_south_gate_front').setOrigin(0).setDepth(802);
@@ -114,6 +121,7 @@ class WorldScene extends Phaser.Scene{
   if(this.mapId==='east')this.time.delayedCall(600,()=>Tasks.hit('east'));
   if(this.mapId==='dao')this.time.delayedCall(600,()=>Tasks.hit('dao'));
   if(M.plots){this.plotImgs=[];this.drawPlots()}
+  if(M.fieldBeds){this.homeFieldImgs=[];this.drawHomeField()}
   const cam=this.cameras.main;cam.setBounds(0,0,M.w,M.h);cam.startFollow(this.hero,true,.12,.12);cam.setRoundPixels(true);
   this.fitCamera();this.scale.on('resize',this.fitCamera,this);
   this.events.once('shutdown',()=>this.scale.off('resize',this.fitCamera,this));
@@ -134,7 +142,7 @@ class WorldScene extends Phaser.Scene{
     }
     this.joy=null;Game.ui.joyHide()});
   this.cameras.main.fadeIn(350,20,24,20);
-  Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);Sfx.music(this.mapId);
+  Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);Sfx.music(M.music||this.mapId);
   // Z6：可互动处脚下光斑，走近时头顶出「！」
   this.marks=(this.hots.filter(s=>s.game||s.qian||s.slips||s.wild||s.npc)).map(s=>{
     const cx=s.x+s.w/2,cy=s.y+s.h-2;
@@ -257,6 +265,12 @@ class WorldScene extends Phaser.Scene{
  drawPlots(){(this.plotImgs||[]).forEach(i=>i.destroy());this.plotImgs=[];const P=Dao.plots();
   this.M.plots.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);if(st==='empty')return;const tex=st==='ready'?Dao.HERBS[p.herb].tex:(st==='young'?'spr_h_young':'spr_h_seed');
    plantBed(this,[x0,y0,x1,y1],tex,st,this.plotImgs,y=>y)})}
+ // 家园外观只读私人田；不要用 Dao.plots（道观药圃），也不要在查看地图时恢复或改写收获事务。
+ drawHomeField(){(this.homeFieldImgs||[]).forEach(i=>i.destroy());this.homeFieldImgs=[];
+  if(!this.M.fieldBeds||!Field.canEnter())return;const r=Field.read();if(!r.ok)return;
+  this.M.fieldBeds.forEach((bed,i)=>{const p=r.value[i],st=Dao.plotStage(p);if(st==='empty')return;
+   const tex=st==='ready'?Dao.HERBS[p.herb].tex:(st==='young'?'spr_h_young':'spr_h_seed');
+   plantBed(this,bed,tex,st,this.homeFieldImgs,y=>y)})}
  dust(){const h=this.hero;for(let i=0;i<2;i++){const p=this.add.rectangle(h.x+(Math.random()*8-4),h.y-1,2,2,0xd8cdb2,.8).setDepth(h.y-2);this.tweens.add({targets:p,y:p.y-3-Math.random()*3,x:p.x+(Math.random()*6-3),alpha:0,duration:420,onComplete:()=>p.destroy()})}}
  trigger(s,guard,guideToken){
   if((s.game==='hut'||s.game==='field')&&!Game.homeAllowed(s.game))return;

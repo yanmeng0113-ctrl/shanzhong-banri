@@ -22,20 +22,31 @@ test('home unlock days and remaining days match the handoff', () => {
  }
 });
 
-test('both home entries are reachable and clear of the east passage', () => {
- const map = maps.court;
+test('one court portal leads to the independent home map and preserves the east passage', () => {
+ const map = maps.court, gate=map.hotspots.find(h=>h.id==='home');
+ assert.ok(gate && gate.to==='home', 'court must have a normal portal to home');
+ assert.equal(map.hotspots.some(h=>h.id==='hut'||h.id==='field'),false, 'old distributed entrances must move into home');
  const nav = {...map, blocks: [...map.blocks, ...map.npcs.map(n => [n.x-7, n.y-6.5, 14, 7])]};
+ assert.ok(Path.find(nav,map.spawn,{x:gate.x+gate.w/2,y:gate.y+gate.h/2},{rect:gate,reach:6}).reached, 'home portal must be reachable');
+ const east = map.hotspots.find(h => h.id === 'east');
+ assert.ok(Path.find(nav,map.spawn,{x:east.x+east.w/2,y:east.y+east.h/2},{rect:east,reach:6}).reached);
+});
+
+test('home hut is in front of the field; both remain reachable and the exit returns to court', () => {
+ const map = maps.home;
+ assert.ok(map, 'separate home map is required');
+ const nav = {...map, blocks: [...map.blocks, ...(map.npcs||[]).map(n => [n.x-7, n.y-6.5, 14, 7])]};
+ const hut=map.hotspots.find(h=>h.id==='hut'),field=map.hotspots.find(h=>h.id==='field'),exit=map.hotspots.find(h=>h.id==='exit');
+ assert.ok(hut&&field&&exit&&exit.to==='court');
+ assert.ok(field.y+field.h < hut.y, 'the field must be behind the hut when entering from the south');
  for (const id of ['hut', 'field']) {
   const h = map.hotspots.find(h => h.id === id);
   assert.ok(h, `missing ${id} entrance`);
   assert.equal(h.game, id);
   const sign=context.window.HomeAccess.signRect(h);
   assert.ok(sign.x>=h.x&&sign.y>=h.y&&sign.x+sign.w<=h.x+h.w&&sign.y+sign.h<=h.y+h.h, `${id} sign must fit inside its clickable hotspot`);
-  assert.ok(h.y + h.h < 552, `${id} should not block the east passage`);
   assert.ok(Path.find(nav, map.spawn, {x:h.x+h.w/2,y:h.y+h.h/2}, {rect:h,reach:20}).reached, `${id} must be reachable`);
  }
- const east = map.hotspots.find(h => h.id === 'east');
- assert.ok(Path.find(nav,map.spawn,{x:east.x+east.w/2,y:east.y+east.h/2},{rect:east,reach:6}).reached);
 });
 
 test('game loads farm before herb and field, and registers home scenes', () => {

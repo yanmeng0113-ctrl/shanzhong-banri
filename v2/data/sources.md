@@ -1,5 +1,9 @@
 # 山中半日 v2 · 素材来源与授权（里程碑 1，2026-11-11）
 
+## 独立家园地图（本地开发，尚未部署）
+
+- `assets/map_home.png` 与 `assets/map_home.webp`：由 `v2-art/generate_home_map.py` 程序绘制，复用项目已有的 `assets/spr/d_*` 植被及岩石小景；WebP 为对应 PNG 的无损版本。没有调用生图服务或修改原素材。实际游戏画风仍待统一试玩评估。
+
 ## 场景背景录音（本地开发，尚未部署）
 
 - `audio/bgm/kongshan-gui.mp3`：老板确认私有 Drive 文件 `1CSQsLtmOggWMfXDlauhIWxXlTJJ5Xa7k` 为《空山归》，原创或 CC0、可用于游戏；用于青崖小观。该文件按原字节保存，来源、授权陈述与哈希见 `audio/bgm/README.md`；不据此推断特定 CC0 条款或生成账户套餐。实际游戏内听感尚未验。

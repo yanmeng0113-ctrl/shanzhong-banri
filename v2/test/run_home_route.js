@@ -9,7 +9,7 @@ const file=path.join(out,prefix+'report.json');console.log('REPORT',file);
 (async()=>{let browser,context,page,name;const report={ok:false,base:base.href,cases:{}};
  try{
   browser=await chromium.launch();
-  for(const [size,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]]){
+  for(const [size,width,height] of [['desktop',1280,800],['mobile390',390,844],['mobile375',375,667],['wide1024',1024,572]]){
    const mobile=width<500;
    for(const [id,days] of [['hut',3],['field',7]]){
     name=size+'-'+id;const errors=[],shots={};report.cases[name]={ok:false,errors,shots};
@@ -31,8 +31,8 @@ const file=path.join(out,prefix+'report.json');console.log('REPORT',file);
      const old=Game.startMinigame;Game.startMinigame=function(id){window.__homeRouteStarts.push(id);return old.call(this,id)};
      window.__homeRouteTimer=setInterval(()=>{const w=window.__world;if(w&&w.hero)window.__homeRouteTrace.push({map:w.mapId,x:w.hero.x,y:w.hero.y,t:performance.now()})},120)});
     await start();await page.waitForFunction(id=>Game.mg===id,id,{timeout:90000});
-    const state=await page.evaluate(()=>{clearInterval(window.__homeRouteTimer);return {trace:window.__homeRouteTrace,starts:window.__homeRouteStarts,portals:Object.fromEntries([['foot','up_left'],['outer','gate']].map(([m,id])=>[m,MAPS[m].hotspots.find(h=>h.id===id)]))}});
-    const visited=[...new Set(state.trace.map(x=>x.map))];assert.deepEqual(visited,['foot','outer','court'],'必须按顺序实际经过每张地图');
+    const state=await page.evaluate(()=>{clearInterval(window.__homeRouteTimer);return {trace:window.__homeRouteTrace,starts:window.__homeRouteStarts,portals:Object.fromEntries([['foot','up_left'],['outer','gate'],['court','home']].map(([m,id])=>[m,MAPS[m].hotspots.find(h=>h.id===id)]))}});
+    const visited=[...new Set(state.trace.map(x=>x.map))];assert.deepEqual(visited,['foot','outer','court','home'],'必须按顺序实际经过每张地图');
     for(const map of visited){const points=state.trace.filter(x=>x.map===map);assert(points.length>=4,map+' 行走采样不足');assert(Math.hypot(points.at(-1).x-points[0].x,points.at(-1).y-points[0].y)>20,map+' 必须实际行走')}
     for(const [map,h] of Object.entries(state.portals)){const p=state.trace.filter(x=>x.map===map).at(-1);const dx=Math.max(h.x-p.x,0,p.x-h.x-h.w),dy=Math.max(h.y-p.y,0,p.y-h.y-h.h);assert(Math.hypot(dx,dy)<20,map+' 必须走近出口')}
     for(let i=1;i<state.trace.length;i++){const a=state.trace[i-1],b=state.trace[i];if(a.map===b.map)assert(Math.hypot(b.x-a.x,b.y-a.y)<=72*(b.t-a.t)/1000+18,'同图不得瞬移')}

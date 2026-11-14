@@ -10,7 +10,8 @@ if(!['localhost','127.0.0.1','[::1]'].includes(base.hostname))throw Error('本�
 const out=path.resolve(__dirname,'../../shots');fs.mkdirSync(out,{recursive:true});
 const prefix=(process.env.PREFIX||'hut-acceptance-')+Date.now()+'-';
 const reportPath=path.join(out,prefix+'report.json');
-const vps=[['desktop',1280,800,false],['mobile',390,844,true],['short',375,667,true]];
+const allVps=[['desktop',1280,800,false],['mobile',390,844,true],['short',375,667,true]],vps=process.env.VIEW?allVps.filter(v=>v[0]===process.env.VIEW):allVps;
+assert(vps.length,'未知 VIEW');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const report={started:new Date().toISOString(),base:base.href,fixture:'测试前置：fishbook.jil.n=1，inv.goods.tea_mint=1；未声称真实完成钓鱼/制茶',views:{}};
 let browser;
@@ -48,7 +49,7 @@ async function main(){
    await login(2,true);
    await click('#btnMap');assert.match(await page.locator('#mapLockHut').innerText(),/再登录\s*1\s*天/);await click('#mapLockHut');assert.match(await page.locator('#mapSelection').innerText(),/再登录\s*1\s*天/);assert.equal(await page.locator('#mapSelection [data-place-go]').count(),0);await shot('day2-map');await click('#map .x');
    // 搬到入口附近仅为测试前置；进入动作仍真实点击。
-   await page.evaluate(()=>__world.scene.restart({map:'court',spawn:{x:215,y:445,face:'up'}}));await page.waitForFunction(()=>__world&&__world.mapId==='court'&&__world.hero);await page.waitForFunction(()=>__world.hot&&__world.hot.id==='hut');
+   await page.evaluate(()=>__world.scene.restart({map:'home',spawn:{x:240,y:665,face:'up'}}));await page.waitForFunction(()=>__world&&__world.mapId==='home'&&__world.hero);await page.waitForFunction(()=>__world.hot&&__world.hot.id==='hut');
    // 保存真实交互及提示顺序，区分未命中与旧区域提示覆盖。
    await page.evaluate(()=>{window.__hutTrace=[];const originalToast=Game.ui.toast,originalAct=Game.ui.act;Game.ui.toast=function(...args){window.__hutTrace.push({event:'toast',text:args[0],at:performance.now()});return originalToast.apply(this,args)};Game.ui.act=function(...args){window.__hutTrace.push({event:'act',hot:window.__world?.hot?.id,at:performance.now()});return originalAct.apply(this,args)}});
    await click('#act');await delay(150);assert.match(await page.locator('#toast').innerText(),/再登录\s*1\s*天/);assert.equal(await page.evaluate(()=>Game.mg),null);await shot('day2-world');

@@ -3,7 +3,8 @@
 (function(){
 const LBL={
  outer:{gate:'山门 · 进小院',bottom:'去山脚'},
- court:{hall:'大殿',pond:'池塘',east:['东院 →',-4,-44],bell:'钟楼',sweep:'银杏',exit:'出山门'},
+ court:{hall:'大殿',pond:'池塘',east:['东院 →',-4,-44],bell:'钟楼',sweep:'银杏',home:'家园',exit:'出山门'},
+ home:{hut:'小屋',field:'我的田',exit:'回小院'},
  east:{copy:'抄经堂',zen:'禅堂',bamboo:'竹林',westgate:'回小院'},
  foot:{up_left:'去佛寺',up_right:'去道观',wild:'草药',stele:'石碑'},
  dao:{taiji:'晨练',herb:'药圃',dan:'丹房',star:'观星台',qin:'琴亭',qian:'香炉',jingshi:['静室',10,-14],exit:'下山'}};

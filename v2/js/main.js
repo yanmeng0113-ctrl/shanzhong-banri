@@ -23,7 +23,7 @@ const activityAssets=id=>{
 class BootScene extends Phaser.Scene{
  constructor(){super('Boot')}
  preload(){
-  const maps=new Set(['map_foot','map_outer','map_court','map_east','map_dao']),retried=new Set();
+  const maps=new Set(['map_foot','map_outer','map_court','map_east','map_dao','map_home']),retried=new Set();
   window.__assetErrors=[];this._bootLoadError=file=>{
    if(maps.has(file.key)&&!retried.has(file.key)){
     retried.add(file.key);const mode=this.load.imageLoadType;this.load.imageLoadType='HTMLImageElement';
@@ -194,9 +194,9 @@ const Game={
   $('map').classList.add('hidden');Game._mapOpen=false;Game.beginGuide(map,key,null,null)},
  requestExit(){if(!Game.started||!$('exitConfirm').classList.contains('hidden'))return;Game.cancelAssetWait();Game.cancelTaskGuide();Game._exitReturnFocus=document.activeElement;Game.renderExitJournal();Game.pauseMinigame('exit');$('exitConfirm').classList.remove('hidden');$('exitCancel').focus()},
  cancelExit(){$('exitConfirm').classList.add('hidden');Game._exitDate=null;Game.resumeMinigame('exit');const previous=Game._exitReturnFocus;Game._exitReturnFocus=null;requestAnimationFrame(()=>{if(previous&&previous.isConnected&&!previous.disabled&&previous.getClientRects().length)previous.focus();else if(Game.started)$('btnMap').focus()})},
- // —— 地图：五个地点按山路顺序排开；游戏里地点没有解锁门槛，所以都能一键前往，没去过的标「还没去过」——
+ // —— 地图地点按山路顺序排开；没有去过的地点可沿路引导 ——
  PLACES:[{id:'dao',name:'青崖小观',sub:'道观',route:'山脚右路上山'},{id:'foot',name:'山脚岔路口',sub:'左路去佛寺，右路去道观',route:'山门外往下走'},
-  {id:'outer',name:'山门外',sub:'佛寺「云栖小院」门前',route:'起点'},{id:'court',name:'云栖小院',sub:'佛寺院子',route:'山门外往上进山门'},{id:'east',name:'东院',sub:'抄经堂、禅堂、竹林雨亭',route:'小院右侧往东'}],
+  {id:'outer',name:'山门外',sub:'佛寺「云栖小院」门前',route:'起点'},{id:'court',name:'云栖小院',sub:'佛寺院子',route:'山门外往上进山门'},{id:'east',name:'东院',sub:'抄经堂、禅堂、竹林雨亭',route:'小院右侧往东'},{id:'home',name:'我的家园',sub:'小屋与屋后的田',route:'从云栖小院进入'}],
  pauseMinigame(owner){if(!Game.mg||Game._mapPausedMg||Game._exitPausedMg)return;const scene=Game.game.scene.getScene(Game.MG[Game.mg]);if(!scene||!scene.scene.isActive())return;if('holding' in scene)scene.holding=false;const audio=scene.chant&&scene.chant.audio;Game['_'+owner+'PausedAudio']=audio&&!audio.paused&&!audio.ended?audio:null;if(Game['_'+owner+'PausedAudio'])audio.pause();Game['_'+owner+'PausedMg']=Game.mg;scene.scene.pause()},
  resumeMinigame(owner){const paused=Game['_'+owner+'PausedMg'],audio=Game['_'+owner+'PausedAudio'];Game['_'+owner+'PausedMg']=null;Game['_'+owner+'PausedAudio']=null;if(paused&&Game.mg===paused){Game.game.scene.resume(Game.MG[paused]);if(audio&&!audio.ended){const p=audio.play();if(p&&p.catch)p.catch(()=>Game.ui.toast('音频暂停了，可继续静坐'))}}},
  openMap(){Game.cancelAssetWait();Game.cancelTaskGuide();const files=Object.keys(MAPS).map(id=>mapAssets(id)[0]);
@@ -319,7 +319,7 @@ const Game={
    Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<2,()=>Game.startMinigame(id),{world:w});return}
   Game.clearAssetNotice();Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();if(w)Game.ui.clearToast(w._introToastScope);Game.ui.clearToast(Game._welcomeToastScope);Game._welcomeToastScope=null;const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);sc.sleep('World');sc.run(Game.MG[id])},
  endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();sc.wake('World');
-  const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.mapId);w.hot=null;if(w.M.plots)w.drawPlots()},
+  const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.M.music||w.mapId);w.hot=null;if(w.M.plots)w.drawPlots();if(w.M.fieldBeds)w.drawHomeField()},
  exit(){Game.cancelAssetWait();Game.clearAssetNotice();Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;Game.saveLocation();Game.started=false;Game.ui.clearToast(Game._welcomeToastScope);Game._welcomeToastScope=null;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;sc.isActive('World')&&sc.stop('World');Sfx.suspend();['bag','map','qian','slip','result','journal','daoGuide','coach','trip','exitConfirm','lookPicker','lookTools'].forEach(id=>$(id).classList.add('hidden'));Game._journalDate=null;Game._journalReturnFocus=null;Game._exitDate=null;Game._mapOpen=false;Game._mapPausedMg=null;Game._mapPausedAudio=null;Game._exitPausedMg=null;Game._exitPausedAudio=null;Game._exitReturnFocus=null;Game.ui.setAct(null);Game.ui.showLogin();$('enter').focus()},
 };
 window.Game=Game;
