@@ -1,6 +1,6 @@
 // Web Audio：首次点击后才创建/恢复；竹林雨声按需加载录音，其余音效程序合成。
 (function(){
-let ac=null,master=null,amb=null,rainLoad=null,ambientVersion=0;
+let ac=null,master=null,effects=null,amb=null,rainLoad=null,ambientVersion=0,muyuOnly=false;const qinSources=new Set();
 const RAIN_SRC='audio/ambient/rain-loop.mp3',RAIN_TIMEOUT=10000;
 // 仅在进入雨景后请求。离场使代次失效，防止旧请求或解码完成后重新出声。
 function recordedRain(){
@@ -19,19 +19,21 @@ function recordedRain(){
 }
 const A={
  muted:false,
- unlock(){ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.connect(ac.destination);}
+ unlock(){ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.connect(ac.destination);effects=ac.createGain();effects.gain.value=muyuOnly?0:1;effects.connect(master);}
    if(ac.state==='suspended')ac.resume(); A.setMuted(Store.get('mute',false)); return ac },
  ctx(){return ac},
  out(){return master},
  setMuted(m){A.muted=m;Store.set('mute',m);if(master)master.gain.setTargetAtTime(m?0:1,ac.currentTime,0.05);document.dispatchEvent(new CustomEvent('mute',{detail:m}))},
+ // 佛堂只允许木鱼：关闭效果总线（包括此前排程的声音），保留 master 的静音控制。
+ setMuyuOnly(m){muyuOnly=!!m;if(effects)effects.gain.setValueAtTime(muyuOnly?0:1,ac.currentTime);if(muyuOnly){for(const s of qinSources){try{s.stop()}catch(e){}}qinSources.clear()}},
  now(){return ac?ac.currentTime:0},
- tone(f,dur,{type='sine',vol=0.1,at=0,attack=0.005,to=null}={}){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+0.05)},
- noise(dur,{vol=0.1,f=1000,q=1,type='bandpass',at=0}={}){if(!ac)return;const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
-   const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(master);s.start(ac.currentTime+at)},
+ tone(f,dur,{type='sine',vol=0.1,at=0,attack=0.005,to=null,out=effects}={}){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+0.05)},
+ noise(dur,{vol=0.1,f=1000,q=1,type='bandpass',at=0,out=effects}={}){if(!ac)return;const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+   const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(out);s.start(ac.currentTime+at)},
  // —— 音效 ——
  chime(){[[784,0],[1046.5,.12],[1318.5,.24],[1568,.38]].forEach(([f,d])=>{A.tone(f,1.6,{vol:.1,at:d});A.tone(f*2.76,.6,{vol:.025,at:d})})},
- tok(strong){A.tone(strong?820:760,.12,{vol:.35,type:'sine',to:520});A.tone(1640,.05,{vol:.08,type:'triangle'});A.noise(.05,{vol:.12,f:1800,q:2})},
+ tok(strong){A.tone(strong?820:760,.12,{vol:.35,type:'sine',to:520,out:master});A.tone(1640,.05,{vol:.08,type:'triangle',out:master});A.noise(.05,{vol:.12,f:1800,q:2,out:master})},
  tick(){A.tone(1200,.04,{vol:.05,type:'square'})},
  step(){A.noise(.06,{vol:.05,f:500+Math.random()*300,q:.8,type:'lowpass'})},
  splash(){A.noise(.5,{vol:.25,f:900,q:.6});A.noise(.25,{vol:.15,f:2600,q:1,at:.05})},
@@ -76,12 +78,12 @@ const A={
      amb&&(amb.birds=setTimeout(loop,300+Math.random()*1500))};
    amb={s:body.s,s2:patter.s,lfo,birds:setTimeout(loop,400),stop:()=>{alive=false}}},
  // 古琴：Karplus-Strong 拨弦（噪声激励 + 延迟反馈低通）+ 可选滑音（按住弦往上推，音高缓慢上滑）
- qin(f,{at=0,glide=0,vol=.22,dur=2.6}={}){if(!ac)return;const sr=ac.sampleRate,N=Math.floor(sr*dur),b=ac.createBuffer(1,N,sr),d=b.getChannelData(0);
+ qin(f,{at=0,glide=0,vol=.22,dur=2.6,out=master}={}){if(!ac||muyuOnly)return;const sr=ac.sampleRate,N=Math.floor(sr*dur),b=ac.createBuffer(1,N,sr),d=b.getChannelData(0);
    let p=Math.max(2,Math.round(sr/f));const buf=new Float32Array(Math.round(sr/40));for(let i=0;i<p;i++)buf[i]=(Math.random()*2-1)*(i<p*.5?1:.6);
    let idx=0,prev=0;for(let i=0;i<N;i++){const tt=i/sr;if(glide&&tt>.18){const ff=f*Math.pow(2,glide/12*Math.min(1,(tt-.18)/.5));const np=Math.max(2,Math.round(sr/ff));if(np!==p){p=np}}
      const j=idx%p,k=(idx+1)%p,v=buf[j];const nv=.4985*(v+buf[k]);d[i]=v*(1-tt/dur);buf[j]=nv*.996+prev*.002;prev=v;idx++}
    const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2600;const g=ac.createGain();g.gain.value=vol;
-   const body=ac.createBiquadFilter();body.type='peaking';body.frequency.value=180;body.gain.value=6;s.connect(fl).connect(body).connect(g).connect(master);s.start(ac.currentTime+at);A.qinN=(A.qinN||0)+1},
+   const body=ac.createBiquadFilter();body.type='peaking';body.frequency.value=180;body.gain.value=6;s.connect(fl).connect(body).connect(g).connect(out);qinSources.add(s);s.onended=()=>qinSources.delete(s);s.start(ac.currentTime+at);A.qinN=(A.qinN||0)+1},
  stopAmbient(){ambientVersion++;A.ambKind=null;A.rainStatus=null;if(rainLoad){clearTimeout(rainLoad.timer);rainLoad.controller.abort();rainLoad=null}if(amb){amb.stop&&amb.stop();try{amb.s.stop();amb.s2&&amb.s2.stop();amb.lfo&&amb.lfo.stop();amb.g&&amb.g.disconnect()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}},
  suspend(){A.stopAmbient();if(ac&&ac.state==='running')ac.suspend()}
 };

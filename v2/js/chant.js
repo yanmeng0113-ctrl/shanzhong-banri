@@ -13,7 +13,7 @@ function validateManifest(man){
  return man;
 }
 class ChantPlayer{
- constructor(base){this.base=base;this.man=null;this.audios=[];this.audio=null;this.seg=-1;this.onChar=null;this.onSegEnd=null;this.onEnd=null;this._raf=0}
+ constructor(base,{silent=false}={}){this.base=base;this.silent=!!silent;this.man=null;this.audios=[];this.audio=null;this.seg=-1;this.onChar=null;this.onSegEnd=null;this.onEnd=null;this._raf=0}
  async load({signal,timeoutMs=0}={}){
    const controller=new AbortController();let timer,rejectCancel;
    const cancelled=new Promise((_,reject)=>{rejectCancel=reject});
@@ -33,7 +33,7 @@ class ChantPlayer{
  }
  get segments(){return this.man?this.man.segments:[]}
  time(){return this.audio?this.audio.currentTime:0}
- playSeg(i){this.stop(true);this.seg=i;const a=this.audio=this.audios[i];a.currentTime=0;a.muted=Sfx.muted;
+ playSeg(i){this.stop(true);this.seg=i;const a=this.audio=this.audios[i];a.currentTime=0;a.muted=this.silent||Sfx.muted;
    const p=a.play();if(p&&p.catch)p.catch(e=>console.warn('chant play',e));
    let last=-1;const s=this.man.segments[i];
    const loop=()=>{const t=a.currentTime;let k=-1;for(let j=0;j<s.charTimes.length;j++)if(t>=s.charTimes[j])k=j;
@@ -43,7 +43,7 @@ class ChantPlayer{
    this._raf=requestAnimationFrame(loop)}
  play(from=0){this._single=false;this.playSeg(from)}
  stop(keep){cancelAnimationFrame(this._raf);if(this.audio){this.audio.pause()}if(!keep)this.seg=-1}
- setMuted(m){(this.audios||[]).forEach(a=>a.muted=m)}
+ setMuted(m){(this.audios||[]).forEach(a=>a.muted=this.silent||m)}
 }
 // 字幕渲染：每字一个 span，当前字 .on，已唱 .done
 function renderSubtitle(el,text,src){el.innerHTML=[...text].map(c=>'<span>'+c+'</span>').join('')+(src?'<span class="src">'+src+'</span>':'')}

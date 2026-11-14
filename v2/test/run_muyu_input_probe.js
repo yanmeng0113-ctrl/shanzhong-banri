@@ -18,7 +18,7 @@ const out = path.join(__dirname, '../../shots');
 fs.mkdirSync(out, { recursive: true });
 const prefix = `muyu-input-${Date.now()}-${name}-`, reportFile = path.join(out, prefix + 'report.json');
 const report = { base: base.href, viewport: { name, width, height }, ok: false, inconclusive: false, errors: [], attempts: [], screenshots: {},
-  fixture: '全新隔离浏览器上下文，?dev 测试存档；每次尝试单独以前置进入木鱼场景、真实按钮开始跟唱，尝试间真实结束活动并重新前置场景。之后使用可信鼠标或模拟触摸及键盘空格，不直接调用 strike。',
+  fixture: '全新隔离浏览器上下文，?dev 测试存档；每次尝试单独以前置进入木鱼场景、真实按钮开始练习，尝试间真实结束活动并重新前置场景。之后使用可信鼠标或模拟触摸及键盘空格，不直接调用 strike。',
   limitation: '读取音频 currentTime 与未命中拍点只用于观察和决定何时发送真实输入；进程调度、帧率、网络及浏览器音频播放可能影响时序。首次观察和事件捕获不是绝对精确的音频事件时刻；手机模拟不代表真机，也不证明人工听感。截图和定时采样可能错过短暂动画或文字，此时记为无结论。' };
 console.log('REPORT', reportFile);
 
