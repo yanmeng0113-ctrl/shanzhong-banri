@@ -10,7 +10,7 @@ const local = base.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(b
 const production = process.env.ALLOW_PRODUCTION === '1' && base.origin === 'https://yunqi-shanzhong-v2.vercel.app';
 assert((local || production) && base.pathname === '/' && !base.search && !base.hash && !base.username && !base.password,
   '仅允许本机或显式许可的 v2 生产站根地址');
-const views = { desktop: [1280, 800], mobile390: [390, 844], mobile375: [375, 667], wide1024: [1024, 572] };
+const views = { desktop: [1280, 800], mobile390: [390, 844], mobile375: [375, 667], wide1024: [1024, 572], wide1908: [1908, 918] };
 const name = process.env.VIEW || 'desktop';
 assert(views[name], '未知 VIEW');
 const [width, height] = views[name], mobile = width < 500;
