@@ -5,6 +5,7 @@ function lessonNow(){const q=Store.P.get('hour');const h=q!==null&&q!==''?+q:Sto
 class ZenScene extends Phaser.Scene{
  constructor(){super('Zen')}
  create(){
+  this._chantClosed=false;this._chantLoadVersion=(this._chantLoadVersion||0)+1;this._chantLoadController=null;this._chantLoadState='loading';this.man=null;this.chant=null;
   this.W=320;this.H=320;this.add.image(0,0,'bg_zen').setOrigin(0);
   const cam=this.cameras.main;cam.fadeIn(400,10,8,6);Sfx.ambient('zen');Sfx.music('zen');
   // 窗光里的浮尘 + 烛光
@@ -32,15 +33,21 @@ class ZenScene extends Phaser.Scene{
   window.__zen=this;
  }
  readyInfo(){const L=this.lesson==='morning'?'早课':'晚课',def=this.lesson==='morning'?'xinjing':'wangsheng',n=SUTRAS.find(s=>s.id===this.sutra).name;return L+(this.sutra===def?'默认':' · 已选')+'《'+n+'》 · 累计静坐 '+Sit.fmt(Sit.total())}
- readyBtns(){return [{id:'sutra',label:'经：'+SUTRAS.find(s=>s.id===this.sutra).name,ghost:true},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'sit',label:'坐上蒲团'}]}
+ readyBtns(){return [{id:'sutra',label:'经：'+SUTRAS.find(s=>s.id===this.sutra).name,ghost:true},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},...(this._chantLoadState==='ready'?[{id:'sit',label:'坐上蒲团'}]:this._chantLoadState==='error'?[{id:'retry',label:'重新加载'}]:[])]}
  sitBtns(){return [{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'rise',label:'起身'}]}
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,W<H?this.H/2:180)}
- async loadChant(){if(this.chant)this.chant.stop();this.chant=new Chant.ChantPlayer('audio/chant/'+this.sutra+'/');const man=await this.chant.load();if(this.chant.man!==man)return;this.man=man;
-  this.chant.onChar=(i,k)=>{if(k<=0)Chant.renderSubtitle(this.sub,man.segments[i].text,Chant.audioNote(man));Chant.highlight(this.sub,k)};
-  this.chant.onEnd=()=>{if(this.state==='sitting')this.time.delayedCall(2500,()=>{if(this.state==='sitting')this.chant.play(0)})};
-  Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man,true))}
+ async loadChant(){if(this._chantClosed)return;if(this._chantLoadController)this._chantLoadController.abort();if(this.chant)this.chant.stop();
+  const version=this._chantLoadVersion=(this._chantLoadVersion||0)+1,controller=this._chantLoadController=new AbortController(),chant=this.chant=new Chant.ChantPlayer('audio/chant/'+this.sutra+'/');
+  const current=()=>!this._chantClosed&&this._chantLoadVersion===version&&this.chant===chant;
+  this.man=null;this._chantLoadState='loading';this.sub.innerHTML='';Game.ui.mgInfo('唱诵正在加载，请稍候。');Game.ui.mgBtns(this.readyBtns());
+  try{const man=await chant.load({signal:controller.signal,timeoutMs:20000});if(!current())return;this.man=man;this._chantLoadState='ready';
+   chant.onChar=(i,k)=>{if(!current())return;if(k<=0)Chant.renderSubtitle(this.sub,man.segments[i].text,Chant.audioNote(man));Chant.highlight(this.sub,k)};
+   chant.onEnd=()=>{if(current()&&this.state==='sitting')this.time.delayedCall(2500,()=>{if(current()&&this.state==='sitting')chant.play(0)})};
+   Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man,true));Game.ui.mgInfo(this.readyInfo());Game.ui.mgBtns(this.readyBtns());
+  }catch(e){if(!current())return;this._chantLoadState='error';Game.ui.mgInfo('唱诵未能加载，请检查网络后重试。');Game.ui.mgBtns(this.readyBtns())}}
  onBtn(id){
-  if(id==='sutra'&&this.state==='ready'){const i=SUTRAS.findIndex(s=>s.id===this.sutra);this.sutra=SUTRAS[(i+1)%SUTRAS.length].id;Store.set('zen_sutra_'+this.lesson,this.sutra);this.loadChant();Game.ui.mgBtns(this.readyBtns());Game.ui.mgInfo(this.readyInfo())}
+  if(id==='sutra'&&this.state==='ready'){const i=SUTRAS.findIndex(s=>s.id===this.sutra);this.sutra=SUTRAS[(i+1)%SUTRAS.length].id;Store.set('zen_sutra_'+this.lesson,this.sutra);this.loadChant()}
+  if(id==='retry'&&this.state==='ready'&&this._chantLoadState==='error')this.loadChant();
   if(id==='breath'){this.breathOn=!this.breathOn;Store.set('zen_breath',this.breathOn);Game.ui.mgBtns(this.state==='sitting'?this.sitBtns():this.readyBtns());if(!this.breathOn){this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('')}}
   if(id==='sit'&&this.state==='ready')this.sitDown();
   if(id==='rise'&&this.state==='sitting')this.rise();
@@ -55,7 +62,7 @@ class ZenScene extends Phaser.Scene{
   Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=Math.round(this.elapsed);
   const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('zen',{quiet:true});
   Game.ui.result({ok,why:ok?'静坐满了一分钟':'这次坐了 '+Sit.fmt(this.elapsed)+'，满一分钟会记入今日小事',got:['本次 '+Sit.fmt(this.elapsed),'累计 '+Sit.fmt(Sit.total())],taskId:'zen'})}
- cleanup(){if(this.state==='sitting')this.commit();this.chant&&this.chant.stop();this.sub.innerHTML=''}
+ cleanup(){if(this.state==='sitting')this.commit();this._chantClosed=true;this._chantLoadVersion=(this._chantLoadVersion||0)+1;if(this._chantLoadController)this._chantLoadController.abort();this.chant&&this.chant.stop();this.man=null;this.sub.innerHTML=''}
  update(t,dt){const s=dt/1000;
   this.motes.forEach(p=>{p.x+=p.vx*s;p.y+=p.vy*s;p.alpha=.25+.25*Math.sin(t/700+p.x);if(p.y<20){p.y=220;}});
   if(this.state!=='sitting')return;
