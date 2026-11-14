@@ -30,7 +30,7 @@
    // Phaser 捕获 Enter/Space；在地图按钮内先处理，避免键盘无法触发原生 click。
    document.getElementById('map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   },
-  open(){this.selected=null;this._snapshot=null;this.reset();document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
+  open(){this.selected=null;this._snapshot=null;this.reset();const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
   refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
    this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next)next.focus({preventScroll:true})}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
