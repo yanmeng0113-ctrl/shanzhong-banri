@@ -128,6 +128,8 @@ const Game={
   if(mode)Game._entryMode=mode;
   const n=$('nick').value.trim();if(!n){$('nickErr').textContent='先写个昵称吧（1–12 个字）';return}
   if([...n].length>12){$('nickErr').textContent='昵称最多 12 个字';return}
+  // 这些记录会在进入后立即作为数组使用；异常时保留原值，避免半进入或覆盖旧档。
+  for(const key of ['robe_seen','visited']){const r=Store.read(key);if(!r.ok||(r.found&&(!Array.isArray(r.value)||r.value.some(v=>typeof v!=='string')))){$('nickErr').textContent='游戏记录暂时无法读取，请检查浏览器存储；原有数据不会清除。';return}}
   if(!Look.current()){$('lookTools').classList.add('hidden');Look.open('enter',!!Store.get('nick',''));return}
   const pendingSaved=Game._entryMode==='continue'?Game.lastLocation():null,pendingMap=pendingSaved?pendingSaved.map:'foot',pendingAssets=mapAssets(pendingMap);
   if(!Game.assetsReady(pendingAssets)){
