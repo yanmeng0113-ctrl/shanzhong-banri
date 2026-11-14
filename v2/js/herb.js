@@ -34,16 +34,15 @@ class HerbScene extends Phaser.Scene{
  fail(result){this.storageError=true;Game.ui.mgInfo(result.reason);Game.ui.mgBtns([{id:'retry',label:'重试保存'}]);if(this.pick)this.pick.innerHTML='';Game.ui.toast(result.reason)}
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H,wide=!por&&W>=700,z=por?Math.max(W/320,H/320)*1.1:H/300,viewW=wide?Math.min(W,480*z):W,left=W-viewW;cam.setViewport(left,0,viewW,H);cam.setZoom(z);cam.centerOn(wide?viewW/(2*z):this.cx,por?this.cy:this.cy+6);if(this.side)this.side.style.width=left+'px';
   // 字号：手机竖屏照旧；横屏 / 大屏按屏幕像素定（标签约 14px、空地约 15px），不再随缩放变大
-  this.fs=por?[8,9]:[Math.min(8,14/z),Math.min(9,15/z)];if(this.pick)this.draw()}
+  this.fs=por?[8,9]:[Math.min(10,14/z),Math.min(9,15/z)];if(this.pick)this.draw()}
  draw(){if(this.storageError)return;const r=this.tx.readPlots();if(!r.ok){this.fail({reason:'药圃存档暂时无法读取，请检查浏览器存储后重试'});return}const P=r.value;this.imgs.forEach(i=>i.destroy());this.imgs=[];
   this.beds.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);
    if(p&&p.water&&st!=='empty'){const wet=this.add.ellipse((x0+x1)/2,(y0+y1)/2+2,(x1-x0)*.92,(y1-y0)*.72,0x2a160c,.48);this.imgs.push(wet)}
    if(st==='empty'){if(this.sel){const outline=this.add.rectangle((x0+x1)/2,(y0+y1)/2,x1-x0,y1-y0).setStrokeStyle(2,0xffd896,.85);this.imgs.push(outline)}const t=this.add.text((x0+x1)/2,(y0+y1)/2,this.sel?'可种植':'空地',{fontSize:this.fs[1]+'px',color:'#f3e3c3',resolution:8}).setOrigin(.5).setAlpha(.85);this.imgs.push(t);return}
    const tex=st==='ready'?Dao.HERBS[p.herb].tex:'spr_h_young'; // 种下即见幼苗
    plantBed(this,[x0,y0,x1,y1],tex,st==='seed'?'young':st,this.imgs,null);
-   const wait='再登录 1 天可收';
-   const lbl=st==='ready'?Dao.HERBS[p.herb].name+' · 可以收了':Dao.HERBS[p.herb].name+(st==='young'?' · 浇过水了 · '+wait:' · 刚种下 · '+wait);
-   const t=this.add.text((x0+x1)/2,y0+3,lbl,{fontSize:this.fs[0]+'px',color:st==='ready'?'#ffe2a0':'#f3e3c3',stroke:'#2b1d16',strokeThickness:this.fs[0]<8?1.5:2,resolution:8}).setOrigin(.5,0).setDepth(5);this.imgs.push(t)});
+   const lbl=Dao.HERBS[p.herb].name+'\n'+(st==='ready'?'可以收了':st==='young'?'浇过水了':'刚种下');
+   const t=this.add.text((x0+x1)/2,y0+3,lbl,{fontSize:this.fs[0]+'px',align:'center',color:st==='ready'?'#ffe2a0':'#f3e3c3',stroke:'#2b1d16',strokeThickness:this.fs[0]<8?1.5:2,resolution:8}).setOrigin(.5,0).setDepth(5);this.imgs.push(t)});
   this.pick.innerHTML=Object.entries(Dao.HERBS).map(([k,h])=>'<button type="button" class="pk'+(k===this.sel?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===this.sel)+'"><img alt="" src="assets/spr/'+h.tex.slice(4)+'.png">'+h.name+' <small>'+Dao.count('herbs',k)+'</small></button>').join('');
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw();const selected=this.pick.querySelector('[data-k="'+this.sel+'"]');if(selected)selected.focus({preventScroll:true})}});
   const n=P.filter(p=>Dao.plotStage(p)==='ready').length;

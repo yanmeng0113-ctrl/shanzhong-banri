@@ -114,6 +114,8 @@ button{font-family:inherit;cursor:pointer}
  background-image:repeating-linear-gradient(0deg,#0000 0 31px,#c9b48f44 31px 32px)}
 #qian .qh,#slip .qh,#result .qh{font-size:13px;letter-spacing:.3em;color:#8a5a3a;margin-bottom:10px}
 #qianText,#slipText{font-size:min(7.2vw,30px);line-height:1.5;color:#2b1d16;margin:6px 0 10px;word-break:break-all}
+/* 为右上角旋转印章预留完整高度，避免遮挡签文。 */
+#qian .qh,#slip .qh{min-height:52px}
 #qianText span,#slipText span{display:inline-block;animation:qin-in .5s both}
 #qianCh,#slipCh{font-size:13px;color:#6b4a32}
 #qian .qn,#slip .qn{font-size:12px;color:#8a7a62;margin:6px 0 12px}
