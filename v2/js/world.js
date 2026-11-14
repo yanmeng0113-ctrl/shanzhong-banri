@@ -138,7 +138,8 @@ class WorldScene extends Phaser.Scene{
      const x=p.worldX,y=p.worldY;
      const hit=this.hots.filter(s=>s.npc?Math.abs(x-(s.x+s.w/2))<21&&y>s.y-42&&y<s.y+s.h+4:x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h)
       .sort((a,b)=>Math.hypot(x-(a.x+a.w/2),y-(a.y+a.h/2))-Math.hypot(x-(b.x+b.w/2),y-(b.y+b.h/2)))[0];
-     if(hit)this.navigateHot(hit,!!(hit.npc||hit.to));else this.navigateTo(x,y);
+     // 活动入口与人物、出口一样，到达后执行；采药、求签等会产生记录的操作仍需确认。
+     if(hit)this.navigateHot(hit,!!(hit.npc||hit.to||hit.game));else this.navigateTo(x,y);
     }
     this.joy=null;Game.ui.joyHide()});
   this.cameras.main.fadeIn(350,20,24,20);
