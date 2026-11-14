@@ -131,10 +131,11 @@ const Game={
    const entryMode=Game._entryMode;Sfx.unlock();
    Game.waitForAssets(pendingAssets,()=>{const saved=entryMode==='continue'?Game.lastLocation():null;return !Game.started&&!$('login').classList.contains('hidden')&&$('lookPicker').classList.contains('hidden')&&$('nick').value.trim()===n&&Game._entryMode===entryMode&&(saved?saved.map:'foot')===pendingMap},()=>Game.enter(),{login:true});return
   }
+  const loginDays=Store.recordLogin();if(loginDays===null){$('nickErr').textContent='登录记录暂时无法读取或保存，请检查浏览器存储；原有数据不会清除。';return}
   $('nickErr').textContent='';Store.set('nick',n);$('nickname').textContent=n;
   Sfx.unlock();                       // 首次点击后才开声音
   $('login').classList.add('hidden');$('hud').classList.remove('hidden');
-  Robe.init(Store.recordLogin());Tasks.state();Game.started=true;Dao.recoverPending();Game.renderBag();
+  Robe.init(loginDays);Tasks.state();Game.started=true;Dao.recoverPending();Game.renderBag();
   const sc=Game.game.scene;['World',...Object.values(Game.MG)].forEach(k=>(sc.isActive(k)||sc.isSleeping(k))&&sc.stop(k));
   const saved=Game._entryMode==='continue'?Game.lastLocation():null;Game._entryMode=null;Game._showTrip=!saved;
   Game._needUnlock=true;sc.start('World',saved?{map:saved.map,spawn:{x:saved.x,y:saved.y,face:saved.face}}:{map:'foot'});

@@ -19,7 +19,9 @@ const S={P,TEST,NS,
  shanghaiHour(d=new Date()){const parts=hourFormat.formatToParts(d);
   return +parts.find(p=>p.type==='hour').value},
  // 记录今天登录（上海日期去重），返回累计天数；?days=N 覆盖为 N 用于测试
- recordLogin(){const a=S.get('login_dates',[]),t=S.localDate();if(!a.includes(t)){a.push(t);S.set('login_dates',a)}
+ recordLogin(){const r=S.read('login_dates');if(!r.ok)return null;const a=r.found?r.value:[];
+  if(!Array.isArray(a)||a.some(d=>typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)))return null;
+  const t=S.localDate();if(!a.includes(t)){const next=[...a,t];if(!S.set('login_dates',next))return null;return P.has('days')?Math.max(1,parseInt(P.get('days'))||1):next.length}
    return P.has('days')?Math.max(1,parseInt(P.get('days'))||1):a.length}
 };
 window.Store=S;
