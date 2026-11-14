@@ -41,6 +41,20 @@ function prepareSitting(scene,id,fast=false,mins=0){
 }
 function advance(scene,id,seconds){const dt=id==='zen'?1000:50,count=seconds*1000/dt;for(let n=0;n<count;n++)scene.update(n*dt,dt)}
 
+for(const [file,cls,id,method] of [['zen.js','ZenScene','zen','rise'],['rain.js','RainScene','rain','end'],['jingshi.js','JingshiScene','jingshi','end']]){
+ for(const seconds of [1.65,10,59.9,60])test(`${id} 结束显示已计入的整秒 ${seconds}`,()=>{
+  const {scene,results,Sit,Store}=makeScene(file,cls,id);Sit.beginSession(scene);Sit.advanceSession(scene,seconds,id);scene[method](false);
+  const credited=Store.get('sit_total',0),result=results.at(-1);
+  assert.equal(credited,Math.floor(seconds));assert.match(result.why+' '+result.got.join(' '),new RegExp('本次 '+Sit.fmt(credited)));
+  assert.equal(result.ok,seconds>=60);
+ });
+ test(`${id} 模拟跨日分段提交结束显示累计计入`,()=>{
+  const {scene,results,Sit,Store}=makeScene(file,cls,id);Sit.beginSession(scene);Sit.advanceSession(scene,10.7,id);
+  Store.P.set('date','2026-11-13');Sit.advanceSession(scene,1.1,id);scene[method](false);
+  const credited=Store.get('sit_total',0);assert.equal(credited,11);assert.match(results.at(-1).why+' '+results.at(-1).got.join(' '),new RegExp('本次 '+Sit.fmt(credited)));
+ });
+}
+
 for(const [file,cls,id,method] of [
  ['zen.js','ZenScene','zen','rise'],
  ['rain.js','RainScene','rain','end'],

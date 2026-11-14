@@ -57,10 +57,10 @@ class JingshiScene extends Phaser.Scene{
  commit(){Sit.commitSession(this,'jingshi')}
  end(timeUp){this.state='done';this.commit();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');this.sub.innerHTML='';Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
-  Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()));
+  Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));
   Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp};
   const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('jingshi',{quiet:true});
-  Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.elapsed),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'jingshi'})}
+  Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.saved),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'jingshi'})}
  cleanup(){if(this.state==='sitting')this.commit();this.sub.innerHTML=''}
  update(t,dt){const s=Math.min(dt,50)/1000;
   // 松影
