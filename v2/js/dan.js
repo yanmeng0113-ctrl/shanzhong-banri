@@ -13,7 +13,7 @@ class DanScene extends Phaser.Scene{
   this.state='pick';this.sel=null;this.draw();window.__dan=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;cam.setZoom(por?Math.max(W/320,H/320)*1.15:Math.max(W/320,H/320));cam.centerOn(160,por?185:160)}
- button(id){if(id==='make')this.start();else if(id==='retry'&&this.state==='retry')this.done();else if(id==='cancel'&&['retry','pick'].includes(this.state)){this.state='pick';this.draw()}}
+ button(id){if(id==='make')this.start();else if(id==='retry'&&this.state==='retry')this.done();else if(id==='cancel'&&['retry','pick'].includes(this.state)){this.state='pick';this.draw()}else if(id==='herb'&&this.state==='pick'&&Game.mg==='dan'){Game.endMinigame();Game.goGuidedHot('dao','herb')}}
  inventory(){return Dao.readInventory()}
  can(g,v){if(!Dao.GOODS[g])return false;v=v||this.inventory();return !!v&&Object.entries(Dao.GOODS[g].need).every(([k,n])=>Number.isSafeInteger(v.herbs[k])&&v.herbs[k]>=n)}
  needTxt(g,v){return Object.entries(Dao.GOODS[g].need).map(([k,n])=>{const count=v.herbs[k]===undefined?0:v.herbs[k];return Dao.HERBS[k].name+' '+(Number.isSafeInteger(count)&&count>=0?count:'—')+'/'+n}).join(' · ')}
@@ -25,8 +25,9 @@ class DanScene extends Phaser.Scene{
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw();const selected=this.pick.querySelector('[data-k="'+this.sel+'"]');if(selected)selected.focus({preventScroll:true})}});
   this.pick.style.display='';
   if(this.sel&&this.can(this.sel,v)){Game.ui.mgInfo('选一个方子，点「开始」。'+Dao.GOODS[this.sel].desc);Game.ui.mgBtns([{id:'make',label:'开始做'+Dao.GOODS[this.sel].name}])}
-  else if(this.sel){Game.ui.mgInfo(Dao.GOODS[this.sel].name+'材料不足：'+this.needTxt(this.sel,v)+'。去药圃种一些，或在山脚路边采一把。');Game.ui.mgBtns([])}
-  else{Game.ui.mgInfo('草药不够了。去药圃种一些（过一天能收），或者在山脚路边采一把');Game.ui.mgBtns([])}}
+  else{const starter=Store.read('herb_starter'),first=starter.ok&&(!starter.found||starter.value===0||starter.value===false);
+   const prefix=this.sel?Dao.GOODS[this.sel].name+'材料不足：'+this.needTxt(this.sel,v)+'。':'草药不够了。';
+   Game.ui.mgInfo(prefix+(first?'首次去药圃可领一小篮草药。':'去药圃种一些（过一天能收），或在山脚路边采一把。'));Game.ui.mgBtns([{id:'herb',label:'前往药圃'}])}}
  start(){if(this.state!=='pick')return;const v=this.inventory();if(!v||!this.sel||!this.can(this.sel,v)){this.draw();return}const g=this.sel;
   this.state='work';this.n=0;this.goal=6;this.tea=g.startsWith('tea');this.pick.style.display='none';Game.ui.mgBtns([]);
   Game.ui.mgInfo(this.tea?'点炉子扇火，把水烧开（0/6）':'点一下缝一针（0/6）')}

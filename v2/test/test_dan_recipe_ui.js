@@ -16,7 +16,7 @@ function setup(herbs) {
     readInventory: () => inventory
   };
   const Game = { ui: { mgInfo: x => state.info = x, mgBtns: x => state.buttons = x } };
-  const sandbox = { Phaser: { Scene: class {} }, Dao, Game, Sfx: { ui() {} }, Store: { set() { state.writes++; } } };
+  const sandbox = { Phaser: { Scene: class {} }, Dao, Game, Sfx: { ui() {} }, Store: { read() { return {ok:true,found:true,value:1}; }, set() { state.writes++; } } };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/dan.js'), 'utf8') + '\nglobalThis.TestDanScene = DanScene;', sandbox);
   const scene = new sandbox.TestDanScene();
@@ -43,7 +43,8 @@ test('材料不足方子可聚焦，显示当前数量并说明不足且无开�
   card.onclick({ stopPropagation() {} });
   assert.match(state.info, /材料不足/);
   assert.match(state.info, /薄荷\s*1\s*\/\s*2/);
-  assert.equal(state.buttons.length, 0);
+  assert.ok(state.buttons.some(b => b.id === 'herb'));
+  assert.ok(!state.buttons.some(b => b.id === 'make'));
   scene.start();
   assert.equal(scene.state, 'pick');
   assert.deepEqual(inventory, { herbs: { mint: 1 }, goods: {} });
@@ -57,12 +58,14 @@ test('可以选择可做方子，材料变化后不能绕过检查开做', () =>
   const card = pick.entries.find(e => e.dataset.k === 'mixed');
   card.onclick({ stopPropagation() {} });
   assert.match(state.info, /材料不足/);
-  assert.equal(state.buttons.length, 0);
+  assert.ok(state.buttons.some(b => b.id === 'herb'));
+  assert.ok(!state.buttons.some(b => b.id === 'make'));
   pick.entries.find(e => e.dataset.k === 'tea_mint').onclick({ stopPropagation() {} });
   assert.ok(state.buttons.some(b => b.id === 'make'));
   delete inventory.herbs.mint;
   scene.start();
   assert.equal(scene.state, 'pick');
-  assert.equal(state.buttons.length, 0);
+  assert.ok(state.buttons.some(b => b.id === 'herb'));
+  assert.ok(!state.buttons.some(b => b.id === 'make'));
   assert.equal(state.writes, 0);
 });
