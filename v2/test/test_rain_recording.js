@@ -9,6 +9,12 @@ function boot(){
  const context={console,Math,Float32Array,AbortController,AudioContext:Context,Store:{get:()=>false,set(){}},document:{dispatchEvent(){}},CustomEvent:class{},setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)},setInterval(){return ++timerId},clearInterval(){},fetch(url,options){const d=deferred();requests.push({url,options,...d});return d.promise}};context.window=context;vm.createContext(context);vm.runInContext(source,context);
  return{A:context.Sfx,nodes,requests,timers,timeout(){for(const [id,t] of timers)if(t.ms===10000){timers.delete(id);t.fn();return}throw Error('missing rain timeout')},async flush(){for(let i=0;i<12;i++)await Promise.resolve()},ok(r){r.resolve({ok:true,arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))})}};
 }
+test('慢网等待期间立即有合成雨，录音就绪后停止旧雨声且静音仍生效',async()=>{
+ const b=boot();b.A.unlock();b.A.setMuted(true);b.A.ambient('rain');
+ const live=()=>b.nodes.filter(n=>n.kind==='bufferSource'&&n.started&&!n.stopped);
+ const waiting=live();assert.equal(b.A.rainStatus.mode,'loading');assert.equal(waiting.length,2,'等待录音时已有两层合成雨');assert.equal(b.A.out().gain.value,0);
+ b.ok(b.requests[0]);await b.flush();assert(waiting.every(n=>n.stopped),'录音就绪后旧合成雨应停止');assert.equal(live().length,1);assert.equal(b.A.rainStatus.mode,'recorded');assert.equal(b.A.out().gain.value,0);
+});
 test('解锁和进入竹林前不加载；成功录音按需循环并接入静音总线',async()=>{
  const b=boot();b.A.ambient('rain');assert.equal(b.requests.length,0);b.A.unlock();assert.equal(b.requests.length,0);b.A.ambient('rain');assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'audio/ambient/rain-loop.mp3');b.ok(b.requests[0]);await b.flush();
  assert.equal(b.A.rainStatus.mode,'recorded');const s=b.nodes.find(n=>n.kind==='bufferSource'&&n.loop&&n.buffer?.decoded);assert(s&&s.started);const g=s.links[0];assert(g.links.includes(b.A.out()));b.A.setMuted(true);assert.equal(b.A.out().gain.value,0);b.A.setMuted(false);assert.equal(b.A.out().gain.value,1);

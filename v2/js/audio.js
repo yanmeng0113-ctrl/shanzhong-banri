@@ -2,19 +2,22 @@
 (function(){
 let ac=null,master=null,effects=null,amb=null,rainLoad=null,ambientVersion=0,muyuOnly=false;const qinSources=new Set();
 const RAIN_SRC='audio/ambient/rain-loop.mp3',RAIN_TIMEOUT=10000;
+function stopAmbientSource(){if(!amb)return;amb.stop&&amb.stop();for(const n of [amb.s,amb.s2,amb.lfo])try{n&&n.stop()}catch(e){}try{amb.g&&amb.g.disconnect()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}
 // 仅在进入雨景后请求。离场使代次失效，防止旧请求或解码完成后重新出声。
 function recordedRain(){
  const version=ambientVersion,controller=new AbortController();let done=false;
  const active=()=>!done&&version===ambientVersion&&A.ambKind==='rain';
  const cancelTimer=()=>{if(rainLoad&&rainLoad.version===version){clearTimeout(rainLoad.timer);rainLoad=null}};
- const fallback=()=>{if(!active())return;done=true;cancelTimer();controller.abort();A.rainStatus={mode:'fallback',src:RAIN_SRC};A.rainAmb()};
+ const fallback=()=>{if(!active())return;done=true;cancelTimer();controller.abort();A.rainStatus={mode:'fallback',src:RAIN_SRC}};
+ // 等待实录时先播放原有合成雨，失败或超时继续使用它。
+ A.rainAmb();
  const timer=setTimeout(fallback,RAIN_TIMEOUT);rainLoad={version,controller,timer};A.rainStatus={mode:'loading',src:RAIN_SRC};
  try{fetch(RAIN_SRC,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('rain HTTP '+r.status);return r.arrayBuffer()})
   .then(data=>ac.decodeAudioData(data)).then(buffer=>{
    if(!active())return;
    let s,g;try{s=ac.createBufferSource();g=ac.createGain();s.buffer=buffer;s.loop=true;g.gain.value=.22;s.connect(g).connect(master);s.start()}
    catch(e){try{s&&s.disconnect();g&&g.disconnect()}catch(_){}fallback();return}
-   done=true;cancelTimer();amb={s,g};A.rainStatus={mode:'recorded',src:RAIN_SRC};
+   done=true;cancelTimer();stopAmbientSource();amb={s,g};A.rainStatus={mode:'recorded',src:RAIN_SRC};
   }).catch(fallback)}catch(e){fallback()}
 }
 const A={
@@ -73,10 +76,10 @@ const A={
    // 檐下滴水：间隔 0.3–1.8 秒随机；水滴是一声很短的上滑正弦（「滴」），偶尔落在石上（低通短噪声「嗒」）或连滴两下
    const drip=(at)=>{const t=ac.currentTime+at,f=700+Math.random()*500,o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2200;
      o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.9,t+.045);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05+Math.random()*.03,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.13);
-     o.connect(g).connect(fl).connect(master);o.start(t);o.stop(t+.2)};
-   let alive=true;const loop=()=>{if(!alive)return;const r=Math.random();if(r<.7)drip(0);else if(r<.85){drip(0);drip(.09+Math.random()*.05)}else A.noise(.04,{vol:.05,f:900,q:.7,type:'lowpass'});A.dripN=(A.dripN||0)+1;
+     o.connect(g).connect(fl).connect(bus);o.start(t);o.stop(t+.2)};
+   let alive=true;const loop=()=>{if(!alive)return;const r=Math.random();if(r<.7)drip(0);else if(r<.85){drip(0);drip(.09+Math.random()*.05)}else A.noise(.04,{vol:.05,f:900,q:.7,type:'lowpass',out:bus});A.dripN=(A.dripN||0)+1;
      amb&&(amb.birds=setTimeout(loop,300+Math.random()*1500))};
-   amb={s:body.s,s2:patter.s,lfo,birds:setTimeout(loop,400),stop:()=>{alive=false}}},
+   amb={s:body.s,s2:patter.s,lfo,g:bg,birds:setTimeout(loop,400),stop:()=>{alive=false}}},
  // 古琴：Karplus-Strong 拨弦（噪声激励 + 延迟反馈低通）+ 可选滑音（按住弦往上推，音高缓慢上滑）
  qin(f,{at=0,glide=0,vol=.22,dur=2.6,out=master}={}){if(!ac||muyuOnly)return;const sr=ac.sampleRate,N=Math.floor(sr*dur),b=ac.createBuffer(1,N,sr),d=b.getChannelData(0);
    let p=Math.max(2,Math.round(sr/f));const buf=new Float32Array(Math.round(sr/40));for(let i=0;i<p;i++)buf[i]=(Math.random()*2-1)*(i<p*.5?1:.6);
@@ -84,7 +87,7 @@ const A={
      const j=idx%p,k=(idx+1)%p,v=buf[j];const nv=.4985*(v+buf[k]);d[i]=v*(1-tt/dur);buf[j]=nv*.996+prev*.002;prev=v;idx++}
    const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2600;const g=ac.createGain();g.gain.value=vol;
    const body=ac.createBiquadFilter();body.type='peaking';body.frequency.value=180;body.gain.value=6;s.connect(fl).connect(body).connect(g).connect(out);qinSources.add(s);s.onended=()=>qinSources.delete(s);s.start(ac.currentTime+at);A.qinN=(A.qinN||0)+1},
- stopAmbient(){ambientVersion++;A.ambKind=null;A.rainStatus=null;if(rainLoad){clearTimeout(rainLoad.timer);rainLoad.controller.abort();rainLoad=null}if(amb){amb.stop&&amb.stop();try{amb.s.stop();amb.s2&&amb.s2.stop();amb.lfo&&amb.lfo.stop();amb.g&&amb.g.disconnect()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}},
+ stopAmbient(){ambientVersion++;A.ambKind=null;A.rainStatus=null;if(rainLoad){clearTimeout(rainLoad.timer);rainLoad.controller.abort();rainLoad=null}stopAmbientSource()},
  suspend(){A.stopAmbient();if(ac&&ac.state==='running')ac.suspend()}
 };
 window.Sfx=A;

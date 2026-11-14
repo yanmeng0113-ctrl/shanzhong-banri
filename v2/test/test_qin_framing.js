@@ -5,4 +5,3 @@ for(const [width,height] of [[1280,770],[390,814],[375,637],[1908,888]])test(`ç
  const p=(x,y)=>({x:(x-cx)*z+width/2,y:(y-cy)*z+height/2});const a=p(50,230),b=p(185,250);
  assert.ok(a.x>=-0.1&&b.x<=width+0.1&&a.y>=-0.1&&b.y<=height+0.1,`instrument bounds ${JSON.stringify({a,b,width,height})}`);
 });
-

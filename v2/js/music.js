@@ -32,7 +32,8 @@ const SCENES={
 };
 const LIST={};
 const RECORDING={src:'audio/bgm/xinjing.mp3',label:'背景唱诵《心经》',volume:.45};
-const DAO_RECORDING={src:'audio/bgm/kongshan-gui.mp3',label:'背景音乐《空山归》',volume:.45};
+// 整曲测得《空山归》比《心经》高约 9.06 LU，保留原录音，以播放增益对齐背景响度。
+const DAO_RECORDING={src:'audio/bgm/kongshan-gui.mp3',label:'背景音乐《空山归》',volume:.159};
 const RECORDED_SCENES=new Set(['outer','court','east','copy']);
 const recordingFor=id=>id==='dao'?DAO_RECORDING:(RECORDED_SCENES.has(id)?RECORDING:null);
 const RECORDING_TIMEOUT=20000;

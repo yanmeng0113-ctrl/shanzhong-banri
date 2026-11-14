@@ -12,6 +12,14 @@ function boot({unlocked=true,deferred=false}={}){
  vm.createContext(context);vm.runInContext(music,context);
  return {A:context.Sfx,context,media,timers,events,notices,master,ac,nodes,qin,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
 }
+test('两首录音按实测整曲响度匹配，并保留原有心经音量',()=>{
+ const b=boot(),tracks=b.A.RECORDED_TRACKS;
+ assert.equal(tracks.xinjing.volume,.45);
+ const xinjingLufs=-22.44,kongshanLufs=-13.38;
+ const difference=(kongshanLufs+20*Math.log10(tracks.dao.volume))-(xinjingLufs+20*Math.log10(tracks.xinjing.volume));
+ assert.ok(Math.abs(difference)<.2,`录音增益后的整曲响度相差 ${difference.toFixed(2)} LU`);
+ b.A.music('dao');assert.equal(b.media[0].source.links[0].gain.value,tracks.dao.volume);
+});
 test('首个玩家解锁前不创建媒体，录音经总音量总线且按地图复用',()=>{
  const locked=boot({unlocked:false});locked.A.music('court');assert.equal(locked.media.length,0);
  const b=boot();b.A.music('court');assert.equal(b.media.length,1);const a=b.media[0];assert.equal(a.preload,'none');assert.equal(a.loop,true);assert.equal(a.src,'audio/bgm/xinjing.mp3');
