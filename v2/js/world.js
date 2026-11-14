@@ -149,7 +149,9 @@ class WorldScene extends Phaser.Scene{
     const cx=s.x+s.w/2,cy=s.y+s.h-2;
     const glow=this.add.ellipse(cx,cy,Math.max(26,s.w*.85),12,0xffe08a,.22).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({targets:glow,alpha:{from:.16,to:.42},scaleX:{from:.92,to:1.12},duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-    const bang=this.add.text(cx,s.y-16,'！',{fontSize:'14px',color:'#ffd896',fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3,resolution:8}).setOrigin(.5).setDepth(9200).setVisible(false);
+    // NPC 热点靠近脚下，标记应根据人物贴图顶部定位，避免遮住脸。
+    const person=s.npc&&this.npcs[s.npc],markY=person?person.y-person.displayHeight-12:s.y-16;
+    const bang=this.add.text(cx,markY,'！',{fontSize:'14px',color:'#ffd896',fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3,resolution:8}).setOrigin(.5).setDepth(9200).setVisible(false);
     this.tweens.add({targets:bang,alpha:{from:1,to:.55},y:bang.y-4,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
     return {s,glow,bang};
   });
