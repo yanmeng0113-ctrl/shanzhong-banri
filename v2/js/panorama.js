@@ -24,6 +24,7 @@
    document.getElementById('mapReset').onclick=()=>this.reset();
    document.getElementById('mapLockHut').onclick=()=>this.select(locks[0]);
    document.getElementById('mapLockField').onclick=()=>this.select(locks[1]);
+   document.getElementById('mapDirectoryToggle').onclick=e=>{const b=e.currentTarget,body=document.getElementById('mapBody'),open=b.getAttribute('aria-expanded')==='true';body.classList.toggle('hidden',open);b.setAttribute('aria-expanded',String(!open));b.textContent=open?'展开全部地点':'收起全部地点';this.draw()};
    document.getElementById('mapMute').onclick=()=>Sfx.setMuted(!Sfx.muted);
    document.getElementById('mapExit').onclick=()=>{document.getElementById('map').classList.add('hidden');Game._mapOpen=false;Game.exit()};
    document.addEventListener('mute',()=>this.syncMute());
