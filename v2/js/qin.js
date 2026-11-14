@@ -3,6 +3,7 @@
 // 每抄对一个字，弹一个五声音阶的琴音（Web Audio 合成拨弦，偶尔带上滑音）。《清静经》韵腔只留接口，等 Zeno 提供音频。
 class QinScene extends CopyScene{
  constructor(){super('Qin');this.cfg={bg:'bg_qin',url:'texts/qin_lines.json',idx:'qin_idx',count:'qin_copied',task:'qin',amb:'forest',title:'琴亭 · 抄经 / 抚琴'}}
+ create(){this.free=false;this.board=null;this.line=null;super.create()}
  // 竖屏照顾画面左侧的琴，超宽屏保留桌面下缘；镜头始终留在原图范围内。
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,z=Math.max(W/this.W,H/this.H),halfW=W/(2*z),halfH=H/(2*z);
   const x=W<H?Math.max(halfW,118):this.W/2,y=Math.min(this.H-halfH,Math.max(this.H/2,255-halfH));cam.setZoom(z);cam.centerOn(x,y)}
