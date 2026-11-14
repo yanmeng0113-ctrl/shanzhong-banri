@@ -21,7 +21,8 @@ class HerbScene extends Phaser.Scene{
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');
   Game.ui.mgOpen('药圃 · 种药采药','',[{id:'water',label:'浇水'}]);
   Game.ui.onMgBtn=id=>{if(id==='water')this.water();else if(id==='retry')this.prepare()};
-  this.sel=null;this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
+  this.sel=null;this.pick=document.createElement('div');this.pick.id='mgPick';this.pick.setAttribute('role','group');this.pick.setAttribute('aria-label','选择草药种子');document.getElementById('mg').appendChild(this.pick);
+  this.pick.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   this.input.on('pointerdown',p=>{if(!Game.onCanvas(p)||Game.ui.blocked(true))return;const w=Game.pointerWorld(this,p);this.lastClick={x:w.x,y:w.y};const i=this.hitPlot(w.x,w.y);if(i>=0)this.tapPlot(i)});
   window.__herb=this;this.prepare();
  }
@@ -43,13 +44,13 @@ class HerbScene extends Phaser.Scene{
    const wait='再登录 1 天可收';
    const lbl=st==='ready'?Dao.HERBS[p.herb].name+' · 可以收了':Dao.HERBS[p.herb].name+(st==='young'?' · 浇过水了 · '+wait:' · 刚种下 · '+wait);
    const t=this.add.text((x0+x1)/2,y0+3,lbl,{fontSize:this.fs[0]+'px',color:st==='ready'?'#ffe2a0':'#f3e3c3',stroke:'#2b1d16',strokeThickness:this.fs[0]<8?1.5:2,resolution:8}).setOrigin(.5,0).setDepth(5);this.imgs.push(t)});
-  this.pick.innerHTML=Object.entries(Dao.HERBS).map(([k,h])=>'<div class="pk'+(k===this.sel?' sel':'')+'" data-k="'+k+'"><img src="assets/spr/'+h.tex.slice(4)+'.png">'+h.name+' <small>'+Dao.count('herbs',k)+'</small></div>').join('');
-  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw()}});
+  this.pick.innerHTML=Object.entries(Dao.HERBS).map(([k,h])=>'<button type="button" class="pk'+(k===this.sel?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===this.sel)+'"><img alt="" src="assets/spr/'+h.tex.slice(4)+'.png">'+h.name+' <small>'+Dao.count('herbs',k)+'</small></button>').join('');
+  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw();const selected=this.pick.querySelector('[data-k="'+this.sel+'"]');if(selected)selected.focus({preventScroll:true})}});
   const n=P.filter(p=>Dao.plotStage(p)==='ready').length;
-  Game.ui.mgInfo('今天 '+Dao.today()+' · 先从下面选一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收'+(n?' · 有 '+n+' 块地可以收了，点一下就收':'')+(this.sel?' · 已选 '+Dao.HERBS[this.sel].name:''))}
+  Game.ui.mgInfo('今天 '+Dao.today()+' · 选择一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收'+(n?' · 有 '+n+' 块地可以收了，点一下就收':'')+(this.sel?' · 已选 '+Dao.HERBS[this.sel].name:''))}
  hitPlot(x,y){return this.farm.hitPlot(x,y)}
  tapPlot(i){if(this.storageError||Game.ui.blocked(true))return;const r=this.tx?this.tx.readPlots():{ok:true,value:Dao.plots()};if(!r.ok){this.fail({reason:'药圃存档暂时无法读取，请检查浏览器存储后重试'});return}const P=r.value,p=P[i],st=Dao.plotStage(p);
-  if(st==='empty'){if(!this.sel){Game.ui.toast('先从左侧选一种种子');return}if(!this.farm.plant(i,this.sel)){Game.ui.toast('种植没有成功，请检查存档后重试');this.draw();return}Sfx.rustle();this.dirt(i);Tasks.hit('herb',{quiet:true});Game.ui.toast('种下'+Dao.HERBS[this.sel].name);Game.renderBag&&Game.renderBag();
+  if(st==='empty'){if(!this.sel){Game.ui.toast('先选择一种种子');return}if(!this.farm.plant(i,this.sel)){Game.ui.toast('种植没有成功，请检查存档后重试');this.draw();return}Sfx.rustle();this.dirt(i);Tasks.hit('herb',{quiet:true});Game.ui.toast('种下'+Dao.HERBS[this.sel].name);Game.renderBag&&Game.renderBag();
     Game.ui.result({ok:true,why:'种下了'+Dao.HERBS[this.sel].name,got:['苗已经冒出来了','再登录 1 天可收（浇水后也一样）'],taskId:'herb'})}
   else if(st==='ready'){const result=this.tx.harvest(i,p);if(!result.ok){this.fail(result);return}const n=Dao.count('herbs',p.herb);Sfx.rustle();Sfx.chime();this.dirt(i);Game.ui.toast('收了 <b>'+Dao.HERBS[p.herb].name+' × 2</b>，山中记里现在有 '+n+' 份，可以拿去丹房');Game.renderBag&&Game.renderBag();
     Game.ui.result({ok:true,why:'收获了'+Dao.HERBS[p.herb].name,got:['药材 +2（山中记里现在有 '+n+' 份）','可以拿去丹房煮茶或缝香囊'],taskId:'herb'})}
