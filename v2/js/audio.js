@@ -2,7 +2,7 @@
 (function(){
 let ac=null,master=null,effects=null,amb=null,rainLoad=null,ambientVersion=0,muyuOnly=false;const qinSources=new Set();
 const RAIN_SRC='audio/ambient/rain-loop.mp3',RAIN_TIMEOUT=10000;
-function stopAmbientSource(){if(!amb)return;amb.stop&&amb.stop();for(const n of [amb.s,amb.s2,amb.lfo])try{n&&n.stop()}catch(e){}try{amb.g&&amb.g.disconnect()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}
+function stopAmbientSource(){if(!amb)return;try{amb.g&&amb.g.gain.setValueAtTime(0,ac.currentTime)}catch(e){}amb.stop&&amb.stop();for(const n of [amb.s,amb.s2,amb.lfo])try{n&&n.stop()}catch(e){}try{amb.g&&amb.g.disconnect()}catch(e){}clearInterval(amb.birds);clearTimeout(amb.birds);amb=null}
 // 仅在进入雨景后请求。离场使代次失效，防止旧请求或解码完成后重新出声。
 function recordedRain(){
  const version=ambientVersion,controller=new AbortController();let done=false;
@@ -66,7 +66,7 @@ const A={
    const s=ac.createBufferSource();s.buffer=b;s.loop=true;const fl=ac.createBiquadFilter();fl.type='lowpass';const quiet=kind==='hall'||kind==='zen';fl.frequency.value=quiet?300:700;const g=ac.createGain();g.gain.value=kind==='zen'?0.035:quiet?0.05:0.09;
    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=.04;lfo.connect(lg).connect(g.gain);lfo.start();s.connect(fl).connect(g).connect(master);s.start();
    const birds=quiet?null:setInterval(()=>{if(Math.random()<.5){const f=2200+Math.random()*1400;for(let k=0;k<2+Math.random()*3;k++)A.tone(f+Math.random()*300,.09,{vol:.025,at:k*.12,to:f*1.25})}},2600);
-   amb={s,lfo,birds}},
+   amb={s,lfo,birds,g}},
  // 雨：褐噪声（积分后的噪声，能量集中在低频）经两级低通做雨幕，不再有高频白噪声；另叠一层檐下滴水（随机「嗒、滴」）
  rainAmb(){const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+0.04*(Math.random()*2-1))/1.04;d[i]=last*3.2}
    const bus=ac.createBiquadFilter();bus.type='lowpass';bus.frequency.value=1600;bus.Q.value=.3;const bg=ac.createGain();bg.gain.value=1;bus.connect(bg).connect(master);
