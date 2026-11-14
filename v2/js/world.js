@@ -243,8 +243,10 @@ class WorldScene extends Phaser.Scene{
   else{h.setVelocity(0,0);h.anims.play('idle-'+this.face,true)}
   // 实际位置而不是仅依赖物理 blocked 标志，防止动态障碍或角落卡住输入。
   if(this.target&&!Game.ui.blocked()&&!(Game._assetWait&&Game._assetWait.world===this)){
-   const p=this._navProgress;if(!p||Math.hypot(h.x-p.x,h.y-p.y)>3)this._navProgress={x:h.x,y:h.y,at:time};
-   else if(time-p.at>1000){const t=this.target;this.target=null;this._navProgress=null;if(t.onFailure)t.onFailure();Game.ui.toast('那里过不去',3200,this._navToastScope)}
+   const p=this._navProgress;if(!p||Math.hypot(h.x-p.x,h.y-p.y)>3)this._navProgress={x:h.x,y:h.y,at:time,last:time};
+   // 页面卡顿期间没有足够的物理更新机会，不能把间隔直接算成角色受阻。
+   else{const gap=Math.max(0,time-(p.last??p.at));if(gap>250)p.at+=gap-250;p.last=time;
+    if(time-p.at>1000){const t=this.target;this.target=null;this._navProgress=null;if(t.onFailure)t.onFailure();Game.ui.toast('那里过不去',3200,this._navToastScope)}}
   }else this._navProgress=null;
   h.setDepth(h.y);this.shadow.setPosition(Math.round(h.x),Math.round(h.y)-1).setDepth(h.y-1);
   if(this.ginkgoLocator)this.ginkgoLocator.setPosition(Math.round(h.x),Math.round(h.y)-1).setVisible(ginkgoCoversHero(this.ginkgoAlpha,h,510));

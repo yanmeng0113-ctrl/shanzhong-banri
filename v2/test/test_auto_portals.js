@@ -15,6 +15,19 @@ function harness(x=100,y=150,defer=false){
  w.scene={restart:d=>restarts.push(d),isActive:()=>true};c.window.__world=w;
  return {w,Game,timers,restarts,acts,fades,pending,setBlocked:v=>blocked=v};
 }
+test('寻路时长帧不应误判卡住，后续连续无进展仍可检测',()=>{
+ const h=harness(100,150);let failures=0;h.w.dust=()=>{};
+ const target=h.w.target={x:250,y:150,path:[],reached:true,onFailure(){failures++}};
+ h.w.update(0,16);h.w.update(1500,1500);assert.equal(h.w.target,target,'一帧卡顿不能当作持续受阻');assert.equal(failures,0);
+ for(let t=1516;t<=2600;t+=16)h.w.update(t,16);
+ assert.equal(h.w.target,null,'连续无进展仍要退出导航');assert.equal(failures,1);
+});
+test('持续低帧率且确实受阻仍会结束路线',()=>{
+ const h=harness(100,150);let failures=0;h.w.dust=()=>{};
+ h.w.target={x:250,y:150,path:[],reached:true,onFailure(){failures++}};
+ h.w.update(0,16);for(let t=400;t<=2400;t+=400)h.w.update(t,400);
+ assert.equal(h.w.target,null);assert.equal(failures,1);
+});
 test('徒步靠近门口即切图，不依赖互动按钮，并只开始一次过渡',()=>{
  const h=harness();h.w.update(0,16);h.w.hero.y=107;h.w.update(16,16);
  assert.equal(h.timers.length,1,'靠近门口应自动开始切图');
