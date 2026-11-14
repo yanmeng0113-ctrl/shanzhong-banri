@@ -50,7 +50,7 @@ button{font-family:inherit;cursor:pointer}
 #mgBtnRow button{background:#e9b36a;color:#2b1d16;border:2px solid #fff3d6;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:600}
 #mgBtnRow button.ghost{background:#3a2c22e6;color:#fff3d6;border-color:#8a6f52;padding:8px 14px;font-size:14px}
 #mgBtnRow button.ghost.on{border-color:#e9b36a;color:#ffd896;box-shadow:0 0 0 1px #e9b36a inset}
-#login{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3b4a3bcc,#141814f2);padding:16px}
+#login{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:linear-gradient(#1d281db3,#141814d9),url("../assets/map_foot.webp") center 56%/cover no-repeat,#1d231d;padding:16px}
 #login .card{width:min(92vw,360px);background:#2a221bf2;border:1px solid #8a6f52;border-radius:16px;padding:22px 20px;text-align:center}
 #login h1{margin:0;font-size:30px;letter-spacing:.3em;font-weight:600;color:#fff3d6}
 #login .tag{font-size:13px;color:#c9bda2;margin:6px 0 18px}
