@@ -135,6 +135,7 @@ button{font-family:inherit;cursor:pointer}
 #mgPick .pk img{height:22px;image-rendering:pixelated}#mgPick .pk.dis{opacity:.4;pointer-events:none}#mgPick .pk.sel{border-color:var(--gold);background:#4a3828ee}
 #mgPick .pk:focus-visible{outline:2px solid #ffd896;outline-offset:2px}
 #mgPick .pk small{color:#c9bda2}
+#herbSide{position:fixed;left:0;top:0;bottom:var(--foot);width:0;background:linear-gradient(140deg,#3a3024,#242a20);pointer-events:none;z-index:-1}
 .taiji-cue{position:fixed;left:50%;top:calc(130px + env(safe-area-inset-top));transform:translateX(-50%);z-index:22;text-align:center;pointer-events:none;color:#fff3d6;text-shadow:0 1px 3px #000}
 .taiji-cue .arr{font-size:46px;line-height:1}.taiji-cue .nm{font-size:16px;margin-top:2px}
 .taiji-cue .bar{width:160px;height:5px;background:#0006;border-radius:3px;margin:6px auto 0;overflow:hidden}.taiji-cue .bar i{display:block;height:100%;background:var(--gold)}

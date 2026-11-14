@@ -17,14 +17,14 @@ class HerbScene extends Phaser.Scene{
   this.farm=Farm.create({beds:this.beds,read:()=>{const r=this.tx.readPlots();return r.ok?r.value:null},write:p=>Dao.setPlots(p),today:()=>Dao.today(),stage:p=>Dao.plotStage(p)});
   this.add.image(128,600,'spr_p_basket').setOrigin(.5,1);
   this.imgs=[];
-  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove()});
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove();this.side&&this.side.remove()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');
   Game.ui.mgOpen('药圃 · 种药采药','',[{id:'water',label:'浇水'}]);
   Game.ui.onMgBtn=id=>{if(id==='water')this.water();else if(id==='retry')this.prepare()};
-  this.sel=null;this.pick=document.createElement('div');this.pick.id='mgPick';this.pick.setAttribute('role','group');this.pick.setAttribute('aria-label','选择草药种子');document.getElementById('mg').appendChild(this.pick);
+  this.sel=null;this.side=document.createElement('div');this.side.id='herbSide';this.side.setAttribute('aria-hidden','true');document.getElementById('mg').appendChild(this.side);this.pick=document.createElement('div');this.pick.id='mgPick';this.pick.className='herbPick';this.pick.setAttribute('role','group');this.pick.setAttribute('aria-label','选择草药种子');document.getElementById('mg').appendChild(this.pick);
   this.pick.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   this.input.on('pointerdown',p=>{if(!Game.onCanvas(p)||Game.ui.blocked(true))return;const w=Game.pointerWorld(this,p);this.lastClick={x:w.x,y:w.y};const i=this.hitPlot(w.x,w.y);if(i>=0)this.tapPlot(i)});
-  window.__herb=this;this.prepare();
+  window.__herb=this;this.prepare();this.fit();
  }
  prepare(){const recovered=this.tx.recover();if(!recovered.ok){this.fail(recovered);return}const started=this.tx.starter();if(!started.ok){this.fail(started);return}
   this.storageError=false;Game.ui.mgBtns([{id:'water',label:'浇水'}]);this.draw();
@@ -32,9 +32,9 @@ class HerbScene extends Phaser.Scene{
   if(recovered.kind==='starter'||started.kind==='starter')this.time.delayedCall(400,()=>Game.ui.toast('明溪道长递来一小篮草药：薄荷、菊、艾草、金银花各一份<br><span style="font-size:12px;opacity:.85">可以先拿去丹房试试</span>',4200));
  }
  fail(result){this.storageError=true;Game.ui.mgInfo(result.reason);Game.ui.mgBtns([{id:'retry',label:'重试保存'}]);if(this.pick)this.pick.innerHTML='';Game.ui.toast(result.reason)}
- fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;cam.setZoom(por?Math.max(W/320,H/320)*1.1:H/300);cam.centerOn(this.cx,por?this.cy:this.cy+6);
+ fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H,wide=!por&&W>=700,z=por?Math.max(W/320,H/320)*1.1:H/300,viewW=wide?Math.min(W,480*z):W,left=W-viewW;cam.setViewport(left,0,viewW,H);cam.setZoom(z);cam.centerOn(wide?viewW/(2*z):this.cx,por?this.cy:this.cy+6);if(this.side)this.side.style.width=left+'px';
   // 字号：手机竖屏照旧；横屏 / 大屏按屏幕像素定（标签约 14px、空地约 15px），不再随缩放变大
-  const z=cam.zoom;this.fs=por?[8,9]:[Math.min(8,14/z),Math.min(9,15/z)];if(this.pick)this.draw()}
+  this.fs=por?[8,9]:[Math.min(8,14/z),Math.min(9,15/z)];if(this.pick)this.draw()}
  draw(){if(this.storageError)return;const r=this.tx.readPlots();if(!r.ok){this.fail({reason:'药圃存档暂时无法读取，请检查浏览器存储后重试'});return}const P=r.value;this.imgs.forEach(i=>i.destroy());this.imgs=[];
   this.beds.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);
    if(p&&p.water&&st!=='empty'){const wet=this.add.ellipse((x0+x1)/2,(y0+y1)/2+2,(x1-x0)*.92,(y1-y0)*.72,0x2a160c,.48);this.imgs.push(wet)}
