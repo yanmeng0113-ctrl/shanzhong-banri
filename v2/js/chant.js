@@ -27,22 +27,24 @@ class ChantPlayer{
      if(!r.ok)throw new Error('Chant manifest HTTP '+r.status);
      const man=validateManifest(await r.json());
      if(controller.signal.aborted)throw new Error('Chant loading cancelled');
-     const audios=man.segments.map(s=>{const a=new Audio();a.preload='auto';a.src=this.base+s.src;return a});
+     const audios=this.silent?[]:man.segments.map(s=>{const a=new Audio();a.preload='auto';a.src=this.base+s.src;return a});
      this.man=man;this.audios=audios;return man;
    })()])}finally{clearTimeout(timer);if(signal)signal.removeEventListener('abort',cancel)}
  }
  get segments(){return this.man?this.man.segments:[]}
- time(){return this.audio?this.audio.currentTime:0}
- playSeg(i){this.stop(true);this.seg=i;const a=this.audio=this.audios[i];a.currentTime=0;a.muted=this.silent||Sfx.muted;
-   const p=a.play();if(p&&p.catch)p.catch(e=>console.warn('chant play',e));
+ time(){return this.silent?(this.seg<0?0:Math.max(0,((this._silentPausedAt??performance.now())-this._silentStart)/1000)):(this.audio?this.audio.currentTime:0)}
+ pauseClock(){if(!this.silent||this.seg<0||this._silentPausedAt!=null)return false;this._silentPausedAt=performance.now();cancelAnimationFrame(this._raf);return true}
+ resumeClock(){if(!this.silent||this.seg<0||this._silentPausedAt==null)return;this._silentStart+=performance.now()-this._silentPausedAt;this._silentPausedAt=null;this._raf=requestAnimationFrame(this._silentLoop)}
+ playSeg(i){this.stop(true);this.seg=i;let a=null;if(this.silent){this.audio=null;this._silentStart=performance.now()}else{a=this.audio=this.audios[i];a.currentTime=0;a.muted=Sfx.muted;
+   const p=a.play();if(p&&p.catch)p.catch(e=>console.warn('chant play',e))}
    let last=-1;const s=this.man.segments[i];
-   const loop=()=>{const t=a.currentTime;let k=-1;for(let j=0;j<s.charTimes.length;j++)if(t>=s.charTimes[j])k=j;
+   const loop=()=>{const t=this.time();let k=-1;for(let j=0;j<s.charTimes.length;j++)if(t>=s.charTimes[j])k=j;
      if(k!==last){last=k;this.onChar&&this.onChar(i,k)}
-     if(a.ended||t>=s.duration-0.02){this.onSegEnd&&this.onSegEnd(i);if(i+1<this.audios.length&&!this._single)this.playSeg(i+1);else{this.seg=-1;this.onEnd&&this.onEnd()}return}
+     if((a&&a.ended)||t>=s.duration-0.02){this.onSegEnd&&this.onSegEnd(i);if(i+1<this.man.segments.length&&!this._single)this.playSeg(i+1);else{this.seg=-1;this.onEnd&&this.onEnd()}return}
      this._raf=requestAnimationFrame(loop)};
-   this._raf=requestAnimationFrame(loop)}
+   if(this.silent)this._silentLoop=loop;this._raf=requestAnimationFrame(loop)}
  play(from=0){this._single=false;this.playSeg(from)}
- stop(keep){cancelAnimationFrame(this._raf);if(this.audio){this.audio.pause()}if(!keep)this.seg=-1}
+ stop(keep){cancelAnimationFrame(this._raf);this._silentPausedAt=null;this._silentLoop=null;if(this.audio){this.audio.pause()}if(!keep)this.seg=-1}
  setMuted(m){(this.audios||[]).forEach(a=>a.muted=this.silent||m)}
 }
 // 字幕渲染：每字一个 span，当前字 .on，已唱 .done

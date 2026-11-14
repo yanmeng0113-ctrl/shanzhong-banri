@@ -102,13 +102,13 @@ console.log('REPORT', reportFile);
           if(await page.evaluate(() => __muyu._chantLoadState!=='ready')) throw Error('重新进入后唱诵清单未就绪');
         }
         await click('#mgBtnRow button[data-id="start"]');
-        await page.waitForFunction(() => __muyu.running && __muyu.chant.audio && !__muyu.chant.audio.paused && __muyu.chant.time()>0,
+        await page.waitForFunction(() => __muyu.running && __muyu.chant.seg>=0 && __muyu.chant._silentPausedAt==null && __muyu.chant.time()>0,
           null, {timeout:20000});
         // 在等待条件前确定日志起点；选择时机后不再额外跨进程读取，缩短输入延迟。
         a.eventIndex = await page.evaluate(() => window.__muyuInputProbe.events.length);
         await page.waitForFunction(desired => {
           const s=window.__muyu, b=s && s.running && s.man && s.chant && s.beatsNow();
-          if(!b || !s.chant.audio || s.chant.audio.paused) return false;
+          if(!b || s.chant._silentPausedAt!=null) return false;
           const pending=b.beats.map((beat,j)=>({key:b.i+':'+j,d:b.t-beat})).filter(x=>!s.hit.has(x.key));
           const d=pending.length ? Math.min(...pending.map(x=>Math.abs(x.d))) : Infinity;
           return desired==='near' ? d<.06 : d>.40;
