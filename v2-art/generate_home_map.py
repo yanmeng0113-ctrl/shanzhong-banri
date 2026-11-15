@@ -78,122 +78,126 @@ for x in (116,364):
     for y in range(130,301,25):
         d.rectangle((x-3,y-5,x+3,y+6),fill='#5a4d38')
 
-# Front cottage shadow and short stone foundation.
+# One coherent secular home: shallow hipped roof, plaster infill, timber frame,
+# a central double door and a low stone porch. All coordinates are world pixels.
+# Its footprint and front steps stay at the original interaction location.
 shadow=Image.new('RGBA',(W,H),(0,0,0,0))
-ImageDraw.Draw(shadow).ellipse((115,561,365,641),fill=(54,69,46,100))
-im=Image.alpha_composite(im.convert('RGBA'),shadow.filter(ImageFilter.GaussianBlur(6))).convert('RGB')
+ImageDraw.Draw(shadow).ellipse((121,572,359,637),fill=(46,55,41,95))
+im=Image.alpha_composite(im.convert('RGBA'),shadow.filter(ImageFilter.GaussianBlur(5))).convert('RGB')
 d=ImageDraw.Draw(im)
-d.polygon([(146,591),(334,591),(351,606),(342,621),(137,621),(128,606)],fill='#6e7156')
-d.polygon([(139,591),(341,591),(341,604),(139,604)],fill='#a7a382')
-d.line((141,594,339,594),fill='#d1c39b',width=3)
-for x in range(148,337,24):d.line((x,595,x+4,602),fill='#817e65',width=1)
+house_rng=random.Random(147032)
 
-# A secular timber-and-plaster cottage, not a temple building.
-d.rectangle((156,445,324,591),fill='#d4c69e',outline='#594d3c',width=4)
-d.rectangle((164,458,316,579),fill='#d8cba5')
-d.rectangle((164,458,316,465),fill='#b7a984')
-d.rectangle((164,466,169,578),fill='#b9ac88')
-d.rectangle((310,466,316,578),fill='#b5a783')
-for _ in range(2900):
-    x,y=rng.randrange(165,316),rng.randrange(466,578)
-    d.point((x,y),fill=rng.choice(['#d0c29d','#d5c7a1','#d1c49d','#c6b994','#d9cba5']))
-for x,y in [(169,542),(188,468),(294,535),(309,490),(171,558),(301,566)]:
-    d.line((x,y,x+3,y+4,x+2,y+7),fill='#b7a886',width=1)
-d.rectangle((163,572,317,588),fill='#807055')
-for _ in range(180):
-    x,y=rng.randrange(165,316),rng.randrange(574,587)
-    d.point((x,y),fill=rng.choice(['#a38e6c','#675a46','#938068']))
-for x in (163,203,277,317):
-    d.rectangle((x-3,459,x+3,590),fill='#65503c')
-    d.line((x-1,460,x-1,585),fill='#967456',width=1)
-d.rectangle((210,480,270,590),fill='#4e4436',outline='#3c352c',width=3)
-d.rectangle((216,486,264,586),fill='#74563e')
-for x in (220,230,240,250,260):d.line((x,489,x,584),fill='#5a4736',width=1)
-for _ in range(70):
-    x,y=rng.randrange(219,263),rng.randrange(489,585)
-    d.line((x,y,x+rng.choice([-1,0,1]),y+rng.randrange(2,6)),fill=rng.choice(['#896a4b','#5e4837','#7c5b42']))
-d.line((215,514,264,514),fill='#493d30',width=3)
-d.ellipse((249,535,253,539),fill='#d2b67e')
-for x in (174, 280):
-    d.rectangle((x,484,x+26,524),fill='#534939',outline='#40392f',width=2)
-    d.rectangle((x+4,488,x+22,520),fill='#c5ae7e')
-    d.line((x+13,488,x+13,520),fill='#7d6248',width=2)
-    d.line((x+4,502,x+22,502),fill='#7d6248',width=2)
+# Stone plinth, behind the entire wooden frame.
+d.polygon([(143,578),(337,578),(349,599),(342,611),(138,611),(131,599)],fill='#535d4c',outline='#414b3f')
+d.polygon([(138,607),(342,607),(338,613),(142,613)],fill='#39463b')
+d.line((146,612,334,612),fill='#303c32',width=2)
+d.polygon([(137,589),(343,589),(347,600),(133,600)],fill='#9a9b7d',outline='#606c59')
+d.line((137,591,343,591),fill='#c4b99a',width=2)
+for x in range(147,338,25):
+    d.line((x,593,x-3,599),fill='#737d69')
 
-# Broad tiled roof: no upturned sacred-building eaves.
-d.polygon([(122,449),(163,389),(184,374),(295,374),(318,389),(358,449),(348,470),(132,470)],fill='#3b453c',outline='#2a332e')
-d.polygon([(129,447),(167,395),(187,382),(292,382),(313,395),(351,447),(343,456),(137,456)],fill='#687466')
-for y in range(395,452,8):
-    t=(y-375)/75;left=int(183-(55*t));right=int(297+(55*t))
-    d.line((left,y,right,y), fill='#3e5149',width=2)
-    for x in range(left+3+(4 if (y//8)%2 else 0),right,9):
-        d.line((x,y+1,x+3,y+5),fill=rng.choice(['#829080','#768779','#56685d']),width=2)
-d.line((183,377,296,377),fill='#a4a992',width=3)
-d.line((132,463,348,463),fill='#282f29',width=6)
-d.line((136,468,344,468),fill='#828a74',width=2)
-d.line((139,471,341,471),fill='#9b9880',width=2)
-for x in range(146,339,12):
-    d.line((x,463,x-1,469),fill='#4c554a',width=2)
-d.polygon([(117,448),(132,459),(132,469),(121,465)],fill='#344037')
-d.polygon([(363,448),(348,459),(348,469),(359,465)],fill='#344037')
+# Plaster wall and structural beams form one continuous facade.
+d.rectangle((148,452,332,587),fill='#4c4031',outline='#30392f',width=3)
+d.rectangle((154,460,326,579),fill='#c7bd9c')
+for _ in range(1350):
+    x,y=house_rng.randrange(155,326),house_rng.randrange(462,578)
+    d.point((x,y),fill=house_rng.choice(['#c2b998','#c9c09f','#beb493','#cfc4a2']))
+d.polygon([(154,460),(170,460),(170,577),(154,577)],fill='#aaa68b')
+d.line((171,474,171,576),fill='#b3ab90',width=3)
+d.polygon([(315,460),(326,460),(326,577),(315,577)],fill='#aba48a')
+d.rectangle((153,460,327,468),fill='#a49e83')
+d.rectangle((155,468,325,473),fill='#b8ad8e')
+d.line((157,474,323,474),fill='#dfd1aa')
+d.rectangle((151,577,329,586),fill='#65523c')
+d.line((153,578,327,578),fill='#9d8968',width=2)
+for x in (151,200,280,329):
+    d.rectangle((x-3,458,x+3,583),fill='#604a34')
+    d.line((x-1,460,x-1,579),fill='#957352',width=2)
+    d.line((x+3,460,x+3,582),fill='#3a352c')
 
-# One short front landing and its threshold.
-d.polygon([(204,605),(276,605),(285,623),(195,623)],fill='#b8ad8b',outline='#7a765f')
-d.line((202,611,278,611),fill='#dfd1ac',width=2)
-d.line((198,618,282,618),fill='#8d8970',width=1)
+# Warm paper lattice windows; modest size and asymmetry of light keep it lived-in.
+for x in (163,292):
+    # Small wooden shutters make the building read as a home.
+    d.rectangle((x-9,490,x-5,534),fill='#6b5139')
+    d.line((x-8,492,x-8,532),fill='#a3815b')
+    d.rectangle((x+29,490,x+33,534),fill='#624b35')
+    d.line((x+30,492,x+30,532),fill='#9c7954')
+    d.rectangle((x-3,490,x+27,533),fill='#493d30',outline='#302f28',width=2)
+    d.line((x-1,492,x-1,530),fill='#a58b67',width=2)
+    d.rectangle((x+1,494,x+23,529),fill='#c6b48c')
+    d.rectangle((x+2,495,x+22,505),fill='#d7c59a')
+    for dx in (7,15):d.line((x+dx,494,x+dx,529),fill='#806a4b',width=1)
+    for y in (506,518):d.line((x+1,y,x+23,y),fill='#806a4b',width=1)
+    d.rectangle((x-4,533,x+28,536),fill='#594631')
+    d.line((x-3,533,x+27,533),fill='#ae956e')
+    d.rectangle((x+2,539,x+22,542),fill='#8e7b5d')
+    d.line((x+3,539,x+21,539),fill='#c1ad85')
+    d.rectangle((x+7,546,x+17,550),fill='#6b5941')
+    d.line((x+8,546,x+16,546),fill='#ad966e')
+    d.line((x+9,545,x+7,542),fill='#69805c',width=2)
+    d.line((x+13,545,x+15,541),fill='#788a61',width=2)
 
-# A full timber facade within the original building footprint. A separate RNG
-# keeps every meadow, route, field and later tree pixel reproducible and intact.
-house_rng = random.Random(147032)
-d.rectangle((145,469,335,590),fill='#c7b78f',outline='#594b38',width=3)
-d.rectangle((151,476,329,582),fill='#d7c69d')
-for _ in range(2100):
-    x,y=house_rng.randrange(152,329),house_rng.randrange(477,582)
-    d.point((x,y),fill=house_rng.choice(['#d0bf96','#dbcba3','#c9b78f','#ddcba2']))
-# A deep lintel, continuous timber sill and four visible structural posts.
-d.rectangle((141,466,339,476),fill='#594630')
-d.line((144,468,336,468),fill='#a98b5b',width=2)
-for x in (149,199,281,331):
-    d.rectangle((x-3,476,x+3,590),fill='#695039')
-    d.line((x-1,478,x-1,586),fill='#a18256',width=2)
-    d.line((x+2,478,x+2,589),fill='#493d2e',width=1)
-d.rectangle((143,584,337,592),fill='#786248')
-d.line((145,585,335,585),fill='#ab9065',width=2)
-# Two broad lattice windows and a double timber door identify a dwelling.
-for x in (159,289):
-    d.rectangle((x-3,489,x+35,540),fill='#584731',outline='#3e3529',width=2)
-    d.rectangle((x+1,493,x+31,535),fill='#cbb483')
-    d.rectangle((x+2,494,x+30,501),fill='#a18b62')
-    for dx in (8,16,24):d.line((x+dx,493,x+dx,535),fill='#795d3d',width=2)
-    for yy in (507,521):d.line((x+1,yy,x+31,yy),fill='#795d3d',width=2)
-    d.rectangle((x-5,539,x+37,543),fill='#614b32')
-    d.line((x-4,539,x+36,539),fill='#ad8e5c',width=1)
-d.rectangle((206,478,274,591),fill='#3e352a',outline='#4d3c2a',width=3)
-d.rectangle((211,483,269,587),fill='#805e3d')
-for x in range(214,269,7):
-    d.line((x,485,x,586),fill='#5c452f',width=1)
-    d.line((x+2,486,x+2,585),fill='#987345',width=1)
-d.rectangle((210,483,270,500),fill='#b09a6b')
-for x in range(216,269,8):d.line((x,484,x,499),fill='#654e34',width=2)
-d.line((211,501,269,501),fill='#4e3b29',width=3)
-d.line((240,502,240,588),fill='#49392a',width=3)
-for x in (232,247):
-    d.ellipse((x-2,548,x+2,553),fill='#c4a564',outline='#4b3926')
-d.line((213,577,267,577),fill='#4f3c29',width=4)
-# A wider stone porch stays on the old base; its central steps meet the same hot zone.
-d.polygon([(140,593),(340,593),(348,605),(132,605)],fill='#9e9b7e',outline='#686b55')
-d.line((141,595,338,595),fill='#d5c6a0',width=2)
-for x in range(150,335,23):d.line((x,596,x+3,604),fill='#777966',width=1)
-d.polygon([(207,606),(273,606),(283,623),(197,623)],fill='#a6a383',outline='#6d715a')
-for yy,xx in [(609,205),(615,201),(621,198)]:
-    d.line((xx,yy,480-xx,yy),fill='#d5c7a3',width=2)
-# Layered eave boards add depth without changing the roof silhouette or paths.
-d.line((136,461,344,461),fill='#35443b',width=3)
-d.line((139,465,341,465),fill='#9a9b79',width=2)
-d.line((143,470,337,470),fill='#b5a478',width=2)
-for x in range(147,337,14):
-    d.rectangle((x,466,x+4,473),fill='#594a34')
-    d.line((x,466,x+4,466),fill='#c3ad7b',width=1)
+# Double door and transom align with the existing hut hotspot.
+d.rectangle((207,474,273,585),fill='#332f27',outline='#453a2d',width=2)
+d.rectangle((212,480,268,582),fill='#76543a')
+for x in range(214,268,7):
+    d.line((x,498,x,580),fill='#694b32')
+d.rectangle((215,503,236,550),outline='#493b2d',width=2)
+d.rectangle((244,503,265,550),outline='#493b2d',width=2)
+d.line((217,505,234,505),fill='#a18058')
+d.line((246,505,263,505),fill='#a18058')
+d.line((216,555,235,555),fill='#a18058')
+d.line((245,555,264,555),fill='#a18058')
+d.rectangle((212,480,268,494),fill='#b29d75')
+for x in range(218,267,8):d.line((x,481,x,493),fill='#624f39',width=2)
+d.line((211,496,269,496),fill='#443728',width=3)
+d.line((240,498,240,581),fill='#413428',width=3)
+for x in (234,246):d.rectangle((x,540,x+2,543),fill='#d1b67d')
+d.line((213,574,267,574),fill='#49392b',width=3)
+
+# Hipped roof: a broad unified silhouette with dark under-eave and vertically
+# coursed muted green-grey tiles, echoing nearby maps without temple finials.
+d.polygon([(119,448),(163,392),(185,377),(295,377),(317,392),(361,448),(355,460),(125,460)],fill='#293a34',outline='#202e29')
+d.polygon([(128,444),(168,397),(186,385),(294,385),(312,397),(352,444),(346,450),(134,450)],fill='#4d6356')
+d.polygon([(168,397),(186,385),(294,385),(312,397),(337,444),(143,444)],fill='#66796a')
+d.polygon([(128,444),(168,397),(186,385),(143,444)],fill='#465d50')
+d.polygon([(294,385),(312,397),(352,444),(337,444)],fill='#394f45')
+d.line((185,380,295,380),fill='#889687',width=3)
+d.line((182,383,298,383),fill='#344a3e',width=2)
+for y in (395,401,408,416,425,435,444):
+    t=(y-385)/59
+    left=round(185-57*t);right=480-left
+    d.line((left,y,right,y),fill='#344b40',width=2)
+    for x in range(left+5,right-4,9):
+        # The left and right roof planes catch different amounts of light.
+        if x<left+19: shades=['#526c5a','#6b806b']
+        elif x>right-19: shades=['#435e50','#607668']
+        else: shades=['#809482','#718b79','#92a28c']
+        d.line((x,y+2,x-1,y+4),fill=house_rng.choice(shades),width=2)
+        if house_rng.random()<.28:d.point((x+2,y+2),fill='#9aa98f')
+# Narrow tile rolls radiate from the ridge down the roof, interrupted by each
+# course rather than a regular screen-wide grid.
+for ridge_x in range(187,294,7):
+    for y0,y1 in ((389,394),(397,400),(403,407),(410,415),(418,424),(427,434),(437,443)):
+        x0=round(240+(ridge_x-240)*(1+.62*(y0-385)/59))
+        x1=round(240+(ridge_x-240)*(1+.62*(y1-385)/59))
+        d.line((x0,y0,x1,y1),fill=house_rng.choice(['#435a4c','#4c6253','#536b5b']),width=2)
+        if house_rng.random()<.72:d.line((x0+1,y0,x1+1,y1-1),fill='#849682')
+d.line((127,449,353,449),fill='#26352e',width=5)
+d.line((131,453,349,453),fill='#85927c',width=2)
+d.rectangle((135,456,345,465),fill='#463e30')
+d.rectangle((139,465,341,470),fill='#302f27')
+d.line((137,457,343,457),fill='#ad9b77',width=2)
+d.line((140,464,340,464),fill='#927c5d')
+for x in range(151,335,23):
+    d.polygon([(x-3,465),(x+3,465),(x+2,471),(x-2,471)],fill='#6e5940')
+    d.line((x-2,466,x+2,466),fill='#b19b73')
+
+# A shallow central stair makes the approach readable at actual actor scale.
+d.polygon([(211,600),(269,600),(282,620),(198,620)],fill='#9c9b80',outline='#656e5b')
+for y,left in ((603,209),(609,205),(615,201),(620,198)):
+    d.line((left,y,480-left,y),fill='#d1c5a6',width=2)
+
 
 # Reuse authored tiny plants as scene edges; keep all marked paths clear.
 spr = ROOT/'v2'/'assets'/'spr'
@@ -234,6 +238,15 @@ for _ in range(700):
     if (x<55 or x>425) and not (110<y<325):
         c=rng.choice(['#728657','#849662','#909e68','#c1c493'])
         d.line((x,y,x+1,y-2),fill=c)
+
+# Composite only the house and its immediate grounding into the preserved master.
+# Every meadow, road, field and decoration pixel outside this box stays identical.
+master = Image.open(ROOT/'v2-art'/'home-original-master.png').convert('RGB')
+if master.size != (W,H):
+    raise SystemExit('original home master dimensions changed')
+house_box = (110, 370, 370, 645)  # half-open pixel coordinates
+master.paste(im.crop(house_box), house_box[:2])
+im = master
 
 png = prefix.with_suffix('.png')
 webp = prefix.with_suffix('.webp')

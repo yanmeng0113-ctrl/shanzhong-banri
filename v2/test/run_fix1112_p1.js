@@ -20,6 +20,11 @@ console.log('REPORT',REPORT);
   ['short375x667',{width:375,height:667},true],
  ];
  if(process.env.MOBILE!=='0') vps.push(['mobile',{width:390,height:844},true]);
+ if(process.env.VIEWPORT){
+  const chosen=vps.filter(([name])=>name===process.env.VIEWPORT);
+  if(!chosen.length)throw new Error('未知测试尺寸：'+process.env.VIEWPORT);
+  vps.splice(0,vps.length,...chosen);
+ }
 
  for(const [name,vp,mob] of vps){
   const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
@@ -177,7 +182,8 @@ console.log('REPORT',REPORT);
   R.shots.daoMarks=await shot('z6-dao-marks');
   // 地图活动可点
   await pg.evaluate(()=>Game.openMap());
-  await sleep(400);
+  await pg.locator('#mapCv').waitFor({state:'visible'});
+  await pg.waitForFunction(()=>document.querySelectorAll('#mapBody .mpAct[data-map="dao"]').length>=5);
   R.dao.map=await pg.evaluate(()=>{
     const body=document.getElementById('mapBody').innerText;
     const acts=[...document.querySelectorAll('#mapBody .mpAct')].map(b=>({t:b.innerText,map:b.dataset.map,hot:b.dataset.hot,tag:b.tagName}));

@@ -85,17 +85,17 @@ const reportPath=path.join(out,prefix+'report.json');console.log('REPORT',report
     await click('#mgExit');await page.waitForFunction(()=>!Game.mg&&__world.mapId==='home');
    }
    if(size==='desktop'&&days===7){
-    // 此段从家园实走回小院、再从小院实走回家园；采样不将场景切换当作瞬移。
+    // 此段从家园实走回山脚、再从山脚实走回家园；采样不将场景切换当作瞬移。
     await page.evaluate(()=>{window.__homeWalk=[];window.__homeWalkTimer=setInterval(()=>{if(window.__world?.hero)window.__homeWalk.push({map:__world.mapId,x:__world.hero.x,y:__world.hero.y})},120)});
     await click('#btnMap');
-    const point=await page.evaluate(()=>{const r=document.getElementById('mapCv').getBoundingClientRect(),o=Panorama.origin();return{x:r.left+o.x+210*o.s,y:r.top+o.y+170*o.s}});
-    await page.mouse.click(point.x,point.y);await page.waitForFunction(()=>Panorama.selected?.id==='court');await click('#mapSelection [data-place-go]');
-    await page.waitForFunction(()=>__world.mapId==='court'&&__world.hero,null,{timeout:90000});await page.waitForTimeout(1600);
-    let route=await page.evaluate(()=>window.__homeWalk);assert(route.some(x=>x.map==='home')&&route.some(x=>x.map==='court'),'返回必须经两张地图');
-    const last=route.filter(x=>x.map==='home').at(-1),gate=await page.evaluate(()=>MAPS.home.hotspots.find(h=>h.to==='court'));
+    const point=await page.evaluate(()=>{const r=document.getElementById('mapCv').getBoundingClientRect(),o=Panorama.origin();return{x:r.left+o.x+210*o.s,y:r.top+o.y+775*o.s}});
+    await page.mouse.click(point.x,point.y);await page.waitForFunction(()=>Panorama.selected?.id==='foot');await click('#mapSelection [data-place-go]');
+    await page.waitForFunction(()=>__world.mapId==='foot'&&__world.hero,null,{timeout:90000});await page.waitForTimeout(1600);
+    let route=await page.evaluate(()=>window.__homeWalk);assert(route.some(x=>x.map==='home')&&route.some(x=>x.map==='foot'),'返回必须经两张地图');
+    const last=route.filter(x=>x.map==='home').at(-1),gate=await page.evaluate(()=>MAPS.home.hotspots.find(h=>h.to==='foot'));
     const dx=Math.max(gate.x-last.x,0,last.x-gate.x-gate.w),dy=Math.max(gate.y-last.y,0,last.y-gate.y-gate.h);
     assert(Math.hypot(dx,dy)<22,'返回必须走近家园出口');
-    assert.equal(await page.evaluate(()=>__world.mapId),'court','返回后不应立即弹回家园');
+    assert.equal(await page.evaluate(()=>__world.mapId),'foot','返回后不应立即弹回家园');
     await click('#btnMap');const p=await page.evaluate(()=>{const r=document.getElementById('mapCv').getBoundingClientRect(),o=Panorama.origin();return{x:r.left+o.x+440*o.s,y:r.top+o.y+775*o.s}});
     await page.mouse.click(p.x,p.y);await page.waitForFunction(()=>Panorama.selected?.id==='home');await click('#mapSelection [data-place-go]');
     await page.waitForFunction(()=>__world.mapId==='home'&&__world.hero,null,{timeout:90000});await page.evaluate(()=>clearInterval(window.__homeWalkTimer));

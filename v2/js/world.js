@@ -57,23 +57,46 @@ class WorldScene extends Phaser.Scene{
    if(safe.recovered)this.hero.body.reset(safe.start.x,safe.start.y);
   }
   if(this.mapId==='foot'){
-   // 家园从岔路口右侧独立小路进入；只绘制路标，不增加碰撞。
-   const homeGate=this.add.graphics().setDepth(700);
-   homeGate.lineStyle(12,0xd8c8a0,.45);homeGate.lineBetween(250,738,324,712);
-   homeGate.fillStyle(0x674630);homeGate.fillRect(305,676,5,35);homeGate.fillRect(338,676,5,35);
-   homeGate.fillStyle(0x8a6442);homeGate.fillRoundedRect(304,671,40,8,2);
-   homeGate.lineStyle(1,0xe3c48c,.85);homeGate.strokeRoundedRect(304,671,40,8,2);
-   this.add.text(324,675,'家园',{fontFamily:'sans-serif',fontSize:'7px',color:'#fff3d6',resolution:6}).setOrigin(.5).setDepth(701);
+   // 家园门楼按原热点定位：地面、柱脚、瓦檐分层绘制，不增加碰撞。
+   const trail=this.add.graphics().setDepth(1);
+   trail.fillStyle(0xbcb58e,.25);trail.fillPoints([{x:251,y:735},{x:273,y:721},{x:297,y:714},{x:319,y:705},{x:329,y:712},{x:306,y:722},{x:280,y:730},{x:256,y:743}],true);
+   [[259,736,8,3],[273,728,10,4],[289,723,8,3],[304,716,9,4],[318,712,8,3]].forEach(([x,y,w,h],i)=>{
+    trail.fillStyle(i%2?0xc2b99a:0xd0c6a1,.78);trail.fillEllipse(x,y,w,h);
+    trail.fillStyle(0x777e65,.6);trail.fillRect(x-w/2+1,y+h/2-1,w-2,1)});
+   const gateGround=this.add.graphics().setDepth(2);
+   gateGround.fillStyle(0x364438,.28);gateGround.fillEllipse(324,709,55,11);
+   gateGround.fillStyle(0x8f957e,.9);gateGround.fillRoundedRect(300,706,9,6,1);gateGround.fillRoundedRect(339,706,9,6,1);
+   gateGround.fillStyle(0xc8c0a1,.8);gateGround.fillRect(301,706,7,2);gateGround.fillRect(340,706,7,2);
+   const homeGate=this.add.graphics().setDepth(710);
+   homeGate.fillStyle(0x40392e);homeGate.fillRect(303,666,6,41);homeGate.fillRect(339,666,6,41);
+   homeGate.fillStyle(0x806447);homeGate.fillRect(304,667,3,38);homeGate.fillRect(340,667,3,38);
+   homeGate.fillStyle(0xb69a70);homeGate.fillRect(304,668,1,34);homeGate.fillRect(340,668,1,34);
+   const homeRoof=this.add.graphics({x:0,y:-10}).setDepth(711);
+   homeRoof.fillStyle(0x3a352c);homeRoof.fillRect(299,674,50,6);
+   homeRoof.fillStyle(0x81674b);homeRoof.fillRect(301,675,46,2);
+   homeRoof.fillStyle(0x263b34);homeRoof.fillPoints([{x:294,y:674},{x:303,y:661},{x:311,y:655},{x:337,y:655},{x:345,y:661},{x:354,y:674},{x:351,y:678},{x:297,y:678}],true);
+   homeRoof.fillStyle(0x596d5e);homeRoof.fillPoints([{x:299,y:672},{x:307,y:662},{x:312,y:659},{x:336,y:659},{x:341,y:662},{x:349,y:672}],true);
+   homeRoof.lineStyle(1,0x90a08b,.9);homeRoof.lineBetween(311,657,337,657);
+   [663,667,671].forEach((y,i)=>{homeRoof.lineStyle(1,0x354c40,.95);homeRoof.lineBetween(306-i*2,y,342+i*2,y);
+    homeRoof.lineStyle(1,0x8b9a83,.65);for(let x=310-i*2;x<340+i*2;x+=6)homeRoof.lineBetween(x,y+1,x-1,y+2)});
+   homeRoof.lineStyle(3,0x29382f,1);homeRoof.lineBetween(296,675,352,675);
+   homeRoof.lineStyle(1,0xc0ac85,.85);homeRoof.lineBetween(300,677,348,677);
+   homeRoof.fillStyle(0x503c2c);homeRoof.fillRoundedRect(306,668,36,10,1);
+   homeRoof.lineStyle(1,0xc3ab7d);homeRoof.strokeRoundedRect(306,668,36,10,1);
+   this.add.text(324,663,'我的家园',{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'7px',color:'#fff0ca',resolution:8}).setOrigin(.5).setDepth(712);
   }
   if(this.mapId==='court'){
    // 南门楼原在底图中：仅重绘屋檐和木柱，门洞与周围路面保持透明。
    // 按门基脚位排序，不改碰撞与进出门路径。
    this.southGateOccluder=this.add.image(0,0,'court_south_gate_front').setOrigin(0).setDepth(802);
-   // 右侧东院入口：程序绘制石色小径、暖光门框和地面光斑。
-   const path=this.add.graphics().setDepth(1);path.fillStyle(0xd8c8a0,.46);path.fillPoints([{x:335,y:580},{x:480,y:562},{x:480,y:605},{x:335,y:610}],true);
-   const door=this.add.graphics().setDepth(900);door.lineStyle(4,0xffdf96,.9);door.beginPath();door.moveTo(433,580);door.lineTo(433,552);door.arc(454,552,21,Math.PI,0,false);door.lineTo(475,580);door.strokePath();
-   const glow=this.add.ellipse(454,586,38,8,0xffdf96,.22).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
-   this.tweens.add({targets:[door,glow],alpha:{from:.55,to:1},duration:1100,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+   // 东院通道的提示放在钟亭南侧地面；不是钟亭的一道门。
+   const threshold=this.add.graphics().setDepth(2);
+   threshold.fillStyle(0x9b9985,.48);threshold.fillRoundedRect(439,578.5,39,11,4);
+   threshold.lineStyle(1,0xd8cba7,.8);threshold.lineBetween(443,581,474,581);
+   threshold.lineStyle(1,0x797d6b,.7);threshold.lineBetween(443,588,474,588);
+   const glow=this.add.ellipse(458,584,37,12,0xffdf96,.16)
+    .setStrokeStyle(1,0xffdfaa,.78).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+   this.tweens.add({targets:glow,alpha:{from:.55,to:.95},duration:1100,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
   if(this.mapId==='foot'){
    // 凉亭烘焙在底图中。只把原图屋顶轮廓重绘到前景，屋檐两旁的山路保留透明。
@@ -96,6 +119,13 @@ class WorldScene extends Phaser.Scene{
    this.events.once('shutdown',()=>{mask.destroy();shape.destroy()});
   }
   if(this.mapId==='east'){
+   // 大殿原有门洞描一圈低亮暖色木框；标识与脚下光圈均不参与寻路或交互。
+   const copyFrame=this.add.graphics().setDepth(250);
+   copyFrame.lineStyle(2,0xc9a777,.72);copyFrame.strokeRect(177,175,107,72);
+   copyFrame.lineStyle(1,0xf3d49b,.4);copyFrame.lineBetween(181,178,280,178);
+   const copyThreshold=this.add.ellipse(240,306,76,14,0xffd78a,.12)
+    .setStrokeStyle(2,0xffd995,.65).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+   this.tweens.add({targets:copyThreshold,alpha:{from:.55,to:.9},duration:1300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
    // 银杏同样烘焙在底图；透明前景取自原图树叶和树干，脚位越过树根后角色才走到树前。
    // 不添加树冠碰撞，避免改变下方通路；透明区域保留树枝间的空隙。
    this.ginkgoOccluder=this.add.image(0,0,'east_ginkgo_front').setOrigin(0).setDepth(510);
@@ -113,9 +143,9 @@ class WorldScene extends Phaser.Scene{
    this.doorOccluder=this.add.image(0,0,M.key).setOrigin(0).setDepth(493).setMask(mask);
    this.events.once('shutdown',()=>{mask.destroy();shape.destroy()});
   }
-  // 出入口保留目的地文字，不加方向箭头；东院标注放在门框下方，避开钟亭标记。
-  this.signs=(M.hotspots||[]).filter(h=>h.to).map(h=>{const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
-   const txt=(MAPS[h.to]&&MAPS[h.to].name)||'',labelY=this.mapId==='court'&&h.id==='east'?h.y+h.h+40:bottom?h.y-4:cy-h.h/2-6;
+  // 出入口保留目的地文字；东院标注说明抄经堂在院内，家园标注位于门檐上方。
+  this.signs=(M.hotspots||[]).filter(h=>h.to&&!(this.mapId==='foot'&&h.id==='home')).map(h=>{const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
+   const txt=this.mapId==='court'&&h.id==='east'?'东院入口 · 抄经堂在院内':(MAPS[h.to]&&MAPS[h.to].name)||'',labelY=this.mapId==='court'&&h.id==='east'?h.y+h.h+29:bottom?h.y-4:cy-h.h/2-6;
    const t=this.add.text(right?h.x-2:left?h.x+h.w+2:cx,labelY,txt,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8})
     .setOrigin(right?1:left?0:.5,1).setDepth(9000).setAlpha(.92);
    t.signAnchor={x:t.x,y:t.y};return t});

@@ -30,17 +30,27 @@ const SCENES={
  jingshi:{name:'静室',base:146.8,drone:.018,mel:{lo:3,hi:8,gap:[8,14],voice:'xun',vol:.03},env:['pine']},
  fishing:null,sweep:null,taiji:null,herb:null,                                // 室外小游戏：沿用所在地图的配乐
 };
+SCENES.home={...SCENES.court,name:'我的家园'}; // 家园此前使用小院的程序回退。
 const LIST={};
-const RECORDING={src:'audio/bgm/xinjing.mp3',label:'背景唱诵《心经》',volume:.45};
-// 整曲测得《空山归》比《心经》高约 9.06 LU，保留原录音，以播放增益对齐背景响度。
+const RECORDING={src:'audio/bgm/xinjing-trim40.mp3',label:'背景唱诵《心经》',volume:.45};
+// 先前整曲测得《空山归》比未剪辑《心经》高约 9.06 LU；沿用原播放增益。
 const DAO_RECORDING={src:'audio/bgm/kongshan-gui.mp3',label:'背景音乐《空山归》',volume:.159};
 const HALL_RECORDING={src:'audio/bgm/dabei-loop.mp3',label:'背景唱诵《大悲咒》',volume:.45};
-const RECORDED_SCENES=new Set(['outer','court','east','copy']);
+const RECORDED_SCENES=new Set(['outer','home','east','copy']);
 const DAO_SCENES=new Set(['dao','jingshi']);
-const recordingFor=id=>id==='muyu'?HALL_RECORDING:DAO_SCENES.has(id)?DAO_RECORDING:(RECORDED_SCENES.has(id)?RECORDING:null);
+const HALL_SCENES=new Set(['court','muyu']);
+const recordingFor=id=>HALL_SCENES.has(id)?HALL_RECORDING:DAO_SCENES.has(id)?DAO_RECORDING:(RECORDED_SCENES.has(id)?RECORDING:null);
 const RECORDING_TIMEOUT=20000;
 const failedRecordings=new Set();let recordingNoticeShown=false,pageRestore=null,practiceSynth=null;
-const recordingPlayers=new Map();let playerId=0;
+const recordingPlayers=new Map();let playerId=0,courtRetry=null;
+function clearCourtRetry(){if(courtRetry)courtRetry.remove();courtRetry=null}
+function showCourtRetry(){
+ if(document.hidden||courtRetry)return;const controls=document.getElementById?.('hud')?.querySelector?.('.btns');if(!controls?.appendChild||!document.createElement)return;
+ const button=document.createElement('button');button.id='courtMusicRetry';button.type='button';button.textContent='背景音乐未能载入 · 重试';button.setAttribute('aria-live','polite');
+ button.style.cssText='position:fixed;left:50%;top:calc(230px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;pointer-events:auto;max-width:90vw;background:#3a2c22f2;color:#fff3d6;border:1px solid #8a6f52;border-radius:10px;padding:9px 14px;font-size:14px;';
+ button.addEventListener('pointerdown',e=>e.stopPropagation());button.onclick=e=>{e.stopPropagation();A.retryMusic(true)};controls.appendChild(button);courtRetry=button;
+}
+
 // 原创 20ms 零值 PCM，仅在玩家首次点击内解锁媒体实例，不替代背景录音。
 const SILENT_PRIMER='data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 function recordingPlayer(recording,ac){
@@ -109,7 +119,7 @@ function synthMusic(id){const ac=A.ctx();if(id===undefined)return;if(!(id in SCE
  cur={id,bus,parts}};
 function stopPart(c){if(!c||c.stopped)return;c.stopped=true;fading.delete(c);c.parts.forEach(p=>p.stop());try{c.bus.disconnect()}catch(e){}}
 function stopFading(){[...fading].forEach(stopPart);if(verb){try{verb.disconnect()}catch(e){}verb=null}}
-A.musicOff=function(fade=2){practiceSynth=null;const ac=A.ctx(),c=cur;cur=null;if(c||A.musicId!==undefined)A.musicId=null;if(c||A.recordedMusic!==undefined)A.recordedMusic=null;
+A.musicOff=function(fade=2){clearCourtRetry();practiceSynth=null;const ac=A.ctx(),c=cur;cur=null;if(c||A.musicId!==undefined)A.musicId=null;if(c||A.recordedMusic!==undefined)A.recordedMusic=null;
  if(fade<=0){stopPart(c);stopFading();return}
  if(!c)return;if(!ac){stopPart(c);return}
  c.bus.gain.cancelScheduledValues(ac.currentTime);c.bus.gain.setValueAtTime(c.bus.gain.value,ac.currentTime);c.bus.gain.linearRampToValueAtTime(0,ac.currentTime+fade);
@@ -127,38 +137,38 @@ function recordingRejected(r,e){if(cur!==r)return;A.lastMusicFailure={src:r.src,
  recordingFailed(r);
 }
 function recordingPlaying(r){if(cur!==r||r.practicePaused||document.hidden||r.media.paused||r.media.ended)return;clearTimeout(r.playTimer);r.playTimer=null;A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'playing'};
- r.needsGesture=false;A.musicError=null;
+ r.needsGesture=false;A.musicError=null;clearCourtRetry();
  if(r.src===RECORDING.src&&!recordingNoticeShown&&window.Game&&Game.ui&&Game.ui.toast){recordingNoticeShown=true;Game.ui.toast(RECORDING.label+' · 录音音轨，非同步跟唱')}
 }
-function hallRecordingUnavailable(paused=false){
- A.musicOff(0);A.musicId='muyu';practiceSynth=paused?'muyu':null;
- A.musicError='背景音乐未能载入，请重试';A.recordedMusic={id:'muyu',src:HALL_RECORDING.src,label:HALL_RECORDING.label,status:'error'};
+function hallRecordingUnavailable(id,paused=false){
+ A.musicOff(0);A.musicId=id;practiceSynth=paused?id:null;
+ A.musicError='背景音乐未能载入，请重试';A.recordedMusic={id,src:HALL_RECORDING.src,label:HALL_RECORDING.label,status:'error'};if(id==='court')showCourtRetry();
 }
 function recordingFailed(r){
  if(cur!==r)return;failedRecordings.add(r.src);A.musicError='背景音乐暂时无法播放，已切换为程序配乐';
  if(r.media.error)A.lastMusicFailure={src:r.src,name:'MediaError',code:r.media.error.code,message:r.media.error.message||''};
- const id=r.id,paused=r.practicePaused;if(id==='muyu'){hallRecordingUnavailable(paused);return}A.musicOff(0);synthMusic(id);if(paused)A.pauseMusicRecording(true);
+ const id=r.id,paused=r.practicePaused;if(HALL_SCENES.has(id)){hallRecordingUnavailable(id,paused);return}A.musicOff(0);synthMusic(id);if(paused)A.pauseMusicRecording(true);
 }
 A.music=function(id,initialPaused=false){
  pageRestore=null; // A new scene selection supersedes a cached-page restoration request.
  practiceSynth=null;
  // 本批涉及的场景只允许一个背景；共享心经的场景复用同一录音。
  const recording=recordingFor(id),available=recording&&!failedRecordings.has(recording.src);
- const focus=new Set(['court','copy','muyu','dao','jingshi']),target=!!recording||!!SCENES[id];
+ const focus=new Set(['court','home','copy','muyu','dao','jingshi']),target=!!recording||!!SCENES[id];
  if(target&&(focus.has(id)||focus.has(cur?.id))){
   if(cur?.media&&available&&cur.src===recording.src)stopFading();
   else if(cur?.id!==id||fading.size)A.musicOff(0);
  }
- if(!available){if(id==='muyu'){hallRecordingUnavailable(initialPaused);return}synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return}
+ if(!available){if(HALL_SCENES.has(id)){hallRecordingUnavailable(id,initialPaused);return}synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return}
  const ac=A.ctx();if(!ac||!A.out())return; // 首次玩家点击解锁前不创建媒体、不请求录音。
  if(cur&&cur.media&&cur.src===recording.src){
-  const changed=cur.id!==id;cur.id=id;A.musicId=id;if(initialPaused)A.pauseMusicRecording(true);else if(changed||cur.needsGesture){cur.practicePaused=false;playRecording(cur)}
+  const changed=cur.id!==id;cur.id=id;A.musicId=id;if(initialPaused)A.pauseMusicRecording(true);else if(changed||cur.needsGesture){cur.practicePaused=false;if(cur.media.paused||cur.needsGesture)playRecording(cur);else if(A.recordedMusic?.status==='playing')recordingPlaying(cur);else if(A.recordedMusic)A.recordedMusic={...A.recordedMusic,id}}
   return;
  }
  A.musicOff(2);const bus=ac.createGain();bus.gain.setValueAtTime(0,ac.currentTime);bus.gain.linearRampToValueAtTime(recording.volume,ac.currentTime+2.5);bus.connect(A.out());
  let media,source,player;
  try{player=recordingPlayer(recording,ac);media=player.media;source=player.source;[...fading].filter(old=>old.media===media).forEach(stopPart);player.epoch++;media.loop=true;media.src=recording.src;source.connect(bus)}catch(e){
-  try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(recording.src);if(id==='muyu'){hallRecordingUnavailable(initialPaused);return}A.musicError='背景音乐暂时无法播放，已切换为程序配乐';synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return;
+  try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(recording.src);if(HALL_SCENES.has(id)){hallRecordingUnavailable(id,initialPaused);return}A.musicError='背景音乐暂时无法播放，已切换为程序配乐';synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return;
  }
  const r={id,src:recording.src,recording,bus,media,playerId:player.id,practicePaused:false,playVersion:0,parts:[]};let stopped=false;
  r.parts.push({stop(){if(stopped)return;stopped=true;r.playVersion++;clearTimeout(r.playTimer);media.onplaying=null;media.onerror=null;media.pause();media.removeAttribute('src');media.load();try{source.disconnect()}catch(e){}}});
@@ -181,10 +191,10 @@ A.retryMusic=function(retryFailure=false){if(A.muted||practiceSynth||cur&&cur.pr
 A.audioState=function(){return{context:A.ctx()?.state||'unavailable',contextError:A.contextError||null,muted:A.muted,masterGain:A.out()?.gain.value,music:A.recordedMusic||null,rain:A.rainStatus||null,lastMusicFailure:A.lastMusicFailure||null,
  players:[...recordingPlayers.entries()].map(([src,p])=>({id:p.id,src,primed:!!p.primed,primeError:p.primeError||null,paused:p.media.paused,currentTime:p.media.currentTime,readyState:p.media.readyState,networkState:p.media.networkState,errorCode:p.media.error?.code||null}))}};
 const suspend=A.suspend;A.suspend=function(){pageRestore=null;A.musicOff(0);return suspend.call(A)};
-document.addEventListener('visibilitychange',()=>{if(!cur||!cur.media)return;if(document.hidden){cur.playVersion++;clearTimeout(cur.playTimer);cur.media.pause()}else if(!window.Game||Game.started)playRecording(cur)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCourtRetry();else if(A.musicId==='court'&&A.recordedMusic?.status==='error')showCourtRetry();if(!cur||!cur.media)return;if(document.hidden){cur.playVersion++;clearTimeout(cur.playTimer);cur.media.pause()}else if(!window.Game||Game.started)playRecording(cur)});
 window.addEventListener('pagehide',()=>{pageRestore=window.Game&&Game.started?(cur?{id:A.musicId,practicePaused:!!cur.practicePaused}:practiceSynth?{id:practiceSynth,practicePaused:true}:A.recordedMusic?.status==='error'?{id:A.musicId,practicePaused:false}:null):null;A.musicOff(0)});
 window.addEventListener('pageshow',e=>{const saved=pageRestore;pageRestore=null;if(!e.persisted||!saved||!window.Game||!Game.started||!A.ctx()||A.ctx().state==='closed')return;A.music(saved.id,saved.practicePaused)});
 A.RECORDED_MUSIC={...RECORDING,scenes:[...RECORDED_SCENES]};
-A.RECORDED_TRACKS={xinjing:{...RECORDING,scenes:[...RECORDED_SCENES]},dao:{...DAO_RECORDING,scenes:[...DAO_SCENES]},dabei:{...HALL_RECORDING,scenes:['muyu']}};
+A.RECORDED_TRACKS={xinjing:{...RECORDING,scenes:[...RECORDED_SCENES]},dao:{...DAO_RECORDING,scenes:[...DAO_SCENES]},dabei:{...HALL_RECORDING,scenes:[...HALL_SCENES]}};
 A.MUSIC=SCENES;
 })();
