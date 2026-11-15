@@ -17,7 +17,7 @@ function setup(kind){
   vm.runInContext(sources.tasks,c);c.Tasks=window.Tasks;c.Journal=window.Journal;
   vm.runInContext(sources.dao,c);c.Dao=window.Dao;
   vm.runInContext(sources.dan+'\nthis.DanScene=DanScene',c);
-  const scene=new c.DanScene();Object.assign(scene,{state:'work',n:6,goal:6,sel:'tea_mint',fire:node(),add:{image:node},tweens:{add(){}},time:{delayedCall(){}},sx:160,sy:218});
+  const scene=new c.DanScene();Object.assign(scene,{state:'work',n:6,goal:6,sel:'tea_mint',fire:node(),sew:{setVisible(){return this}},workX:160,workY:190,add:{image:node},tweens:{add(){}},time:{delayedCall(){}},sx:160,sy:218});
   return {c,scene,recover(){if(typeof c.Dao.recoverPending==='function')c.Dao.recoverPending()}};
  }
  return {data,blocked,failAfterWrite,writes,reload,nextDay(){date='2026-11-13'},rollAfterDateRead(n){rollAfter=n}};

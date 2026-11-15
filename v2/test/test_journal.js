@@ -260,7 +260,7 @@ test('只读判断待确认状态不访问存储，并随验证和日期变化',
 
 test('真实玩法的完成方法分别记录抄句、丹房成品与每一次钟声',()=>{
  const {Tasks,Journal,data}=setup({explicitStatus:true});
- const noop=()=>{},chain={setOrigin(){return this},setDepth(){return this},setScale(){return this}};
+ const noop=()=>{},chain={setOrigin(){return this},setDepth(){return this},setScale(){return this},setVisible(){return this}};
  const Game={ui:{mgInfo:noop,mgBtns:noop,result:noop,toast:noop}};
  const Sfx={chime:noop,bigBell:noop};
  const c={window:{Tasks,Journal},Phaser:{Scene:class{}},Store:{P:new URLSearchParams('date=2026-11-12'),localDate:()=> '2026-11-12',read:k=>k in data?{ok:true,found:true,value:structuredClone(data[k])}:{ok:true,found:false},get:(k,d)=>k in data?data[k]:d,set:(k,v)=>{data[k]=structuredClone(v);return true}},
@@ -270,7 +270,7 @@ test('真实玩法的完成方法分别记录抄句、丹房成品与每一次�
  const line=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/copy_lines.json'),'utf8')).lines[0].text;
  c.copyClass.prototype.finish.call({cfg:{count:'copied',task:'copy'},line:{text:line},paper:{classList:{add:noop}},onFinish:noop});
  data.inv={herbs:{mint:2},goods:{}};
- const dan=Object.assign(new c.danClass(),{state:'work',n:5,goal:6,sel:'tea_mint',add:{image:()=>chain},sx:160,sy:218,
+ const dan=Object.assign(new c.danClass(),{state:'work',n:5,goal:6,sel:'tea_mint',add:{image:()=>chain},sew:chain,workX:160,workY:190,sx:160,sy:218,
   tweens:{add:noop},fire:{},time:{delayedCall:noop}});
  dan.done();assert.deepEqual(plain(Journal.snapshot().goods),[]);assert.equal(data.inv.herbs.mint,2);
  dan.n=6;dan.done();assert.equal(data.inv.goods.tea_mint,1);
