@@ -144,6 +144,9 @@ class WorldScene extends Phaser.Scene{
      if(hit)this.navigateHot(hit,!!(hit.npc||hit.to||hit.game));else this.navigateTo(x,y);
     }
     this.joy=null;Game.ui.joyHide()});
+  // Phaser 在画布外松手会发另一事件；只结束所属摇杆，不执行短按导航。
+  this.input.on('pointerupoutside',p=>{if(!this.joy||p.id!==this.joy.id)return;
+   this.joy=null;this.hero.setVelocity(0,0);Game.ui.joyHide()});
   this.cameras.main.fadeIn(350,20,24,20);
   Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);Sfx.music(M.music||this.mapId);
   // Z6：可互动处脚下光斑，走近时头顶出「！」

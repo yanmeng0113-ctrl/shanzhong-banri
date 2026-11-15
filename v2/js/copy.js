@@ -3,17 +3,32 @@
 class CopyScene extends Phaser.Scene{
  constructor(key){super(key||'Copy');this.cfg={bg:'bg_copy',url:'data/copy_lines.json',idx:'copy_idx',count:'copied',task:'copy',amb:'hall',title:'抄经堂 · 抄一句'}}
  create(){
+  this._dataClosed=false;this._dataLoadVersion=(this._dataLoadVersion||0)+1;this.data=null;this.line=null;
   const C=this.cfg;this.W=320;this.H=320;this.add.image(0,0,C.bg).setOrigin(0);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient(C.amb);Sfx.music(C.task);
   Game.ui.mgOpen(C.title,'按顺序轻触下方的字，把这一句抄到纸上',[]);
   this.paper=document.createElement('div');this.paper.id='copyPaper';document.getElementById('mg').appendChild(this.paper);
-  Game.ui.onMgBtn=id=>{if(id==='next'&&!this.free)this.loadLine(1);else this.onBtn&&this.onBtn(id)};
-  fetch(C.url).then(r=>r.json()).then(d=>{this.data=d;this.loadLine(0)});
+  Game.ui.onMgBtn=id=>{if(id==='retry')this.loadData();else if(id==='next'&&!this.free)this.loadLine(1);else this.onBtn&&this.onBtn(id)};
+  this.loadData();
   this.setup&&this.setup();window['__'+C.task]=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,this.H/2)}
- cleanup(){this.paper&&this.paper.remove()}
+ async loadData(){
+  if(this._dataClosed)return;if(this._dataController)this._dataController.abort();
+  const version=this._dataLoadVersion=(this._dataLoadVersion||0)+1,controller=this._dataController=new AbortController();
+  const current=()=>!this._dataClosed&&this._dataLoadVersion===version;let timer;
+  this.data=null;this.line=null;this._dataLoadState='loading';this.paper.replaceChildren();Game.ui.mgInfo('内容正在加载，请稍候。');Game.ui.mgBtns([]);
+  try{
+   const data=await Promise.race([fetch(this.cfg.url,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('copy HTTP '+r.status);return r.json()}),
+    new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('copy timeout'))},20000)})]);
+   if(!current())return;
+   if(!data||!Array.isArray(data.lines)||!data.lines.length||data.lines.some(l=>!l||typeof l.text!=='string'||!l.text.trim()))throw Error('copy invalid content');
+   this.data=data;this._dataLoadState='ready';this.loadLine(0);
+  }catch(e){if(!current())return;this._dataLoadState='error';Game.ui.mgInfo('内容未能加载，请检查网络后重试。');Game.ui.mgBtns([{id:'retry',label:'重新加载'}])}
+  finally{clearTimeout(timer)}
+ }
+ cleanup(){this._dataClosed=true;this._dataLoadVersion=(this._dataLoadVersion||0)+1;if(this._dataController)this._dataController.abort();this.paper&&this.paper.remove()}
  loadLine(step){const L=this.data.lines;const C=this.cfg;let i=Store.get(C.idx,0)%L.length;if(step)i=(i+1)%L.length;Store.set(C.idx,i);
   this.paper.classList.remove('fin');this.line=L[i];this.k=0;const chars=[...this.line.text];
   const pool=[...new Set(L.flatMap(l=>[...l.text]).filter(c=>!chars.includes(c)))];
