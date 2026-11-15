@@ -392,7 +392,7 @@ window.addEventListener('pagehide',()=>Game.saveLocation());
 document.addEventListener('visibilitychange',()=>{const sc=Game.game&&Game.game.scene,w=window.__world;
  if(document.hidden){Game.saveLocation();const g=Game._taskGuide;if(g&&Game.started&&!Game.mg&&w&&sc&&sc.isActive('World')){w.hero&&w.hero.setVelocity(0,0);w._navProgress=null;Game._hiddenGuidePause={world:w,guide:g};sc.pause('World')}}
  else{const held=Game._hiddenGuidePause;Game._hiddenGuidePause=null;if(held&&Game.started&&!Game.mg&&w===held.world&&sc){sc.resume('World');w._navProgress=null;if(Game._taskGuide===held.guide&&!w._routeTransition&&!Game._assetWait)Game.stepTaskGuide(held.guide)}}
- const a=Sfx.ctx();if(!a)return;if(document.hidden)a.suspend();else if(Game.started)a.resume()});
+ const a=Sfx.ctx();if(!a)return;if(document.hidden)a.suspend();else if(Game.started)Sfx.resumeContext()});
 window.setInterval(()=>{if(Game.started)Dao.recoverPending();Game.refreshDailyViews();Game.queueJournal()},1000);
 Game.game=new Phaser.Game({type:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
  scale:{mode:Phaser.Scale.RESIZE,parent:'game',width:'100%',height:'100%'},physics:{default:'arcade'},

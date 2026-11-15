@@ -38,6 +38,23 @@ const RECORDED_SCENES=new Set(['outer','court','east','copy','muyu']);
 const recordingFor=id=>id==='dao'?DAO_RECORDING:(RECORDED_SCENES.has(id)?RECORDING:null);
 const RECORDING_TIMEOUT=20000;
 const failedRecordings=new Set();let recordingNoticeShown=false,pageRestore=null,practiceSynth=null;
+const recordingPlayers=new Map();let playerId=0;
+// 原创 20ms 零值 PCM，仅在玩家首次点击内解锁媒体实例，不替代背景录音。
+const SILENT_PRIMER='data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+function recordingPlayer(recording,ac){
+ let p=recordingPlayers.get(recording.src);if(p)return p;
+ const media=new Audio();media.preload='none';media.loop=true;media.playsInline=true;
+ const source=ac.createMediaElementSource(media);p={id:++playerId,media,source,epoch:0};recordingPlayers.set(recording.src,p);return p;
+}
+A.primeMusic=function(){const ac=A.ctx();if(!ac)return;
+ for(const recording of [RECORDING,DAO_RECORDING]){let p;
+  try{p=recordingPlayer(recording,ac);if(p.primed||p.priming||cur&&cur.media===p.media)continue;
+   const epoch=++p.epoch;p.priming=true;p.media.loop=false;p.media.src=SILENT_PRIMER;
+   const finish=ok=>{p.priming=false;p.primed=ok;if(p.epoch!==epoch)return;p.media.pause();p.media.removeAttribute('src');p.media.load()};
+   const playing=p.media.play();if(playing&&playing.then)playing.then(()=>finish(true),e=>{p.primeError={name:e.name,message:e.message};finish(false)});else finish(true);
+  }catch(e){if(p){p.priming=false;p.primeError={name:e.name,message:e.message}}}
+ }
+};
 function voice(S,bus,f,v){const ac=A.ctx(),t=ac.currentTime;
  const env=(o,g,att,dec)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);o.start(t);o.stop(t+att+dec+.1)};
  const osc=(type,ff)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=ff;return o};
@@ -100,13 +117,20 @@ function playRecording(r){
  const version=++r.playVersion;
  clearTimeout(r.playTimer);r.playTimer=setTimeout(()=>{if(cur===r&&r.playVersion===version&&!r.practicePaused&&!document.hidden)recordingFailed(r)},RECORDING_TIMEOUT);
  A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'loading'};
- try{const p=r.media.play();if(p&&p.then)p.then(()=>{if(r.playVersion===version)recordingPlaying(r)},()=>{if(r.playVersion===version&&!r.practicePaused&&!document.hidden)recordingFailed(r)})}catch(e){recordingFailed(r)}
+ try{const p=r.media.play();if(p&&p.then)p.then(()=>{if(r.playVersion===version)recordingPlaying(r)},e=>{if(r.playVersion===version&&!r.practicePaused&&!document.hidden)recordingRejected(r,e)})}catch(e){recordingRejected(r,e)}
+}
+function recordingRejected(r,e){if(cur!==r)return;A.lastMusicFailure={src:r.src,name:e&&e.name||'Error',message:e&&e.message||''};
+ if(e&&e.name==='NotAllowedError'){clearTimeout(r.playTimer);r.needsGesture=true;A.musicError='轻触屏幕以开启声音';A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'awaiting-gesture',mediaId:r.playerId};
+  if(!r.gestureNotice&&window.Game&&Game.ui){r.gestureNotice=true;Game.ui.toast(A.musicError)}return}
+ recordingFailed(r);
 }
 function recordingPlaying(r){if(cur!==r||r.practicePaused||document.hidden||r.media.paused||r.media.ended)return;clearTimeout(r.playTimer);r.playTimer=null;A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'playing'};
+ r.needsGesture=false;A.musicError=null;
  if(r.src===RECORDING.src&&!recordingNoticeShown&&window.Game&&Game.ui&&Game.ui.toast){recordingNoticeShown=true;Game.ui.toast(RECORDING.label+' · 录音音轨，非同步跟唱')}
 }
 function recordingFailed(r){
  if(cur!==r)return;failedRecordings.add(r.src);A.musicError='背景音乐暂时无法播放，已切换为程序配乐';
+ if(r.media.error)A.lastMusicFailure={src:r.src,name:'MediaError',code:r.media.error.code,message:r.media.error.message||''};
  const id=r.id,paused=r.practicePaused;A.musicOff(0);synthMusic(id);if(paused)A.pauseMusicRecording(true);
 }
 A.music=function(id,initialPaused=false){
@@ -122,15 +146,15 @@ A.music=function(id,initialPaused=false){
  if(!available){synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return}
  const ac=A.ctx();if(!ac||!A.out())return; // 首次玩家点击解锁前不创建媒体、不请求录音。
  if(cur&&cur.media&&cur.src===recording.src){
-  const changed=cur.id!==id;cur.id=id;A.musicId=id;if(initialPaused)A.pauseMusicRecording(true);else if(changed){cur.practicePaused=false;playRecording(cur)}
+  const changed=cur.id!==id;cur.id=id;A.musicId=id;if(initialPaused)A.pauseMusicRecording(true);else if(changed||cur.needsGesture){cur.practicePaused=false;playRecording(cur)}
   return;
  }
  A.musicOff(2);const bus=ac.createGain();bus.gain.setValueAtTime(0,ac.currentTime);bus.gain.linearRampToValueAtTime(recording.volume,ac.currentTime+2.5);bus.connect(A.out());
- let media,source;
- try{media=new Audio();media.preload='none';media.loop=true;media.src=recording.src;source=ac.createMediaElementSource(media);source.connect(bus)}catch(e){
+ let media,source,player;
+ try{player=recordingPlayer(recording,ac);media=player.media;source=player.source;[...fading].filter(old=>old.media===media).forEach(stopPart);player.epoch++;media.loop=true;media.src=recording.src;source.connect(bus)}catch(e){
   try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(recording.src);A.musicError='背景音乐暂时无法播放，已切换为程序配乐';synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return;
  }
- const r={id,src:recording.src,recording,bus,media,practicePaused:false,playVersion:0,parts:[]};let stopped=false;
+ const r={id,src:recording.src,recording,bus,media,playerId:player.id,practicePaused:false,playVersion:0,parts:[]};let stopped=false;
  r.parts.push({stop(){if(stopped)return;stopped=true;r.playVersion++;clearTimeout(r.playTimer);media.onplaying=null;media.onerror=null;media.pause();media.removeAttribute('src');media.load();try{source.disconnect()}catch(e){}}});
  media.onerror=()=>recordingFailed(r);media.onplaying=()=>recordingPlaying(r);
  cur=r;A.musicId=id;A.musicError=null;if(initialPaused)A.pauseMusicRecording(true);else playRecording(r);
@@ -144,6 +168,12 @@ A.pauseMusicRecording=function(paused){
  }
  cur.practicePaused=!!paused;if(paused){cur.playVersion++;clearTimeout(cur.playTimer);cur.media.pause();A.recordedMusic={id:cur.id,src:cur.src,label:cur.recording.label,status:'paused-for-practice'}}else playRecording(cur)
 };
+A.retryMusic=function(retryFailure=false){if(A.muted||practiceSynth||cur&&cur.practicePaused)return;
+ if(cur&&cur.media&&cur.needsGesture){playRecording(cur);return}
+ const id=A.musicId,recording=recordingFor(id);if(retryFailure&&recording&&failedRecordings.has(recording.src)){failedRecordings.delete(recording.src);A.music(id)}
+};
+A.audioState=function(){return{context:A.ctx()?.state||'unavailable',contextError:A.contextError||null,muted:A.muted,masterGain:A.out()?.gain.value,music:A.recordedMusic||null,rain:A.rainStatus||null,lastMusicFailure:A.lastMusicFailure||null,
+ players:[...recordingPlayers.entries()].map(([src,p])=>({id:p.id,src,primed:!!p.primed,primeError:p.primeError||null,paused:p.media.paused,currentTime:p.media.currentTime,readyState:p.media.readyState,networkState:p.media.networkState,errorCode:p.media.error?.code||null}))}};
 const suspend=A.suspend;A.suspend=function(){pageRestore=null;A.musicOff(0);return suspend.call(A)};
 document.addEventListener('visibilitychange',()=>{if(!cur||!cur.media)return;if(document.hidden){cur.playVersion++;clearTimeout(cur.playTimer);cur.media.pause()}else if(!window.Game||Game.started)playRecording(cur)});
 window.addEventListener('pagehide',()=>{pageRestore=window.Game&&Game.started?(cur?{id:A.musicId,practicePaused:!!cur.practicePaused}:practiceSynth?{id:practiceSynth,practicePaused:true}:null):null;A.musicOff(0)});

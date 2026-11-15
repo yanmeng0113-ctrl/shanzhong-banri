@@ -23,10 +23,13 @@ function recordedRain(){
 const A={
  muted:false,
  unlock(){ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.connect(ac.destination);effects=ac.createGain();effects.gain.value=muyuOnly?0:1;effects.connect(master);}
-   if(ac.state==='suspended')ac.resume(); A.setMuted(Store.get('mute',false)); return ac },
+   A.resumeContext();A.setMuted(Store.get('mute',false));A.primeMusic&&A.primeMusic();return ac },
+ resumeContext(){if(!ac||ac.state==='closed')return Promise.resolve(false);A.contextError=null;
+  try{return Promise.resolve(ac.state==='running'?null:ac.resume()).then(()=>ac.state==='running',e=>{A.contextError={name:e.name,message:e.message};return false})}
+  catch(e){A.contextError={name:e.name,message:e.message};return Promise.resolve(false)}},
  ctx(){return ac},
  out(){return master},
- setMuted(m){A.muted=m;Store.set('mute',m);if(master)master.gain.setTargetAtTime(m?0:1,ac.currentTime,0.05);document.dispatchEvent(new CustomEvent('mute',{detail:m}))},
+ setMuted(m){A.muted=m;Store.set('mute',m);if(master)master.gain.setTargetAtTime(m?0:1,ac.currentTime,0.05);if(!m){A.resumeContext();A.retryMusic&&A.retryMusic(true)}document.dispatchEvent(new CustomEvent('mute',{detail:m}))},
  // 佛堂只允许木鱼：关闭效果总线（包括此前排程的声音），保留 master 的静音控制。
  setMuyuOnly(m){muyuOnly=!!m;if(effects)effects.gain.setValueAtTime(muyuOnly?0:1,ac.currentTime);if(muyuOnly){for(const s of qinSources){try{s.stop()}catch(e){}}qinSources.clear()}},
  now(){return ac?ac.currentTime:0},
@@ -91,4 +94,7 @@ const A={
  suspend(){A.stopAmbient();if(ac&&ac.state==='running')ac.suspend()}
 };
 window.Sfx=A;
+// 在真实输入回调内恢复上下文并重试被权限拦住的录音；不改玩家保存的静音选择。
+const resumeOnGesture=e=>{if(e.isTrusted===false||e.repeat||!window.Game||!Game.started||!ac||A.muted)return;A.resumeContext();A.retryMusic&&A.retryMusic()};
+document.addEventListener('pointerdown',resumeOnGesture,true);document.addEventListener('keydown',resumeOnGesture,true);
 })();

@@ -24,3 +24,7 @@
 本批仅修改摇杆外部释放及抄经内容加载。家园仍从山脚进入，佛堂默认《心经》且无字幕，道观《空山归》与竹林雨声保持；不改经文、奖励、门槛、3/7 日锁或签章，不改系统时钟和访问保护。
 
 正式发布前仍需新版实际试听；本轮准备新 Preview 与可追溯构建，不提升旧候选。生产及可回滚基线需在部署准备时重新读取。原未提交 manifest 与三份音频探针继续保留。
+
+产品 `d4ce92a82cf7fa0ee26689ec21a05ef4160f2303` 已推送 `wip-1112`，独立构建 125 文件、26,276,741 字节；2026-11-15 14:05:24（北京时间）生成 READY Preview `dpl_9GQBJv44ETcQiiBsynoeHaQin4Ct`，地址 https://yunqi-shanzhong-v2-e3g5b4qi5-yanmeng0113-1576.vercel.app/ 。页面包含完整候选 HTML，另有 163 字节 Vercel feedback 注入，三段音频与构建 SHA-256 相同，详见本批 `deployment-check.json`。本批只证明四项风险复核，不包含其后 iOS 兼容性修补。
+
+随后接到老板 iOS 在 `8f3b0ca` 预览无 BGM 的实际失败反馈，正式发布继续暂停；后续音频处理和真机未验边界单列于 `review/ios-bgm-2026-11-15.md`。生产别名已重新核对仍为 READY 的 `dpl_8wTex9TshwrqeKiP1JtB4K5Bdyxp`。若未来正式发布需回滚，先重新核对此基线可用及目标项目，再通过 Vercel promote 提升该已知生产部署；本轮未执行提升或回滚。
