@@ -35,7 +35,7 @@ class WorldScene extends Phaser.Scene{
    if(p.sh)this.add.ellipse(p.x,p.y-1,im.width*.9,Math.max(4,im.width*.25),0x2b1d16,.22).setDepth(1);
    if(p.sway)this.tweens.add({targets:im,angle:{from:-2.5,to:2.5},duration:1600+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.easeInOut',delay:Math.random()*800})});
   // 使用清晰的运行时文字标注原图牌匾与活动指示，不更改地图素材。
-  (M.placards||[]).forEach(p=>this.add.text(p.x,p.y,p.text,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#2b1d16',backgroundColor:'#f3ecdf',padding:{x:3,y:1},resolution:8}).setOrigin(.5).setDepth(p.y-1));
+  (M.placards||[]).forEach(p=>this.add.text(p.x,p.y,p.text,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#f2d391',fontStyle:'bold',stroke:'#352619',strokeThickness:2,shadow:{offsetX:0,offsetY:1,color:'#1c160f',blur:2,fill:true},resolution:8}).setOrigin(.5).setDepth(p.y-1));
   // 入口标识仅作指引，不增加碰撞体，保留原来的通路。
   (M.hotspots||[]).filter(h=>h.id==='hut'||h.id==='field').forEach(h=>{const x=h.x+h.w/2,y=h.y+h.h/2,r=HomeAccess.signRect(h);
    const g=this.add.graphics().setDepth(y-1);g.fillStyle(0x79583c);g.fillRect(x-1,r.y+r.h,2,8);g.fillRoundedRect(r.x,r.y,r.w,r.h,3);g.lineStyle(1,0xe8d3a5);g.strokeRoundedRect(r.x,r.y,r.w,r.h,3);
@@ -72,7 +72,7 @@ class WorldScene extends Phaser.Scene{
    // 右侧东院入口：程序绘制石色小径、暖光门框和地面光斑。
    const path=this.add.graphics().setDepth(1);path.fillStyle(0xd8c8a0,.46);path.fillPoints([{x:335,y:580},{x:480,y:562},{x:480,y:605},{x:335,y:610}],true);
    const door=this.add.graphics().setDepth(900);door.lineStyle(4,0xffdf96,.9);door.beginPath();door.moveTo(433,580);door.lineTo(433,552);door.arc(454,552,21,Math.PI,0,false);door.lineTo(475,580);door.strokePath();
-   const glow=this.add.ellipse(454,582,52,12,0xffdf96,.33).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+   const glow=this.add.ellipse(454,586,38,8,0xffdf96,.22).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
    this.tweens.add({targets:[door,glow],alpha:{from:.55,to:1},duration:1100,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
   if(this.mapId==='foot'){
@@ -113,10 +113,10 @@ class WorldScene extends Phaser.Scene{
    this.doorOccluder=this.add.image(0,0,M.key).setOrigin(0).setDepth(493).setMask(mask);
    this.events.once('shutdown',()=>{mask.destroy();shape.destroy()});
   }
-  // 出入口路牌：每个通往别处的热点上方挂一块小牌子（箭头指方向），让人知道这里能走出去
+  // 出入口保留目的地文字，不加方向箭头；东院标注放在门框下方，避开钟亭标记。
   this.signs=(M.hotspots||[]).filter(h=>h.to).map(h=>{const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
-   const name=(MAPS[h.to]&&MAPS[h.to].name)||'',ar=right?'→':left?'←':bottom?'↓':'↑',txt=h.id==='east'?'→ 东院 · 抄经堂':right?name+' '+ar:ar+' '+name;
-   const t=this.add.text(right?h.x-2:left?h.x+h.w+2:cx,bottom?h.y-4:cy-h.h/2-6,txt,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8})
+   const txt=(MAPS[h.to]&&MAPS[h.to].name)||'',labelY=this.mapId==='court'&&h.id==='east'?h.y+h.h+40:bottom?h.y-4:cy-h.h/2-6;
+   const t=this.add.text(right?h.x-2:left?h.x+h.w+2:cx,labelY,txt,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8})
     .setOrigin(right?1:left?0:.5,1).setDepth(9000).setAlpha(.92);
    t.signAnchor={x:t.x,y:t.y};return t});
   this.moved=0;
@@ -152,7 +152,7 @@ class WorldScene extends Phaser.Scene{
   // Z6：可互动处脚下光斑，走近时头顶出「！」
   this.marks=(this.hots.filter(s=>s.game||s.qian||s.slips||s.wild||s.npc)).map(s=>{
     const cx=s.x+s.w/2,cy=s.y+s.h-2;
-    const glow=this.add.ellipse(cx,cy,Math.max(26,s.w*.85),12,0xffe08a,.22).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+    const glow=this.add.ellipse(cx,cy,this.mapId==='court'&&s.id==='bell'?42:Math.max(26,s.w*.85),12,0xffe08a,.22).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({targets:glow,alpha:{from:.16,to:.42},scaleX:{from:.92,to:1.12},duration:900,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
     // NPC 热点靠近脚下，标记应根据人物贴图顶部定位，避免遮住脸。
     const person=s.npc&&this.npcs[s.npc],markY=person?person.y-person.displayHeight-12:s.y-16;

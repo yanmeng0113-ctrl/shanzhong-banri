@@ -1,4 +1,28 @@
-// 木鱼节奏：默认播放心经背景且无字幕；主动练习用无声时钟，每个字一拍，跟随光圈敲击。
+// 一次写入同时保存今日与累计；未保存的真实敲击留在会话中等待恢复。
+const MuyuCounts=(()=>{
+ const key='muyu_counts',pending=new Map();let cached=null;
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ function read(){
+  const r=Store.read(key);if(!r.ok)return{ok:false,value:cached};
+  const v=r.found?r.value:{v:1,date:Tasks.today(),today:0,total:0};
+  if(!v||v.v!==1||typeof v.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v.date)||
+   !Number.isFinite(Date.parse(v.date+'T00:00:00Z'))||new Date(v.date+'T00:00:00Z').toISOString().slice(0,10)!==v.date||
+   !count(v.today)||!count(v.total)||v.today>v.total)return{ok:false,value:cached};
+  cached={...v};return{ok:true,value:cached};
+ }
+ function snapshot(){
+  const date=Tasks.today(),base=read(),sum=[...pending.values()].reduce((n,v)=>n+v,0);let value=base.value;
+  if(sum&&base.ok&&value.date<=date&&Tasks.today()===date){
+   const next={...value,date,today:(value.date===date?value.today:0)+(pending.get(date)||0),total:value.total+sum};
+   if(count(next.total)&&count(next.today)&&Store.set(key,next)===true){pending.clear();cached=value=next}
+  }
+  const unsaved=[...pending.values()].reduce((n,v)=>n+v,0);
+  return{date,known:!!value,saved:base.ok&&unsaved===0,today:(value&&value.date===date?value.today:0)+(pending.get(date)||0),total:(value?value.total:0)+unsaved,pending:unsaved};
+ }
+ globalThis.addEventListener?.('pagehide',()=>snapshot());
+ return{snapshot,hit(){const date=Tasks.today();pending.set(date,(pending.get(date)||0)+1);return snapshot()}};
+})();
+// 佛堂自由敲木鱼：背景录音持续循环，不显示字幕或节奏练习。
 class MuyuScene extends Phaser.Scene{
  constructor(){super('Muyu')}
  create(){
@@ -14,43 +38,27 @@ class MuyuScene extends Phaser.Scene{
   this.target=this.add.circle(this.mx,this.my,25).setStrokeStyle(1,0xfff3d6,.35);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.cameras.main.fadeIn(400,10,8,6);Sfx.setMuyuOnly(false);Sfx.stopAmbient();Sfx.music('muyu');
-  this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this.rings=[];this.hit=new Set();this.running=false;
-  this.man=null;this._chantClosed=false;
+  this._closed=false;this._nextCountsRefresh=0;
   this.sub=document.getElementById('subtitle');
   this.makeTong();
-  Game.ui.mgOpen('晚课 · 木鱼节奏练习','节奏正在加载，请稍候。',[{id:'slip',label:'求签'}]);
-  Game.ui.onMgBtn=id=>{if(id==='start'||id==='again')this.begin();if(id==='retry')this.loadChant();if(id==='slip')Slips.draw()};
-  this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(!this.running&&this.hitTong(w.x,w.y)){Slips.draw();return}this.strike()});
-  this.input.keyboard.on('keydown-SPACE',()=>this.strike());
-  this.combo=this.add.text(this.mx,this.my+38,'',{fontSize:'9px',color:'#ffd896',resolution:6}).setOrigin(.5);
-  window.__muyu=this;this.loadChant();
+  this.sub.innerHTML='';Game.ui.mgOpen('佛堂 · 自由敲木鱼','',[{id:'slip',label:'求签'}]);
+  Game.ui.onMgBtn=id=>{if(id==='slip')Slips.draw();if(id==='retryBgm'){Sfx.retryMusic(true);this.refreshCounts()}};
+  this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(this.hitTong(w.x,w.y)){Slips.draw();return}if(this.muyu.getBounds().contains(w.x,w.y))this.strike()});
+  this.input.keyboard.on('keydown-SPACE',event=>{if(!event.repeat)this.strike()});
+  window.__muyu=this;this.refreshCounts();
  }
  fit(){const W=this.scale.width,H=this.scale.height;const z=Math.max(W/this.W,H/this.H);const cam=this.cameras.main;cam.setZoom(z);cam.centerOn(this.W/2,H/W>1.3?178:170)}
- loadChant(){
-  if(this._chantClosed)return Promise.resolve();
-  if(this._chantLoadController)this._chantLoadController.abort();if(this.chant)this.chant.stop();
-  const version=this._chantLoadVersion=(this._chantLoadVersion||0)+1,controller=this._chantLoadController=new AbortController(),chant=this.chant=new Chant.ChantPlayer('audio/chant/xinjing/',{silent:true});
-  const current=()=>!this._chantClosed&&this._chantLoadVersion===version&&this.chant===chant;
-  this.man=null;this._chantLoadState='loading';this.sub.innerHTML='';Game.ui.mgInfo('节奏正在加载，请稍候。');Game.ui.mgBtns([{id:'slip',label:'求签'}]);
-  // 佛堂不显示经文字幕；无声练习仍使用同一清单计时和判定。
-  chant.onChar=null;
-  chant.onEnd=()=>{if(current())this.finish()};
-  return chant.load({signal:controller.signal,timeoutMs:20000}).then(man=>{
-   if(!current())return;this.man=man;this._chantLoadState='ready';this.sub.innerHTML='';
-   Game.ui.mgInfo('轻触木鱼即可敲击；也可选择无声节奏练习，跟随光圈敲击。');Game.ui.mgBtns([{id:'start',label:'无声节奏练习'},{id:'slip',label:'求签'}]);
-  }).catch(()=>{if(!current())return;this._chantLoadState='error';Game.ui.mgInfo('节奏未能加载，请检查网络后重试。也可以先敲敲木鱼或求签。');Game.ui.mgBtns([{id:'retry',label:'重新加载'},{id:'slip',label:'求签'}])});
+ cleanup(){this._closed=true;MuyuCounts.snapshot();this.sub.innerHTML='';Sfx.setMuyuOnly(false)}
+ refreshCounts(view=MuyuCounts.snapshot()){
+  this._countsDate=view.date;
+  const failed=Sfx.musicId==='muyu'&&Sfx.recordedMusic?.status==='error';
+  if(this._bgmFailed!==failed){this._bgmFailed=failed;Game.ui.mgBtns([...(failed?[{id:'retryBgm',label:'重试背景音乐'}]:[]),{id:'slip',label:'求签'}])}
+  const info=view.known?'今日敲击 '+view.today+' 次 · 累计敲击 '+view.total+' 次'+(view.saved?'':' · 本次记录待保存'):'累计记录暂不可读 · 本次 '+view.pending+' 次待保存';
+  Game.ui.mgInfo(info+(failed?' · 背景音乐未能载入，请重试':''));
+  // 真实当日敲击达到门槛即交给既有每日事务；不要等计数恢复写入才越过午夜。
+  if(view.today>=10)Tasks.hit('muyu');
  }
- cleanup(){this._chantClosed=true;this._chantLoadVersion=(this._chantLoadVersion||0)+1;if(this._chantLoadController)this._chantLoadController.abort();this.chant&&this.chant.stop();this.man=null;this.sub.innerHTML='';Sfx.setMuyuOnly(false)}
- begin(){if(!this.man){Game.ui.mgInfo(this._chantLoadState==='error'?'节奏未能加载，请检查网络后重试。':'节奏正在加载，请稍候。');return}Sfx.setMuyuOnly(true);Sfx.pauseMusicRecording&&Sfx.pauseMusicRecording(true);this.stats={perfect:0,good:0,miss:0,combo:0,best:0};this._taskDate=Tasks.today();this._taskHits=0;this.hit=new Set();this.running=true;Game.ui.mgBtns([]);Game.ui.mgInfo('');this.chant.setMuted(Sfx.muted);this.chant.play(0)}
- beatsNow(){const i=this.chant.seg;if(i<0)return null;return{i,beats:this.man.segments[i].beats,t:this.chant.time()}}
- strike(){if(!this.running){Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);return}
-  const b=this.beatsNow();this.bonk();Sfx.tok(true);if(!b){this.judge('轻轻一敲',0xf3ecdf);return}
-  let best=null;b.beats.forEach((bt,j)=>{const key=b.i+':'+j;if(this.hit.has(key))return;const d=b.t-bt;if(best===null||Math.abs(d)<Math.abs(best.d))best={d,key}});
-  if(!best||Math.abs(best.d)>0.32){this.judge('轻轻一敲',0xf3ecdf);return}
-  this.hit.add(best.key);const ad=Math.abs(best.d);
-  if(ad<0.09){this.stats.perfect++;this.judge('妙',0xffd896)}else if(ad<0.18){this.stats.good++;this.judge('好',0xf3ecdf)}else{this.stats.miss++;this.stats.combo=-1;this.judge(best.d<0?'早':'晚',0x9a948a)}
-  if(ad<0.18){const day=Tasks.today();if(this._taskDate!==day){this._taskDate=day;this._taskHits=0}this._taskHits++;if(this._taskHits>=10)Tasks.hit('muyu')}
-  this.stats.combo++;this.stats.best=Math.max(this.stats.best,this.stats.combo);this.combo.setText(this.stats.combo>1?this.stats.combo+' 连击':'')}
+ strike(){if(this._closed||Game.ui.blocked(true))return;Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);this.refreshCounts(MuyuCounts.hit())}
  bonk(){this.tweens.killTweensOf(this.muyu);this.muyu.setScale(1.06,.92);this.tweens.add({targets:this.muyu,scaleX:1,scaleY:1,duration:160,ease:'Back.easeOut'});
   this.tweens.killTweensOf(this.mallet);this.mallet.setAngle(this.MAL_UP+10);
   this.tweens.add({targets:this.mallet,angle:10,duration:65,ease:'Quad.easeIn',onComplete:()=>{
@@ -66,12 +74,7 @@ class MuyuScene extends Phaser.Scene{
  judge(t,c){const x=this.add.text(this.mx,this.my-30,t,{fontSize:'14px',color:'#'+c.toString(16).padStart(6,'0'),fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3,resolution:6}).setOrigin(.5);
   this.tweens.add({targets:x,y:x.y-12,alpha:0,duration:700,onComplete:()=>x.destroy()});
   if(t==='妙'){const w=this.add.ellipse(this.mx,this.my,46,34).setStrokeStyle(2,0xffd896,.8);this.tweens.add({targets:w,scaleX:1.6,scaleY:1.5,alpha:0,duration:520,onComplete:()=>w.destroy()})}}
- update(){if(!this.running)return;const b=this.beatsNow();if(!b)return;const LEAD=0.9;
-  b.beats.forEach((bt,j)=>{const key=b.i+':'+j;const dt=bt-b.t;
-   if(dt<LEAD&&dt>-0.05&&!this.rings.find(r=>r.key===key)){const r=this.add.circle(this.mx,this.my,25+60).setStrokeStyle(2,0xfff3d6,.9);r.key=key;r.bt=bt;r.seg=b.i;this.rings.push(r)}
-   if(dt<-0.3&&!this.hit.has(key)){this.hit.add(key);this.stats.miss++;this.stats.combo=0;this.combo.setText('')}});
-  this.rings=this.rings.filter(r=>{if(r.seg!==b.i){r.destroy();return false}const dt=r.bt-b.t;if(dt<-0.12||this.hit.has(r.key)){r.destroy();return false}
-   r.setRadius(25+Math.max(0,dt/LEAD)*60);r.setStrokeStyle(2,dt<0.09?0xffd896:0xfff3d6,Math.min(1,1.2-dt/LEAD));return true})}
+ update(time){if(this._closed)return;if(this._countsDate!==Tasks.today()||time>=this._nextCountsRefresh){this._nextCountsRefresh=time+1000;this.refreshCounts()}}
  makeTong(){
   // 程序绘制竹签筒（不调 Agnes），放在殿内左侧，可点。
   this.tx=58;this.ty=210;
@@ -86,12 +89,4 @@ class MuyuScene extends Phaser.Scene{
   this.tweens.add({targets:mark,y:mark.y-3,alpha:.6,duration:800,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
  }
  hitTong(x,y){return Math.abs(x-this.tx)<22&&y>this.ty-50&&y<this.ty+40}
- finish(){this.running=false;Sfx.setMuyuOnly(false);Sfx.pauseMusicRecording&&Sfx.pauseMusicRecording(false);this.rings.forEach(r=>r.destroy());this.rings=[];const s=this.stats,tot=s.perfect+s.good+s.miss||1;
-  const best=Store.get('muyu_best',0),score=Math.round((s.perfect+s.good*.6)/tot*100);if(score>best)Store.set('muyu_best',score);
-  const info='一段唱完 · 妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss+' · 最长连击 '+s.best+' · 合拍度 '+score+'%'+(score>best?'（新纪录）':'');
-  Game.ui.mgInfo(info);
-  Game.ui.mgBtns([{id:'again',label:'再来一遍'},{id:'slip',label:'求签'}]);this.lastResult={...s,score};
-  const hits=s.perfect+s.good,ok=hits>=10;
-  if(this._taskDate===Tasks.today()&&this._taskHits>=10)Tasks.hit('muyu',{quiet:true});
-  Game.ui.result({ok,why:ok?'这一段合上了节拍':'合拍还少一点，可以再来一遍',got:['合拍度 '+score+'%'+(score>best?' · 新纪录':''),'妙 '+s.perfect+' · 好 '+s.good+' · 未合拍 '+s.miss],taskId:'muyu'})}
 }

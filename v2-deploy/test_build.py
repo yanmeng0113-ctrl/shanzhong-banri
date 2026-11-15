@@ -112,6 +112,7 @@ process.stdout.write(JSON.stringify([...found]));
         (src / 'audio' / 'bgm').mkdir()
         (src / 'audio' / 'bgm' / 'xinjing.mp3').write_bytes(b'xinjing fixture')
         (src / 'audio' / 'bgm' / 'kongshan-gui.mp3').write_bytes(b'kongshan fixture')
+        (src / 'audio' / 'bgm' / 'dabei-loop.mp3').write_bytes(b'dabei fixture')
         return src, deploy
 
     def run_build(self, deploy, cwd):
@@ -133,7 +134,7 @@ process.stdout.write(JSON.stringify([...found]));
             for output in ('site', 'dist'):
                 self.assertEqual((deploy / output / 'audio' / 'ambient' / 'rain-loop.mp3').read_bytes(), rain)
             self.assertEqual(base64.b64decode(Path(files['audio/ambient/rain-loop.mp3']['b64']).read_text()), rain)
-            for rel in ('audio/bgm/xinjing.mp3', 'audio/bgm/kongshan-gui.mp3'):
+            for rel in ('audio/bgm/xinjing.mp3', 'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3'):
                 expected = (src / rel).read_bytes()
                 self.assertIn(rel, files)
                 self.assertEqual(files[rel]['sha'], hashlib.sha1(expected).hexdigest())
@@ -193,7 +194,7 @@ process.stdout.write(JSON.stringify([...found]));
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
                    'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3', 'audio/bgm/xinjing.mp3',
-                   'audio/bgm/kongshan-gui.mp3', 'audio/chant/xinjing/manifest.json',
+                   'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3', 'audio/chant/xinjing/manifest.json',
                    'audio/chant/xinjing/seg01.mp3')
         for name in missing:
             with self.subTest(missing=name), tempfile.TemporaryDirectory() as tmp:

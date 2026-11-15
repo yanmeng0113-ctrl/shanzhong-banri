@@ -17,7 +17,7 @@
 
 ## 竹林听雨实录（本地开发，尚未部署）
 
-- `audio/ambient/rain-loop.mp3`：老板选定的 [Ylmir「Rain (loopable)」](https://opengameart.org/content/rain-loopable) 原 MP3 第 3 段；发布页标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。原文件、许可全文、哈希与交叉淡化处理命令见 `audio-originals/ylmir-rain/README.md`。音频只在进入竹林后按需加载，失败时回退下文保留的程序合成雨声。老板已选原音，处理后接缝与游戏内音量仍待真人试听。
+- `audio/ambient/rain-loop.mp3`：老板选定的 [Ylmir「Rain (loopable)」](https://opengameart.org/content/rain-loopable) 原 MP3 第 3 段；发布页标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。2026-11-15 改为与 `audio-originals/ylmir-rain/rain-3-original.mp3` 完全相同的原字节，不混合成笛或替代雨声；失败显示重试。原文件、许可、哈希及旧处理记录见该目录 README。实际设备听感仍须另验。
 
 ## 地图无损格式转换（本地开发，尚未部署）
 

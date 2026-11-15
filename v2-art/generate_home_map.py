@@ -142,6 +142,59 @@ d.polygon([(204,605),(276,605),(285,623),(195,623)],fill='#b8ad8b',outline='#7a7
 d.line((202,611,278,611),fill='#dfd1ac',width=2)
 d.line((198,618,282,618),fill='#8d8970',width=1)
 
+# A full timber facade within the original building footprint. A separate RNG
+# keeps every meadow, route, field and later tree pixel reproducible and intact.
+house_rng = random.Random(147032)
+d.rectangle((145,469,335,590),fill='#c7b78f',outline='#594b38',width=3)
+d.rectangle((151,476,329,582),fill='#d7c69d')
+for _ in range(2100):
+    x,y=house_rng.randrange(152,329),house_rng.randrange(477,582)
+    d.point((x,y),fill=house_rng.choice(['#d0bf96','#dbcba3','#c9b78f','#ddcba2']))
+# A deep lintel, continuous timber sill and four visible structural posts.
+d.rectangle((141,466,339,476),fill='#594630')
+d.line((144,468,336,468),fill='#a98b5b',width=2)
+for x in (149,199,281,331):
+    d.rectangle((x-3,476,x+3,590),fill='#695039')
+    d.line((x-1,478,x-1,586),fill='#a18256',width=2)
+    d.line((x+2,478,x+2,589),fill='#493d2e',width=1)
+d.rectangle((143,584,337,592),fill='#786248')
+d.line((145,585,335,585),fill='#ab9065',width=2)
+# Two broad lattice windows and a double timber door identify a dwelling.
+for x in (159,289):
+    d.rectangle((x-3,489,x+35,540),fill='#584731',outline='#3e3529',width=2)
+    d.rectangle((x+1,493,x+31,535),fill='#cbb483')
+    d.rectangle((x+2,494,x+30,501),fill='#a18b62')
+    for dx in (8,16,24):d.line((x+dx,493,x+dx,535),fill='#795d3d',width=2)
+    for yy in (507,521):d.line((x+1,yy,x+31,yy),fill='#795d3d',width=2)
+    d.rectangle((x-5,539,x+37,543),fill='#614b32')
+    d.line((x-4,539,x+36,539),fill='#ad8e5c',width=1)
+d.rectangle((206,478,274,591),fill='#3e352a',outline='#4d3c2a',width=3)
+d.rectangle((211,483,269,587),fill='#805e3d')
+for x in range(214,269,7):
+    d.line((x,485,x,586),fill='#5c452f',width=1)
+    d.line((x+2,486,x+2,585),fill='#987345',width=1)
+d.rectangle((210,483,270,500),fill='#b09a6b')
+for x in range(216,269,8):d.line((x,484,x,499),fill='#654e34',width=2)
+d.line((211,501,269,501),fill='#4e3b29',width=3)
+d.line((240,502,240,588),fill='#49392a',width=3)
+for x in (232,247):
+    d.ellipse((x-2,548,x+2,553),fill='#c4a564',outline='#4b3926')
+d.line((213,577,267,577),fill='#4f3c29',width=4)
+# A wider stone porch stays on the old base; its central steps meet the same hot zone.
+d.polygon([(140,593),(340,593),(348,605),(132,605)],fill='#9e9b7e',outline='#686b55')
+d.line((141,595,338,595),fill='#d5c6a0',width=2)
+for x in range(150,335,23):d.line((x,596,x+3,604),fill='#777966',width=1)
+d.polygon([(207,606),(273,606),(283,623),(197,623)],fill='#a6a383',outline='#6d715a')
+for yy,xx in [(609,205),(615,201),(621,198)]:
+    d.line((xx,yy,480-xx,yy),fill='#d5c7a3',width=2)
+# Layered eave boards add depth without changing the roof silhouette or paths.
+d.line((136,461,344,461),fill='#35443b',width=3)
+d.line((139,465,341,465),fill='#9a9b79',width=2)
+d.line((143,470,337,470),fill='#b5a478',width=2)
+for x in range(147,337,14):
+    d.rectangle((x,466,x+4,473),fill='#594a34')
+    d.line((x,466,x+4,466),fill='#c3ad7b',width=1)
+
 # Reuse authored tiny plants as scene edges; keep all marked paths clear.
 spr = ROOT/'v2'/'assets'/'spr'
 props = {name:Image.open(spr/(name+'.png')).convert('RGBA') for name in

@@ -5,7 +5,7 @@ const POOL=[
  {id:'bell',name:'去钟亭撞一次钟',game:1},
  {id:'copy',name:'在抄经堂抄一句经文',game:1},
  {id:'sweep',name:'把银杏树下的落叶扫干净',game:1},
- {id:'muyu',name:'入殿敲木鱼，敲中 10 拍',game:1},
+ {id:'muyu',name:'入殿轻敲木鱼 10 次',game:1},
  {id:'zen',name:'在禅堂静坐满一分钟',game:1},
  {id:'rain',name:'去竹林听雨，静坐满一分钟',game:1},
  {id:'taiji',name:'在青崖小观跟道长晨练一套',game:1},

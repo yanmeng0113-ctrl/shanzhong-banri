@@ -1,35 +1,12 @@
-// 木鱼每次敲击都给反馈；未合拍不伪造得分或修改每日任务。
+// 自由敲击只响应木鱼/空格；求签和界面操作不误记次数。
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../js/muyu.js'),'utf8');
-function makeScene(){
- const effects={sounds:[],judges:[],bonks:0,tasks:[]};
- const context=vm.createContext({Phaser:{Scene:class{}},Sfx:{tok:value=>effects.sounds.push(value)},Tasks:{today:()=> '2026-11-13',hit:id=>effects.tasks.push(id)}});
- vm.runInContext(source+'\nglobalThis.MuyuScene=MuyuScene',context);
- const scene=new context.MuyuScene();
- Object.assign(scene,{running:true,hit:new Set(),stats:{perfect:0,good:0,miss:0,combo:0,best:0},_taskDate:'2026-11-13',_taskHits:0,combo:{setText(){}},bonk(){effects.bonks++},judge:(label)=>effects.judges.push(label)});
- return {scene,effects};
+function boot(){
+ const values=new Map(),events={},state={blocked:false,canvas:true},sub={innerHTML:'旧字幕'},effects={slips:0,sounds:0,pauses:0},ui={};
+ const node=new Proxy({getBounds:()=>({contains:(x,y)=>x>=140&&x<=180&&y>=170&&y<=213})},{get:(o,k)=>k in o?o[k]:()=>node});
+ const c={Phaser:{Scene:class{},BlendModes:{ADD:1}},Store:{read:k=>({ok:true,found:values.has(k),value:values.get(k)}),set(k,v){values.set(k,v);return true}},Tasks:{today:()=> '2026-11-15',hit(){}},Sfx:{tok(){effects.sounds++},pauseMusicRecording(){effects.pauses++},setMuyuOnly(){},stopAmbient(){},music(){}},Slips:{draw(){effects.slips++}},document:{getElementById:()=>sub},Game:{onCanvas:()=>state.canvas,pointerWorld:(s,p)=>p,ui:{blocked:()=>state.blocked,mgOpen(title,info,buttons){Object.assign(ui,{title,info,buttons})},mgBtns:v=>ui.buttons=v,mgInfo:t=>ui.info=t}}};c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/muyu.js'),'utf8')+'\nthis.Scene=MuyuScene;',c);
+ const scene=new c.Scene();Object.assign(scene,{add:{image:()=>node,circle:()=>node},tweens:{add(){}},scale:{on(){},off(){}},events:{once(){}},cameras:{main:{fadeIn(){}}},input:{on:(k,fn)=>events[k]=fn,keyboard:{on:(k,fn)=>events[k]=fn}},fit(){},makeTong(){this.tx=58;this.ty=210}});scene.create();scene.bonk=()=>{};scene.judge=()=>{};
+ return{scene,c,events,values,state,effects,ui,sub};
 }
-test('自由敲击有反馈，不记节拍或任务',()=>{
- const {scene,effects}=makeScene();scene.running=false;scene.strike();
- assert.equal(effects.bonks,1);assert.deepEqual(effects.judges,['轻轻一敲']);assert.deepEqual(effects.tasks,[]);assert.equal(scene.stats.perfect+scene.stats.good+scene.stats.miss,0);
-});
-test('音频节拍暂不可读时仍反馈，不记分',()=>{
- const {scene,effects}=makeScene();scene.beatsNow=()=>null;scene.strike();
- assert.equal(effects.bonks,1);assert.deepEqual(effects.judges,['轻轻一敲']);assert.equal(scene.hit.size,0);assert.deepEqual(effects.tasks,[]);
-});
-test('远离节拍敲击反馈但不占用拍点，稍后合拍仍可命中',()=>{
- const {scene,effects}=makeScene();scene.beatsNow=()=>({i:0,beats:[1],t:0});scene.strike();
- assert.deepEqual(effects.judges,['轻轻一敲']);assert.equal(scene.hit.size,0);assert.equal(scene.stats.perfect+scene.stats.good+scene.stats.miss,0);assert.deepEqual(effects.tasks,[]);
- scene.beatsNow=()=>({i:0,beats:[1],t:1});scene.strike();
- assert.deepEqual(effects.judges,['轻轻一敲','妙']);assert.equal(scene.stats.perfect,1);assert.equal(scene.hit.size,1);assert.equal(scene._taskHits,1);
-});
-test('所有拍点已命中时再次敲击仍有反馈，不重复计分',()=>{
- const {scene,effects}=makeScene();scene.hit.add('0:0');scene.beatsNow=()=>({i:0,beats:[1],t:1});scene.strike();
- assert.deepEqual(effects.judges,['轻轻一敲']);assert.equal(scene.hit.size,1);assert.equal(scene.stats.perfect+scene.stats.good+scene.stats.miss,0);assert.deepEqual(effects.tasks,[]);
-});
-test('原有妙、好、早晚判断与十拍任务阈值不变',()=>{
- const {scene,effects}=makeScene();scene._taskHits=9;scene.beatsNow=()=>({i:0,beats:[1],t:1.1});scene.strike();
- assert.deepEqual(effects.judges,['好']);assert.equal(scene.stats.good,1);assert.deepEqual(effects.tasks,['muyu']);
- scene.beatsNow=()=>({i:0,beats:[2],t:1.75});scene.hit.clear();scene.strike();
- assert.deepEqual(effects.judges,['好','早']);assert.equal(scene.stats.miss,1);assert.deepEqual(effects.tasks,['muyu']);
-});
+test('佛堂直接可敲，无字幕、无节奏练习和开始按钮',()=>{const b=boot();assert.equal(b.sub.innerHTML,'');assert.match(b.ui.title,/自由敲木鱼/);assert.deepEqual(Array.from(b.ui.buttons,x=>x.id),['slip']);assert.equal(b.scene.chant,undefined);assert.doesNotMatch(b.ui.info,/练习|加载|合拍/)});
+test('仅点木鱼记一次，空白、求签和HUD点击不误计',()=>{const b=boot(),tap=b.events.pointerdown;tap({x:10,y:10});assert.equal(b.values.size,0);tap({x:58,y:210});assert.equal(b.effects.slips,1);assert.equal(b.values.size,0);tap({x:160,y:186});assert.equal(b.values.get('muyu_counts').today,1);b.state.canvas=false;tap({x:160,y:186});assert.equal(b.values.get('muyu_counts').today,1);assert.equal(b.effects.pauses,0)});
+test('空格单次计数，长按重复和叠层遮挡不计数',()=>{const b=boot(),key=b.events['keydown-SPACE'];key({repeat:false});key({repeat:true});assert.equal(b.values.get('muyu_counts').total,1);b.state.blocked=true;key({repeat:false});assert.equal(b.values.get('muyu_counts').total,1);b.scene.cleanup();b.state.blocked=false;key({repeat:false});assert.equal(b.values.get('muyu_counts').total,1)});

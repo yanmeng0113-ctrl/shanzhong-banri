@@ -31,7 +31,7 @@ window.MAPS={
   props:[{key:'spr_broom',x:68,y:478,angle:-30}],
   leafFall:{x:14,y:200,w:100,h:90,keys:['spr_leaf_ginkgo','spr_leaf_ginkgo','spr_leaf_brown'],every:1800,drop:90},
   // 大殿入口前有香炉及台阶，实际可站在香炉南侧的台阶前。
-  hotspots:[{id:'hall',x:190,y:268,w:100,h:24,approach:{x:220,y:344,w:40,h:12},label:'入殿 · 木鱼节奏练习',game:'muyu'},
+  hotspots:[{id:'hall',x:190,y:268,w:100,h:24,approach:{x:220,y:344,w:40,h:12},label:'入殿 · 自由敲木鱼',game:'muyu'},
             {id:'slips',x:196,y:338,w:90,h:28,label:'香炉旁 · 求签',slips:true},
             {id:'pond',x:86,y:602,w:62,h:64,label:'坐下钓鱼',game:'fishing'},
             {id:'east',x:452,y:552,w:28,h:28,label:'往东院 · 抄经堂',to:'east',spawn:{x:62,y:522,face:'right'}},

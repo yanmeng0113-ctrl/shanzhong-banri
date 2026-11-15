@@ -8,17 +8,16 @@ function recordedRain(){
  const version=ambientVersion,controller=new AbortController();let done=false;
  const active=()=>!done&&version===ambientVersion&&A.ambKind==='rain';
  const cancelTimer=()=>{if(rainLoad&&rainLoad.version===version){clearTimeout(rainLoad.timer);rainLoad=null}};
- const fallback=()=>{if(!active())return;done=true;cancelTimer();controller.abort();A.rainStatus={mode:'fallback',src:RAIN_SRC}};
- // 等待实录时先播放原有合成雨，失败或超时继续使用它。
- A.rainAmb();
- const timer=setTimeout(fallback,RAIN_TIMEOUT);rainLoad={version,controller,timer};A.rainStatus={mode:'loading',src:RAIN_SRC};
+ const failed=()=>{if(!active())return;done=true;cancelTimer();controller.abort();A.rainStatus={mode:'error',src:RAIN_SRC}};
+ // 只播放老板选定的第3段；等待或失败时保持安静，由雨景显示状态和重试。
+ const timer=setTimeout(failed,RAIN_TIMEOUT);rainLoad={version,controller,timer};A.rainStatus={mode:'loading',src:RAIN_SRC};
  try{fetch(RAIN_SRC,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('rain HTTP '+r.status);return r.arrayBuffer()})
   .then(data=>ac.decodeAudioData(data)).then(buffer=>{
    if(!active())return;
    let s,g;try{s=ac.createBufferSource();g=ac.createGain();s.buffer=buffer;s.loop=true;g.gain.value=.22;s.connect(g).connect(master);s.start()}
-   catch(e){try{s&&s.disconnect();g&&g.disconnect()}catch(_){}fallback();return}
+   catch(e){try{s&&s.disconnect();g&&g.disconnect()}catch(_){}failed();return}
    done=true;cancelTimer();stopAmbientSource();amb={s,g};A.rainStatus={mode:'recorded',src:RAIN_SRC};
-  }).catch(fallback)}catch(e){fallback()}
+  }).catch(failed)}catch(e){failed()}
 }
 const A={
  muted:false,

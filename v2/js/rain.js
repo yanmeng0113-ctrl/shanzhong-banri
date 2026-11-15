@@ -1,10 +1,10 @@
-// 竹林听雨：像素雨景（两层雨丝、雨滴溅点、水洼涟漪、竹叶摇动与飘落），雨声录音按需加载，失败时回退合成；
+// 竹林听雨：只播放选定第3段雨声原录音，等待及失败明确提示，不混入合成配乐或替代雨声。
 // 打坐计时可选 5/10/15 分钟或不限时，到时颂钵轻响；时长计入累计静坐。?fastsit 仅测试用（1 分钟按 1 秒算）。
 class RainScene extends Phaser.Scene{
  constructor(){super('Rain')}
  create(){
   this.W=320;this.H=320;this.add.image(0,0,'bg_rain').setOrigin(0);
-  this.cameras.main.fadeIn(500,10,12,10);Sfx.ambient('rain');Sfx.music('rain');
+  this.cameras.main.fadeIn(500,10,12,10);Sfx.musicOff(0);Sfx.ambient('rain');this._rainSoundMode=null;
   this.add.rectangle(160,160,320,320,0x4a5a60,.12).setBlendMode(Phaser.BlendModes.MULTIPLY);
   // 竹叶：两侧上方成簇摇动
   this.leaves=[];const clusters=[[18,24],[46,8],[30,60],[70,36],[10,104],[56,92],[300,20],[272,6],[288,64],[250,40],[310,108],[262,96],[96,10],[226,12],[124,28],[196,26],[92,66],[232,64],[150,6],[176,8]];
@@ -28,23 +28,31 @@ class RainScene extends Phaser.Scene{
   window.__rain=this;
  }
  newDrop(init){const near=Math.random()<.4;return{x:Math.random()*360-20,y:init?Math.random()*320:-10-Math.random()*40,near,len:near?10+Math.random()*5:5+Math.random()*3,v:near?330+Math.random()*80:200+Math.random()*60,ground:120+Math.random()*200}}
- readyInfo(){return '选好时长，静静听一会儿雨 · 累计静坐 '+Sit.fmt(Sit.total())}
- readyBtns(){return [...[5,10,15].map(m=>({id:'m'+m,label:m+' 分钟',ghost:true,on:this.mins===m})),{id:'m0',label:'不限时',ghost:true,on:this.mins===0},{id:'start',label:'开始静坐'}]}
+ soundNote(){const mode=Sfx.rainStatus&&Sfx.rainStatus.mode;return mode==='loading'?' · 雨声正在载入':mode==='error'?' · 雨声未能载入，请重试':''}
+ soundButtons(buttons){return Sfx.rainStatus&&Sfx.rainStatus.mode==='error'?[...buttons,{id:'retryAudio',label:'重试雨声'}]:buttons}
+ syncSound(){const mode=Sfx.rainStatus&&Sfx.rainStatus.mode;if(mode===this._rainSoundMode)return;this._rainSoundMode=mode;
+  if(this.state==='ready'){Game.ui.mgInfo(this.readyInfo());Game.ui.mgBtns(this.readyBtns())}
+  else{Game.ui.mgBtns(this.soundButtons(this.state==='sitting'?[{id:'rise',label:'起身'}]:[{id:'again',label:'再听一会儿'}]));if(mode==='error')Game.ui.toast('雨声未能载入，可点击“重试雨声”')}
+ }
+ readyInfo(){return '选好时长，静静听一会儿雨 · 累计静坐 '+Sit.fmt(Sit.total())+this.soundNote()}
+ readyBtns(){return this.soundButtons([...[5,10,15].map(m=>({id:'m'+m,label:m+' 分钟',ghost:true,on:this.mins===m})),{id:'m0',label:'不限时',ghost:true,on:this.mins===0},{id:'start',label:'开始静坐'}])}
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,W<H?this.H/2:178)}
  onBtn(id){
+  if(id==='retryAudio'){Sfx.ambient('rain');this.syncSound();return}
   if(id[0]==='m'&&this.state==='ready'){this.mins=+id.slice(1);Store.set('rain_mins',this.mins);Game.ui.mgBtns(this.readyBtns())}
-  if(id==='start'&&this.state==='ready'){this.state='sitting';this.elapsed=0;this.saved=0;Sit.beginSession(this);this.target=this.mins?this.mins*60:0;Sfx.soft();Game.ui.mgBtns([{id:'rise',label:'起身'}])}
+  if(id==='start'&&this.state==='ready'){this.state='sitting';this.elapsed=0;this.saved=0;Sit.beginSession(this);this.target=this.mins?this.mins*60:0;Sfx.soft();Game.ui.mgBtns(this.soundButtons([{id:'rise',label:'起身'}]))}
   if(id==='rise'&&this.state==='sitting')this.end(false);
   if(id==='again'&&this.state==='done'){this.state='ready';Game.ui.mgBtns(this.readyBtns());Game.ui.mgInfo(this.readyInfo())}}
  commit(){Sit.commitSession(this,'rain')}
  end(timeUp){this.state='done';this.commit();Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));
   if(timeUp)Game.ui.toast('雨还在下 · 这一程静坐结束了',3000);
-  Game.ui.mgBtns([{id:'again',label:'再听一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp};
+  Game.ui.mgBtns(this.soundButtons([{id:'again',label:'再听一会儿'}]));this.lastSession={sec:Math.round(this.elapsed),timeUp};
   const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('rain',{quiet:true});
   Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.saved),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'rain'})}
  cleanup(){if(this.state==='sitting')this.commit();Sfx.stopAmbient()}
  update(t,dt){const s=Math.min(dt,50)/1000;
+  this.syncSound();
   // 阵风：竹叶摆幅与雨丝斜度一起变化
   this.gustT-=dt;if(this.gustT<=0){this.gustT=5000+Math.random()*7000;this.tweens.add({targets:this,gust:1,duration:1600,yoyo:true,hold:1200,ease:'Sine.easeInOut'})}
   const wind=.12+.22*this.gust;
@@ -68,6 +76,6 @@ class RainScene extends Phaser.Scene{
   {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600);this.breathE=B.e;this.hero.setScale(1+B.e*.015,1+B.e*(this.state==='sitting'?.04:.015))}
   if(this.state!=='sitting')return;
   if(Sit.advanceSession(this,s*(this.fast?60:1),'rain')+1e-8>=60)Tasks.hit('rain');
-  if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved));if(left<=0)this.end(true)}
-  else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved))}
+  if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved)+this.soundNote());if(left<=0)this.end(true)}
+  else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved)+this.soundNote())}
 }

@@ -9,10 +9,10 @@ function boot(storedMute=false){
  const context={console,Math,Float32Array,AbortController,AudioContext:Context,Store:{get:k=>k==='mute'?storedMute:false,set(){}},Game:{started:true},document:{dispatchEvent(){},addEventListener:(name,fn)=>events[name]=fn},CustomEvent:class{},setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)},setInterval(){return ++timerId},clearInterval(){},fetch(url,options){const d=deferred();requests.push({url,options,...d});return d.promise}};context.window=context;vm.createContext(context);vm.runInContext(source,context);
  return{A:context.Sfx,nodes,requests,timers,events,timeout(){for(const [id,t] of timers)if(t.ms===10000){timers.delete(id);t.fn();return}throw Error('missing rain timeout')},async flush(){for(let i=0;i<12;i++)await Promise.resolve()},ok(r){r.resolve({ok:true,arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))})}};
 }
-test('慢网等待期间立即有合成雨，录音就绪后停止旧雨声且静音仍生效',async()=>{
+test('等待第3段录音时不混合成雨，就绪后静音仍生效',async()=>{
  const b=boot();b.A.unlock();b.A.setMuted(true);b.A.ambient('rain');
  const live=()=>b.nodes.filter(n=>n.kind==='bufferSource'&&n.started&&!n.stopped);
- const waiting=live();assert.equal(b.A.rainStatus.mode,'loading');assert.equal(waiting.length,2,'等待录音时已有两层合成雨');assert.equal(b.A.out().gain.value,0);
+ const waiting=live();assert.equal(b.A.rainStatus.mode,'loading');assert.equal(waiting.length,0,'等待时不能用合成雨冒充选定录音');assert.equal(b.A.out().gain.value,0);
  b.ok(b.requests[0]);await b.flush();assert(waiting.every(n=>n.stopped),'录音就绪后旧合成雨应停止');assert.equal(live().length,1);assert.equal(b.A.rainStatus.mode,'recorded');assert.equal(b.A.out().gain.value,0);
 });
 test('解锁和进入竹林前不加载；成功录音按需循环并接入静音总线',async()=>{
@@ -20,18 +20,18 @@ test('解锁和进入竹林前不加载；成功录音按需循环并接入静�
  assert.equal(b.A.rainStatus.mode,'recorded');const s=b.nodes.find(n=>n.kind==='bufferSource'&&n.loop&&n.buffer?.decoded);assert(s&&s.started);const g=s.links[0];assert(g.links.includes(b.A.out()));b.A.setMuted(true);assert.equal(b.A.out().gain.value,0);b.A.setMuted(false);assert.equal(b.A.out().gain.value,1);
  b.A.stopAmbient();assert(s.stopped);assert.equal(b.A.rainStatus,null);
 });
-test('失败回退合成雨且下次进入会重新请求',async()=>{
- const b=boot();b.A.unlock();b.A.ambient('rain');b.requests[0].resolve({ok:false,status:404});await b.flush();assert.equal(b.A.rainStatus.mode,'fallback');assert.equal(b.A.ambKind,'rain');b.A.ambient('rain');assert.equal(b.requests.length,2);b.ok(b.requests[1]);await b.flush();assert.equal(b.A.rainStatus.mode,'recorded');
+test('失败明确报错且不播放替代音，重新请求可以恢复',async()=>{
+ const b=boot();b.A.unlock();b.A.ambient('rain');b.requests[0].resolve({ok:false,status:404});await b.flush();assert.equal(b.A.rainStatus.mode,'error');assert.equal(b.nodes.filter(n=>n.started&&!n.stopped).length,0);assert.equal(b.A.ambKind,'rain');b.A.ambient('rain');assert.equal(b.requests.length,2);b.ok(b.requests[1]);await b.flush();assert.equal(b.A.rainStatus.mode,'recorded');
 });
-test('超时回退，迟到的响应不能替换回退或在离开后复活',async()=>{
- const b=boot();b.A.unlock();b.A.ambient('rain');const old=b.requests[0];b.timeout();assert(old.options.signal.aborted);assert.equal(b.A.rainStatus.mode,'fallback');b.ok(old);await b.flush();assert.equal(b.A.rainStatus.mode,'fallback');
+test('超时报错，迟到响应不能在离开后复活',async()=>{
+ const b=boot();b.A.unlock();b.A.ambient('rain');const old=b.requests[0];b.timeout();assert(old.options.signal.aborted);assert.equal(b.A.rainStatus.mode,'error');b.ok(old);await b.flush();assert.equal(b.A.rainStatus.mode,'error');
  b.A.stopAmbient();b.A.ambient('rain');const next=b.requests[1];b.A.stopAmbient();assert(next.options.signal.aborted);b.ok(next);await b.flush();assert.equal(b.A.ambKind,null);assert.equal(b.A.rainStatus,null);assert.equal(b.nodes.filter(n=>n.kind==='bufferSource'&&n.buffer?.decoded&&n.started).length,0);
 });
 test('切场后旧请求不得覆盖新雨声，重进不叠音',async()=>{
  const b=boot();b.A.unlock();b.A.ambient('rain');const first=b.requests[0];b.A.ambient('rain');const second=b.requests[1];b.ok(first);await b.flush();assert.equal(b.A.rainStatus.mode,'loading');b.ok(second);await b.flush();const s=b.nodes.find(n=>n.kind==='bufferSource'&&n.buffer?.decoded&&n.started);assert(s);b.A.ambient('forest');assert(s.stopped);assert.equal(b.A.ambKind,'forest');assert.equal(b.A.rainStatus,null);
 });
-test('解码失败回退且下次进入仍可重试',async()=>{
- const b=boot();b.A.unlock();b.A.ctx().decodeAudioData=()=>Promise.reject(Error('bad audio'));b.A.ambient('rain');b.ok(b.requests[0]);await b.flush();assert.equal(b.A.rainStatus.mode,'fallback');b.A.ambient('rain');assert.equal(b.requests.length,2);
+test('解码失败明确报错且下次进入仍可重试',async()=>{
+ const b=boot();b.A.unlock();b.A.ctx().decodeAudioData=()=>Promise.reject(Error('bad audio'));b.A.ambient('rain');b.ok(b.requests[0]);await b.flush();assert.equal(b.A.rainStatus.mode,'error');b.A.ambient('rain');assert.equal(b.requests.length,2);
 });
 test('解码等待期间退出或静音，迟到结果不会绕过总线或重新播放',async()=>{
  const b=boot();b.A.unlock();const decode=deferred();b.A.ctx().decodeAudioData=()=>decode.promise;b.A.ambient('rain');b.ok(b.requests[0]);await b.flush();b.A.suspend();decode.resolve({decoded:true});await b.flush();assert.equal(b.A.rainStatus,null);assert.equal(b.A.ctx().state,'suspended');assert.equal(b.nodes.filter(n=>n.kind==='bufferSource'&&n.buffer?.decoded&&n.started).length,0);

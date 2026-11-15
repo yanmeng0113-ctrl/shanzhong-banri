@@ -13,11 +13,12 @@ function makeScene(file, className, taskId) {
   P: new URLSearchParams('date=2026-11-12&days=1'),
   localDate: () => '2026-11-12',
   get(key, fallback) {return values.has(key) ? structuredClone(values.get(key)) : fallback},
-  set(key, value) {values.set(key, structuredClone(value))},
+  read(key) {return {ok:true,found:values.has(key),value:values.has(key)?structuredClone(values.get(key)):undefined}},
+  set(key, value) {values.set(key, structuredClone(value));return true},
  };
  Store.set('daily',{date:'2026-11-12',ids:[taskId,'fish','bell'],done:{}});
  const results=[];
- const Game={ui:{mgInfo(){},mgBtns(){},toast(){},result(value){results.push(value)}}};
+ const Game={ui:{blocked:()=>false,mgInfo(){},mgBtns(){},toast(){},result(value){results.push(value)}}};
  const Sfx={task(){},bowl(){},tok(){},soft(){},stopAmbient(){},setMuyuOnly(){}};
  const c=vm.createContext({window:{},URLSearchParams,Store,Game,Sfx,Date:FakeDate,Phaser:{Scene:class {}},location:{search:''},console});
  vm.runInContext('Math.random=()=>0.5',c);
@@ -28,6 +29,7 @@ function makeScene(file, className, taskId) {
  Object.assign(scene,{state:'sitting',elapsed:0,saved:0,chant:{stop(){},play(){},setMuted(){}},rings:[],
   ring:{setVisible(){}},ringGlow:{setVisible(){}},breathTxt:{setText(){}},sub:{innerHTML:''},
   tweens:{add(){}},time:{delayedCall(){}},sit:{setScale(){}},motes:[],breathOn:false});
+ if(taskId==='muyu'){scene.bonk=()=>{};scene.judge=()=>{}}
  return {scene,Store,results,Tasks:c.Tasks,Sit:c.Sit,clock};
 }
 
@@ -95,19 +97,17 @@ test('静室打坐期间跨过一分钟时立即完成每日任务',()=>{
  assert.equal(!!Store.get('daily').done.jingshi,true);
 });
 
-test('木鱼合拍不足十次不应完成每日任务',()=>{
+test('木鱼自由敲击不足十次不应完成每日任务',()=>{
  const {scene,Store,results}=makeScene('muyu.js','MuyuScene','muyu');
- scene.stats={perfect:4,good:5,miss:3,combo:0,best:3};scene.finish();
- assert.equal(results.at(-1).ok,false);
+ for(let n=0;n<9;n++)scene.strike();assert.equal(Store.get('muyu_counts').today,9);assert.equal(results.length,0);
  assert.equal(!!Store.get('daily').done.muyu,false);
 });
-test('木鱼合拍满十次完成每日任务',()=>{
+test('木鱼自由敲击满十次完成每日任务',()=>{
  const {scene,Store,results}=makeScene('muyu.js','MuyuScene','muyu');
- scene.stats={perfect:4,good:6,miss:3,combo:0,best:3};scene._taskDate=Store.P.get('date');scene._taskHits=10;scene.finish();
- assert.equal(results.at(-1).ok,true);
+ for(let n=0;n<10;n++)scene.strike();assert.equal(Store.get('muyu_counts').today,10);assert.equal(results.length,0);
  assert.equal(!!Store.get('daily').done.muyu,true);
 });
-test('木鱼第十次合拍时立即完成每日任务',()=>{
+test('木鱼第十次自由敲击时立即完成每日任务',()=>{
  const {scene,Store}=makeScene('muyu.js','MuyuScene','muyu');
  scene.running=true;scene.hit=new Set();scene.stats={perfect:0,good:0,miss:0,combo:0,best:0};
  scene.combo={setText(){}};scene.bonk=()=>{};scene.judge=()=>{};
@@ -120,7 +120,7 @@ test('木鱼第十次合拍时立即完成每日任务',()=>{
 test('不在当日任务中的合格活动不伪造每日完成项',()=>{
  const {scene,Store}=makeScene('muyu.js','MuyuScene','muyu');
  Store.set('daily',{date:'2026-11-12',ids:['copy','fish','bell'],done:{}});
- scene.stats={perfect:10,good:0,miss:0,combo:0,best:10};scene._taskDate=Store.P.get('date');scene._taskHits=10;scene.finish();
+ for(let n=0;n<10;n++)scene.strike();
  assert.deepEqual(Store.get('daily').done,{});
 });
 
@@ -173,10 +173,9 @@ test('真实跨北京时间零点的一帧只将零点后部分算入新日',()=
  assert.ok(Math.abs(scene.elapsed-1.5)<1e-8,'整场时长仍保留完整帧');
 });
 
-test('木鱼跨日后十拍任务只统计新日合拍',()=>{
+test('木鱼跨日后十次任务只统计新日敲击',()=>{
  const {scene,Store}=makeScene('muyu.js','MuyuScene','muyu');
- scene.man={};scene.combo={setText(){}};scene.bonk=()=>{};scene.judge=()=>{};scene.begin();
- const strike=n=>{scene.beatsNow=()=>({i:0,beats:Array.from({length:20},(_,i)=>i),t:n});scene.strike()};
+ const strike=()=>scene.strike();
  for(let n=0;n<9;n++)strike(n);
  Store.P.set('date','2026-11-13');Store.set('daily',{date:'2026-11-13',ids:['muyu','fish','bell'],done:{}});
  strike(9);assert.equal(!!Store.get('daily').done.muyu,false,'前一天的九拍不能计到今日');
