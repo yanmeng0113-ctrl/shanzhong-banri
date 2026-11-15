@@ -5,7 +5,8 @@ class JingshiScene extends Phaser.Scene{
  constructor(){super('Jingshi')}
  create(){
   this.W=320;this.H=320;this.add.image(0,0,'bg_jingshi').setOrigin(0);
-  this.cameras.main.fadeIn(450,10,8,6);Sfx.ambient('zen');Sfx.music('jingshi');
+  // 静室沿用《空山归》，先清理来路环境声，避免持续合成底声叠加。
+  this.cameras.main.fadeIn(450,10,8,6);Sfx.stopAmbient();Sfx.music('jingshi');
   // 窗光投在地上 + 松影晃动
   this.light=this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
   this.light.fillStyle(0xfff6dc,.10);this.light.fillPoints([{x:176,y:206},{x:262,y:206},{x:318,y:300},{x:206,y:300}],true);
