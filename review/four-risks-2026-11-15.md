@@ -28,3 +28,5 @@
 产品 `d4ce92a82cf7fa0ee26689ec21a05ef4160f2303` 已推送 `wip-1112`，独立构建 125 文件、26,276,741 字节；2026-11-15 14:05:24（北京时间）生成 READY Preview `dpl_9GQBJv44ETcQiiBsynoeHaQin4Ct`，地址 https://yunqi-shanzhong-v2-e3g5b4qi5-yanmeng0113-1576.vercel.app/ 。页面包含完整候选 HTML，另有 163 字节 Vercel feedback 注入，三段音频与构建 SHA-256 相同，详见本批 `deployment-check.json`。本批只证明四项风险复核，不包含其后 iOS 兼容性修补。
 
 随后接到老板 iOS 在 `8f3b0ca` 预览无 BGM 的实际失败反馈，正式发布继续暂停；后续音频处理和真机未验边界单列于 `review/ios-bgm-2026-11-15.md`。生产别名已重新核对仍为 READY 的 `dpl_8wTex9TshwrqeKiP1JtB4K5Bdyxp`。若未来正式发布需回滚，先重新核对此基线可用及目标项目，再通过 Vercel promote 提升该已知生产部署；本轮未执行提升或回滚。
+
+本批原始证据已与随后音频兼容性批次统一备份为私有 Drive 的 `2026-11-15-four-risk-ios-part-01.zip` 至 `05.zip`，大小、父目录及仅所有者权限回读通过；链接及新兼容性 Preview 见上述音频记录。四项风险通过不等于 iOS 音频问题关闭。
