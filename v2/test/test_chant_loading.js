@@ -21,7 +21,7 @@ test('无声节奏查看地图或确认离开时暂停，恢复后不跳拍',asy
 });
 test('清单慢加载时显示进度且不提供无效的开始按钮，成功后才可开始',async()=>{
  let resolve;const b=boot(()=>new Promise(r=>resolve=r));b.scene.create();
- assert.deepEqual(b.sounds,['muyuOnly:true','stopAmbient','music:muyu']);
+ assert.deepEqual(b.sounds,['muyuOnly:false','stopAmbient','music:muyu']);
  assert.match(b.ui.info,/加载/);assert(!b.ui.buttons.some(x=>x.id==='start'));assert.equal(b.scene.man,null);
  resolve(response(valid()));await settle();assert(b.ui.buttons.some(x=>x.id==='start'));assert.equal(b.scene.man.segments[0].text,'山中');
  b.scene.begin();assert.equal(b.scene.running,true);b.scene.cleanup();assert.equal(b.sounds.at(-1),'muyuOnly:false');
@@ -32,10 +32,10 @@ test('佛堂节奏始终静音且切段和全局静音切换不影响时钟',asy
  b.scene.chant.setMuted(true);b.c.Sfx.muted=true;b.scene.chant.setMuted(false);b.c.Sfx.muted=false;assert.equal(b.scene.chant.audio,null);
  b.scene.chant.playSeg(1);b.step(600);assert.equal(b.scene.chant.audio,null);assert.equal(b.scene.beatsNow().t,.6);assert.equal(b.scene.running,true);
 });
-test('佛堂字幕加载和切段均说明无声节奏，不显示唱诵音频提示',async()=>{
+test('佛堂加载和无声练习均不显示字幕',async()=>{
  const man={...valid(),placeholder:true},b=boot(()=>Promise.resolve(response(man)));b.sub.querySelectorAll=()=>[];b.scene.create();await settle();
- assert.match(b.sub.innerHTML,/无声节奏练习/);assert.doesNotMatch(b.sub.innerHTML,/唱诵音频制作中/);
- b.scene.chant.onChar(0,0);assert.match(b.sub.innerHTML,/无声节奏练习/);assert.doesNotMatch(b.sub.innerHTML,/唱诵音频制作中/);
+ assert.equal(b.sub.innerHTML,'');assert.equal(b.scene.chant.onChar,null);
+ b.scene.begin();b.step(600);assert.equal(b.sub.innerHTML,'');
 });
 test('未启用佛堂无声模式的唱诵仍跟随全局静音',async()=>{
  const b=boot(()=>Promise.resolve(response(valid()))),p=new b.c.Chant.ChantPlayer('audio/chant/xinjing/');await p.load();b.c.Sfx.muted=false;p.play(0);assert.equal(p.audio.muted,false);p.setMuted(true);assert.equal(p.audio.muted,true);p.setMuted(false);assert.equal(p.audio.muted,false);

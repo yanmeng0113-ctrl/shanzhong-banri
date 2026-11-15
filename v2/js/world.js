@@ -56,14 +56,16 @@ class WorldScene extends Phaser.Scene{
    const safe=WorldPath.find(this.navMap,{x:this.hero.x,y:this.hero.y},{x:this.hero.x,y:this.hero.y});
    if(safe.recovered)this.hero.body.reset(safe.start.x,safe.start.y);
   }
+  if(this.mapId==='foot'){
+   // 家园从岔路口右侧独立小路进入；只绘制路标，不增加碰撞。
+   const homeGate=this.add.graphics().setDepth(700);
+   homeGate.lineStyle(12,0xd8c8a0,.45);homeGate.lineBetween(250,738,324,712);
+   homeGate.fillStyle(0x674630);homeGate.fillRect(305,676,5,35);homeGate.fillRect(338,676,5,35);
+   homeGate.fillStyle(0x8a6442);homeGate.fillRoundedRect(304,671,40,8,2);
+   homeGate.lineStyle(1,0xe3c48c,.85);homeGate.strokeRoundedRect(304,671,40,8,2);
+   this.add.text(324,675,'家园',{fontFamily:'sans-serif',fontSize:'7px',color:'#fff3d6',resolution:6}).setOrigin(.5).setDepth(701);
+  }
   if(this.mapId==='court'){
-   // 家园入口坐落在院子右上侧路；门框不增加碰撞，进入仍走普通地图传送逻辑。
-   const homeGate=this.add.graphics().setDepth(370);
-   homeGate.fillStyle(0xd8c8a0,.55);homeGate.fillEllipse(385,390,42,14);
-   homeGate.fillStyle(0x674630);homeGate.fillRect(366,348,5,39);homeGate.fillRect(399,348,5,39);
-   homeGate.fillStyle(0x8a6442);homeGate.fillRoundedRect(365,343,40,8,2);
-   homeGate.lineStyle(1,0xe3c48c,.85);homeGate.strokeRoundedRect(365,343,40,8,2);
-   this.add.text(385,347,'家园',{fontFamily:'sans-serif',fontSize:'7px',color:'#fff3d6',resolution:6}).setOrigin(.5).setDepth(371);
    // 南门楼原在底图中：仅重绘屋檐和木柱，门洞与周围路面保持透明。
    // 按门基脚位排序，不改碰撞与进出门路径。
    this.southGateOccluder=this.add.image(0,0,'court_south_gate_front').setOrigin(0).setDepth(802);

@@ -14,10 +14,8 @@ for(const id of ['hut','field'])test(`未到访家园时从山脚引路至${id}�
  const {c,element,world,movements}=setup();world('foot');c.window.Panorama.select({id,title:id,days:id==='hut'?3:7});
  element('mapSelection').children.find(e=>e.dataset&&'placeGo' in e.dataset).onclick();
  let g=c.Game._taskGuide;assert.ok(g,'引路须记住最终目的地');assert.equal(g.map,'home');assert.equal(g.key,id);assert.equal(element('map').classList.hidden,true);
- assert.equal(movements[0].map,'foot');assert.equal(movements[0].to,'outer');assert.equal(g.expectedMap,'outer');
- c.Game.onWorldReady(world('outer'));assert.equal(movements[1].to,'court');assert.equal(g.expectedMap,'court');
- c.Game.onWorldReady(world('court'));assert.equal(movements[2].to,'home');assert.equal(g.expectedMap,'home');
- c.Game.onWorldReady(world('home'));assert.equal(movements[3].hot,id);assert.equal(movements[3].activate,true);movements[3].options.onArrive();assert.equal(c.Game._taskGuide,null);
+ assert.equal(movements[0].map,'foot');assert.equal(movements[0].to,'home');assert.equal(g.expectedMap,'home');
+ c.Game.onWorldReady(world('home'));assert.equal(movements[1].hot,id);assert.equal(movements[1].activate,true);movements[1].options.onArrive();assert.equal(c.Game._taskGuide,null);
  // 重置为未访问小院，验证玩家取消后旧路径不再生效。
  c.Store.set('visited',['foot']);world('foot');c.window.Panorama.select({id,title:id,days:id==='hut'?3:7});element('mapSelection').children.find(e=>e.dataset&&'placeGo' in e.dataset).onclick();g=c.Game._taskGuide;
  const pending=movements.at(-1);assert.equal(pending.options.guard(),true);c.Game.cancelTaskGuide();assert.equal(pending.options.guard(),false);assert.equal(c.Game._taskGuide,null);

@@ -74,8 +74,8 @@
    c.strokeStyle='#c6a270';c.lineWidth=18;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(210,790);c.lineTo(210,475);c.lineTo(210,170);c.lineTo(690,170);c.moveTo(210,790);c.lineTo(480,790);c.lineTo(480,575);c.lineTo(690,575);c.stroke();
    c.strokeStyle='#e7d3aa';c.lineWidth=4;c.setLineDash([7,12]);c.stroke();c.setLineDash([]);
    c.strokeStyle='#c6a270';c.lineWidth=5;c.beginPath();c.moveTo(325,250);c.lineTo(350,358);c.lineTo(360,358);c.moveTo(350,358);c.lineTo(350,458);c.lineTo(360,458);c.stroke();
-   // 家园与小院之间的支路；两个锁卡仍表示各自的活动解锁。
-   c.beginPath();c.moveTo(325,270);c.lineTo(338,320);c.lineTo(338,777);c.lineTo(350,777);c.stroke();
+   // 家园从山脚岔路口独立进入；锁卡仍表示各自的活动解锁。
+   c.beginPath();c.moveTo(325,790);c.lineTo(350,790);c.stroke();
    const now=performance.now();if(!this._snapshot||now-this._snapshotAt>250){this._snapshot=Tasks.activitySnapshot();this._snapshotAt=now}nodes.forEach(n=>this.drawNode(c,n,this._snapshot));locks.forEach(n=>this.drawLock(c,n));
   },
   drawNode(c,n,marks){const w=window.__world,here=w&&w.mapId===n.id;const visited=Store.get('visited',[]).includes(n.id);

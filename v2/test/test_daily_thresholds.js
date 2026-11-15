@@ -18,7 +18,7 @@ function makeScene(file, className, taskId) {
  Store.set('daily',{date:'2026-11-12',ids:[taskId,'fish','bell'],done:{}});
  const results=[];
  const Game={ui:{mgInfo(){},mgBtns(){},toast(){},result(value){results.push(value)}}};
- const Sfx={task(){},bowl(){},tok(){},soft(){},stopAmbient(){}};
+ const Sfx={task(){},bowl(){},tok(){},soft(){},stopAmbient(){},setMuyuOnly(){}};
  const c=vm.createContext({window:{},URLSearchParams,Store,Game,Sfx,Date:FakeDate,Phaser:{Scene:class {}},location:{search:''},console});
  vm.runInContext('Math.random=()=>0.5',c);
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/tasks.js'),'utf8'),c);

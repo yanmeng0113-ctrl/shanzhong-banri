@@ -27,14 +27,14 @@ test('首个玩家解锁前不创建媒体，录音经总音量总线且按地�
  b.A.music('east');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'east');assert.equal(b.notices.length,1);
  b.A.music('fishing');assert.equal(b.A.musicId,'east');assert.equal(a.paused,false);
 });
-test('小院与抄经堂复用心经录音，佛堂立即停止背景且退出后恢复',()=>{
+test('小院抄经堂与佛堂复用心经，无声练习可暂停并恢复',()=>{
  const b=boot();b.A.music('court');const a=b.media[0];b.A.music('copy');assert.equal(b.media.length,1);assert.equal(b.A.recordedMusic.id,'copy');assert.equal(a.paused,false);
- b.A.music('muyu');assert.equal(a.paused,true);assert.equal(a.src,undefined);assert.equal(a.source.disconnected,true);assert.equal(b.A.recordedMusic,null);assert.equal(b.A.musicId,'muyu');
- b.A.pauseMusicRecording(true);b.A.pauseMusicRecording(false);assert.equal(a.playCount,2);b.A.music('court');assert.equal(b.media.length,2);assert.equal(b.media[1].paused,false);
+ b.A.music('muyu');assert.equal(a.paused,false);assert.equal(b.media.length,1);assert.equal(b.A.recordedMusic.id,'muyu');
+ b.A.pauseMusicRecording(true);assert.equal(a.paused,true);b.A.pauseMusicRecording(false);assert.equal(a.paused,false);b.A.music('court');assert.equal(b.media.length,1);
 });
 test('进入佛堂时同时停止此前正在淡出的录音与合成音乐',()=>{
  const b=boot();b.A.music('outer');const a=b.media[0];b.A.music('zen');assert.equal(a.paused,false);const playing=b.nodes.filter(n=>n.started&&!n.stopped);assert(playing.length>0);
- b.A.music('muyu');assert.equal(a.paused,true);assert.equal(a.src,undefined);assert(playing.every(n=>n.stopped));assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic,null);b.flush();assert.equal(b.A.musicId,'muyu');
+ b.A.music('muyu');assert.equal(a.paused,true);assert.equal(a.src,undefined);assert(playing.every(n=>n.stopped));assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.id,'muyu');assert.equal(b.media[1].paused,false);
 });
 test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
  const b=boot();b.A.music('court');const recording=b.media[0];b.A.music('dao');assert.equal(recording.paused,true);assert.equal(recording.src,undefined);const dao=b.media[1];assert.equal(dao.paused,false);
@@ -43,8 +43,29 @@ test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
 test('进入本批场景时也停止早先仍在淡出的无关配乐',()=>{
  const b=boot();b.A.music('outer');const a=b.media[0];b.A.music('zen');assert.equal(a.paused,false);b.A.music('copy');assert.equal(a.paused,true);assert.equal(a.src,undefined);assert.equal(b.media.length,2);assert.equal(b.A.recordedMusic.id,'copy');
 });
-test('进入佛堂后旧播放拒绝不得启动背景或污染后续小院',async()=>{
- const b=boot({deferred:true});b.A.music('court');const reject=b.media[0].reject;b.A.music('muyu');reject(new Error('AbortError'));await Promise.resolve();assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic,null);assert.equal(b.A.musicError,null);b.A.music('court');assert.equal(b.media.length,2);
+test('佛堂无声练习后旧播放拒绝不得禁用背景录音',async()=>{
+ const b=boot({deferred:true});b.A.music('court');const reject=b.media[0].reject;b.A.music('muyu');b.A.pauseMusicRecording(true);reject(new Error('AbortError'));await Promise.resolve();assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.status,'paused-for-practice');assert.equal(b.A.musicError,null);b.A.music('court');assert.equal(b.media.length,1);
+});
+test('佛堂录音失败后的程序背景在无声练习时停止，结束后恢复',()=>{
+ const b=boot();b.A.music('muyu');b.media[0].onerror();const synth=b.nodes.filter(n=>n.started&&!n.stopped);assert(synth.length>0);
+ b.A.pauseMusicRecording(true);assert(synth.every(n=>n.stopped));assert.equal(b.A.musicId,'muyu');
+ b.A.pauseMusicRecording(false);assert(b.nodes.some(n=>n.started&&!n.stopped));assert.equal(b.A.musicId,'muyu');
+});
+test('佛堂无声练习期间录音失败不能启动回退声音',()=>{
+ const b=boot();b.A.music('muyu');b.A.pauseMusicRecording(true);b.media[0].onerror();
+ assert.equal(b.A.recordedMusic,null);assert.equal(b.nodes.filter(n=>n.started&&!n.stopped).length,0);
+ b.A.pauseMusicRecording(false);assert(b.nodes.some(n=>n.started&&!n.stopped));
+});
+test('暂停程序背景后切图或停止不能恢复旧场景',()=>{
+ for(const next of ['dao',null]){const b=boot();b.A.music('muyu');b.media[0].onerror();b.A.pauseMusicRecording(true);
+  if(next)b.A.music(next);else b.A.musicOff(0);const count=b.nodes.length;b.A.pauseMusicRecording(false);
+  assert.equal(b.nodes.length,count);assert.equal(b.A.musicId,next);
+ }
+});
+test('BFCache恢复仍保持程序背景的无声练习，结束后才发声',()=>{
+ const b=boot();b.A.music('muyu');b.media[0].onerror();b.A.pauseMusicRecording(true);b.events.pagehide();b.events.pageshow({persisted:true});
+ assert.equal(b.nodes.filter(n=>n.started&&!n.stopped).length,0);assert.equal(b.A.musicId,'muyu');
+ b.A.pauseMusicRecording(false);assert(b.nodes.some(n=>n.started&&!n.stopped));
 });
 test('道观播放指定的空山归录音并在离开时立即停止',()=>{
  const b=boot();b.A.music('court');const a=b.media[0];b.A.music('dao');assert.equal(a.paused,true);assert.equal(a.src,undefined);assert.equal(a.source.disconnected,true);assert.equal(b.media.length,2);assert.equal(b.media[1].src,'audio/bgm/kongshan-gui.mp3');assert.equal(b.A.musicId,'dao');assert.equal(b.A.recordedMusic.src,'audio/bgm/kongshan-gui.mp3');b.A.music('court');assert.equal(b.media[1].paused,true);assert.equal(b.media.length,3);
@@ -80,7 +101,7 @@ test('隐藏页面暂停录音，恢复页面不抢占暂停的播放器，pageh
  b.A.pauseMusicRecording(true);b.context.document.hidden=true;b.events.visibilitychange();b.context.document.hidden=false;b.events.visibilitychange();assert.equal(a.paused,true);b.events.pagehide();assert.equal(a.src,undefined);
 });
 test('真实木鱼 begin 方法先暂停背景，再启动分段播放器',()=>{
- const calls=[],c={Phaser:{Scene:class{}},Sfx:{muted:false,pauseMusicRecording:v=>calls.push('pause:'+v)},Tasks:{today:()=> '2026-11-12'},Game:{ui:{mgBtns(){},mgInfo(){}}}};
+ const calls=[],c={Phaser:{Scene:class{}},Sfx:{muted:false,setMuyuOnly(){},pauseMusicRecording:v=>calls.push('pause:'+v)},Tasks:{today:()=> '2026-11-12'},Game:{ui:{mgBtns(){},mgInfo(){}}}};
  vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/muyu.js'),'utf8')+'\nthis.MuyuScene=MuyuScene;',c);const s=new c.MuyuScene();s.man={};s.chant={setMuted(){},play(){calls.push('chant')}};s.begin();assert.deepEqual(calls,['pause:true','chant']);
 });
 test('BFCache返回恢复已解锁场景的录音，沿用静音总线',()=>{

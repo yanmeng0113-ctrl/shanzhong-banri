@@ -22,22 +22,23 @@ test('home unlock days and remaining days match the handoff', () => {
  }
 });
 
-test('one court portal leads to the independent home map and preserves the east passage', () => {
- const map = maps.court, gate=map.hotspots.find(h=>h.id==='home');
- assert.ok(gate && gate.to==='home', 'court must have a normal portal to home');
+test('foot portal leads to the independent home map and court preserves the east passage', () => {
+ const map = maps.foot, gate=map.hotspots.find(h=>h.id==='home');
+ assert.ok(gate && gate.to==='home', 'foot must have a normal portal to home');
+ assert.equal(maps.court.hotspots.some(h=>h.id==='home'),false);
  assert.equal(map.hotspots.some(h=>h.id==='hut'||h.id==='field'),false, 'old distributed entrances must move into home');
- const nav = {...map, blocks: [...map.blocks, ...map.npcs.map(n => [n.x-7, n.y-6.5, 14, 7])]};
+ const nav = {...map, blocks: [...map.blocks, ...(map.npcs||[]).map(n => [n.x-7, n.y-6.5, 14, 7])]};
  assert.ok(Path.find(nav,map.spawn,{x:gate.x+gate.w/2,y:gate.y+gate.h/2},{rect:gate,reach:6}).reached, 'home portal must be reachable');
- const east = map.hotspots.find(h => h.id === 'east');
- assert.ok(Path.find(nav,map.spawn,{x:east.x+east.w/2,y:east.y+east.h/2},{rect:east,reach:6}).reached);
+ const east = maps.court.hotspots.find(h => h.id === 'east');
+ assert.ok(east&&east.to==='east');
 });
 
-test('home hut is in front of the field; both remain reachable and the exit returns to court', () => {
+test('home hut is in front of the field; both remain reachable and the exit returns to foot', () => {
  const map = maps.home;
  assert.ok(map, 'separate home map is required');
  const nav = {...map, blocks: [...map.blocks, ...(map.npcs||[]).map(n => [n.x-7, n.y-6.5, 14, 7])]};
  const hut=map.hotspots.find(h=>h.id==='hut'),field=map.hotspots.find(h=>h.id==='field'),exit=map.hotspots.find(h=>h.id==='exit');
- assert.ok(hut&&field&&exit&&exit.to==='court');
+ assert.ok(hut&&field&&exit&&exit.to==='foot');
  assert.ok(field.y+field.h < hut.y, 'the field must be behind the hut when entering from the south');
  for (const id of ['hut', 'field']) {
   const h = map.hotspots.find(h => h.id === id);
