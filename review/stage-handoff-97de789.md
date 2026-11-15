@@ -34,4 +34,10 @@
 
 有限发布准备结论：本地构建及上述启动冒烟未发现阻碍启动或已检查静态资源缺失；这不是全活动或线上验收。自然跨日、真人扬声器听感及真机后台仍待真实条件验证，原始音频严格报告中的未归因中止仍保留；当前没有本轮确认的新产品缺陷。若后续要发布，应先完成剩余验证并单独核对部署目标，当前未部署。
 
+模拟跨日补测（固定 `97de789`，老板同意以模拟推进；不是真实跨日或真机）：独立桌面隔离档用 `?dev&date=...&days=...` 模拟 11 月 15–17 日，药圃场景前置，实际点击种薄荷、浇水；次日显示成熟，点击收获使薄荷库存 1→3，重复点击无再次入账，刷新后空地与库存 3 保留。11 月 16 日实际拨弦完成一项，刷新仍保留同样三项和完成状态；模拟 17 日后换新任务，刷新不重抽。`D:/CodexData/shanzhong-private-tests/build-evidence-97de789/simulated-browser-report.json` 和 `simulated-herb-*.png`。无页面/console 错误及失败请求。札记第三项完成后重载不重复、跨日处理由离线模拟测试覆盖，不是本次浏览器全任务完成实测。
+
+`run_home_integration.js` 在同一产品的隔离桌面档模拟登录 1/2/3/6/7 天，五组通过；测试预置旧家园/田/库存及正式命名空间哨兵，验证锁态、可用入口及旧数据不被登录和进入家园改写，报告 `D:/CodexData/shanzhong-private-tests/source-97de789/shots/home-integration-1794711765291-report.json`。选定的离线模拟合计 117 项：95 通过、22 失败；全部失败是丹房测试执行 `this.sew.setVisible` 时测试场景缺少对象的 TypeError，未达到相关丹房故障恢复断言，不能称其通过或断言产品故障。完整输出 `D:/CodexData/shanzhong-private-tests/build-evidence-97de789/simulated-model-tests.txt`；通过项包括旧档、部分任务、札记展示后重载不重复等。建议后续补齐测试桩并重跑受影响断言，本轮未改产品或测试。
+
+此前构建的 `build-verification.json` 和 `smoke.json` 已只读复制至本机私人目录 `D:/CodexData/shanzhong-private-tests/build-evidence-97de789/`，与原文件 SHA-256 一致；未上传。老板已选择模拟跨日，不将等待自然跨日作为本轮停工条件；真人听感、真机后台及旧音频请求关联仍是独立限制。
+
 本阶段不部署、不合并 main、不增加费用；原有 `v2-deploy/manifest.json` 未提交修改和三个音频探针保留。用户试用如需线上地址或分发包，应以明确的新交付动作和相应验证为准。
