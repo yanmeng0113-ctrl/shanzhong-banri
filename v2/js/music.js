@@ -32,7 +32,7 @@ const SCENES={
 };
 SCENES.home={...SCENES.court,name:'我的家园'}; // 家园此前使用小院的程序回退。
 const LIST={};
-const RECORDING={src:'audio/bgm/xinjing-trim40.mp3',label:'背景唱诵《心经》',volume:.45};
+const RECORDING={src:'audio/bgm/xinjing-trim40-loop-v2.mp3',label:'背景唱诵《心经》',volume:.45};
 // 先前整曲测得《空山归》比未剪辑《心经》高约 9.06 LU；沿用原播放增益。
 const DAO_RECORDING={src:'audio/bgm/kongshan-gui.mp3',label:'背景音乐《空山归》',volume:.159};
 const HALL_RECORDING={src:'audio/bgm/dabei-loop.mp3',label:'背景唱诵《大悲咒》',volume:.45};
