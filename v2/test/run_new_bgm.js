@@ -4,7 +4,7 @@ const base=new URL(process.argv[2]||'http://127.0.0.1:18972/');
 if(base.username||base.password||!['127.0.0.1','localhost','yunqi-shanzhong-v2.vercel.app'].includes(base.hostname))throw Error('Only localhost or the original v2 production host is allowed');
 const production=base.hostname==='yunqi-shanzhong-v2.vercel.app';if(production&&base.protocol!=='https:')throw Error('Production requires HTTPS');
 const prefix='new-bgm-'+(production?'live':'local')+'-'+Date.now(),out=path.resolve(__dirname,'../../shots');fs.mkdirSync(out,{recursive:true});
-const reportFile=path.join(out,prefix+'-report.json'),report={ok:false,base:base.href,fixture:'Fresh isolated contexts with dev namespace; world restarts only establish scene preconditions. Login, map activity, copy character, mute and exit use real mouse/touch. Loop boundary is a controlled seek, not a natural full-period wait or real iPhone test.',cases:{}};
+const reportFile=path.join(out,prefix+'-report.json'),report={ok:false,okMeaning:'Functional assertions only. All media ERR_ABORTED remain unresolved; ok does not establish that those requests were expected or that the network was clear.',base:base.href,fixture:'Fresh isolated contexts with dev namespace; world restarts only establish scene preconditions. Login, map activity, copy character, mute and exit use real mouse/touch. Loop boundary is a controlled seek, not a natural full-period wait or real iPhone test.',cases:{}};
 (async()=>{let browser,ctx,page,R;try{
  browser=await chromium.launch();
  const views=production?[['desktop',1280,800],['mobile375',375,667],['landscape',1024,572]]:[['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]];
@@ -14,6 +14,7 @@ const reportFile=path.join(out,prefix+'-report.json'),report={ok:false,base:base
   const touch=width<500;ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch});
   await ctx.addInitScript(()=>{
    const Native=window.Audio;window.__newBgm={media:[],sources:new WeakMap()};
+   __newBgm.findByFile=file=>{const p=window.Sfx?.audioState().players.find(p=>p.src.endsWith(file)&&!p.paused);return __newBgm.media.find(m=>!m.paused&&(p?.mediaSrc?m.getAttribute('src')===p.mediaSrc:m.getAttribute('src')?.endsWith(file)))};
    function Observed(...a){const m=new Native(...a);__newBgm.media.push(m);return m;}Observed.prototype=Native.prototype;Object.setPrototypeOf(Observed,Native);window.Audio=Observed;
    const P=(window.AudioContext||window.webkitAudioContext).prototype,f=P.createMediaElementSource;
    P.createMediaElementSource=function(m){const s=f.call(this,m);__newBgm.sources.set(m,s);return s;};
@@ -27,7 +28,7 @@ const reportFile=path.join(out,prefix+'-report.json'),report={ok:false,base:base
   const snapshot=()=>page.evaluate(()=>({music:Sfx.audioState(),map:__world?.mapId,mg:Game.mg,ambient:Sfx.ambKind,active:__newBgm.media.filter(a=>a.getAttribute('src')&&!a.paused).map(a=>({src:a.getAttribute('src'),time:a.currentTime,duration:a.duration,error:a.error?.code||null}))}));
   const playing=async(scene,file)=>{
    await page.waitForFunction(({scene,file})=>Sfx.musicId===scene&&Sfx.recordedMusic?.status==='playing'&&Sfx.recordedMusic.src.endsWith(file),{scene,file},{timeout:45000});
-   await page.evaluate(file=>{const m=__newBgm.media.find(a=>a.getAttribute('src')?.endsWith(file)&&!a.paused),ac=Sfx.ctx();if(!m)throw Error('Missing media');const a=ac.createAnalyser();a.fftSize=2048;__newBgm.sources.get(m).connect(a);window.__newBgm.sourceMeter=a;if(!__newBgm.masterMeter){const master=ac.createAnalyser();master.fftSize=2048;Sfx.out().connect(master);__newBgm.masterMeter=master;}},file);
+   await page.evaluate(file=>{const m=__newBgm.findByFile(file),ac=Sfx.ctx();if(!m)throw Error('Missing media');const a=ac.createAnalyser();a.fftSize=2048;__newBgm.sources.get(m).connect(a);window.__newBgm.sourceMeter=a;if(!__newBgm.masterMeter){const master=ac.createAnalyser();master.fftSize=2048;Sfx.out().connect(master);__newBgm.masterMeter=master;}},file);
    await page.waitForFunction(()=>{return [__newBgm.sourceMeter,__newBgm.masterMeter].every(a=>{const b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);return b.some(v=>Math.abs(v)>1e-5);});},null,{timeout:15000});
    const s=await snapshot();assert.equal(s.active.length,1);assert.equal(s.active[0].error,null);assert.equal(s.music.context,'running');assert.equal(s.music.lastMusicFailure,null);R.states[scene]=s;return s;
   };
@@ -51,7 +52,9 @@ const reportFile=path.join(out,prefix+'-report.json'),report={ok:false,base:base
   for(const [scene,file]of [['court','dabei-loop.mp3'],['dao','kongshan-gui.mp3'],['home','home-loop-v1.mp3']]){await fixture(scene);await playing(scene,file);}
   await click('#btnExit');await click('#exitAccept');await page.locator('#login').waitFor({state:'visible'});assert.equal(await page.evaluate(()=>Game.started),false);assert.equal((await snapshot()).active.length,0);await shot('exit');
   await ctx.close();ctx=null;page=null;
-  assert.deepEqual(R.errors,[]);const unexpected=R.failedRequests.filter(r=>!(r.error==='net::ERR_ABORTED'&&r.type==='media'&&r.url.includes('/audio/bgm/')));assert.deepEqual(unexpected,[]);R.abortedMediaRequests=R.failedRequests.filter(r=>r.error==='net::ERR_ABORTED');R.strictNetworkClear=R.failedRequests.length===0;R.ok=true;
+  assert.deepEqual(R.errors,[]);const unresolved=R.failedRequests.filter(r=>r.error==='net::ERR_ABORTED'&&r.type==='media'&&(r.url.includes('/audio/bgm/')||r.url.startsWith('blob:')));
+  const otherFailures=R.failedRequests.filter(r=>!unresolved.includes(r));assert.deepEqual(otherFailures,[]);
+  R.abortedMediaRequests=R.failedRequests.filter(r=>r.error==='net::ERR_ABORTED');R.unresolvedMediaAborts=unresolved;R.strictNetworkClear=R.failedRequests.length===0;R.functionalChecksPassed=true;R.ok=true;
   fs.writeFileSync(reportFile,JSON.stringify(report,null,2));
  }
  report.ok=true;

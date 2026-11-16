@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const music=fs.readFileSync(path.join(__dirname,'../js/music.js'),'utf8');
 function boot({unlocked=true,deferred=false}={}){
- const media=[],timers=[],events={},notices=[],master={name:'master'},nodes=[],qin=[];let timerId=0;
+ const media=[],timers=[],events={},notices=[],master={name:'master',gain:{value:1}},nodes=[],qin=[];let timerId=0;
  const param=()=>({value:1,setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v},cancelScheduledValues(){}});
  const node=()=>{const n={links:[],gain:param(),frequency:param(),Q:param(),connect(x){delete this.disconnected;this.links.push(x);return x},disconnect(){this.disconnected=true;this.links=[]},start(){this.started=true},stop(){this.stopped=true}};nodes.push(n);return n};
  const ac={currentTime:0,sampleRate:100,state:'running',createGain:node,createOscillator:node,createBiquadFilter:node,createConvolver:node,createBufferSource:node,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)}),createMediaElementSource(a){const n=node();a.source=n;return n}};
@@ -10,10 +10,12 @@ function boot({unlocked=true,deferred=false}={}){
  const controls={children:[],appendChild(el){el.parent=this;this.children.push(el)}};
  const hud={children:[],appendChild(el){el.parent=this;this.children.push(el)},querySelector(selector){return selector==='.btns'?controls:null}};
  const makeElement=()=>({style:{},listeners:{},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this.listeners[k]=fn},remove(){if(this.parent)this.parent.children=this.parent.children.filter(el=>el!==this);this.parent=null},click(){this.onclick?.({stopPropagation(){}})}});
+ const warmRequests=[],created=[],revoked=[];let blobId=0;
  const context={Audio,console,Set,Float32Array,Math,setTimeout(fn,delay){const t={fn,delay,id:++timerId,cancelled:false};timers.push(t);return t.id},clearTimeout(id){const t=timers.find(x=>x.id===id);if(t)t.cancelled=true},document:{hidden:false,addEventListener:(k,fn)=>{events[k]=fn},getElementById:id=>id==='hud'?hud:null,createElement:makeElement},Game:{started:true,ui:{toast:t=>notices.push(t)}}};
+ context.AbortController=AbortController;context.fetch=(src,options)=>{warmRequests.push({src,options});return Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})})};context.URL={createObjectURL(){const u='blob:test/'+(++blobId);created.push(u);return u},revokeObjectURL(u){revoked.push(u)}};
  context.window=context;context.addEventListener=(k,fn)=>{events[k]=fn};context.Sfx={ctx:()=>unlocked?ac:null,out:()=>unlocked?master:null,suspend(){suspended++},qin(f,opts){qin.push({f,opts})}};
  vm.createContext(context);vm.runInContext(music,context);
- return {A:context.Sfx,context,media,timers,events,notices,master,ac,nodes,qin,hud,controls,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
+ return {A:context.Sfx,context,warmRequests,created,revoked,settle:()=>new Promise(resolve=>setImmediate(resolve)),media,timers,events,notices,master,ac,nodes,qin,hud,controls,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
 }
 test('三处新曲互相独立并保留其他录音映射',()=>{
  const b=boot(),expected={home:'home-loop-v1.mp3',copy:'copy-loop-v1.mp3',outer:'outer-loop-v1.mp3',east:'xinjing-trim40-loop-v2.mp3',court:'dabei-loop.mp3',muyu:'dabei-loop.mp3',dao:'kongshan-gui.mp3',jingshi:'kongshan-gui.mp3'};
@@ -26,42 +28,83 @@ test('新曲媒体在首次手势内预解锁并在重入时复用',async()=>{
  b.A.music('copy');assert.equal(home.paused,true);b.A.music('outer');b.A.music('home');assert.equal(b.media.length,6);assert.equal(home.paused,false);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1);
 });
 
-test('首个输入的无声预解锁完成后仅静默缓冲大悲咒',async()=>{
- const locked=boot({unlocked:false});locked.A.primeMusic();assert.equal(locked.media.length,0);
- const b=boot();b.A.primeMusic();await Promise.resolve();const hall=b.media[2];
- assert.equal(hall.getAttribute('src'),'audio/bgm/dabei-loop.mp3');assert.equal(hall.preload,'auto');assert.equal(hall.paused,true);assert.equal(hall.playCount,1,'只播过零值primer');
- assert.equal(hall.source.links.length,0,'预缓冲不连总线');assert.equal(b.A.recordedMusic,undefined);assert.equal(b.A.musicId,undefined);
- assert(b.media.filter((_,i)=>i!==2).every(a=>a.getAttribute('src')===null));
+test('首输入后仅完整预取大悲咒，不在预取期间播放或连总线',async()=>{
+ const b=boot();b.A.primeMusic();await b.settle();assert.equal(b.warmRequests.length,1);assert.equal(b.warmRequests[0].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.created.length,1);
+ assert(b.media.every(m=>m.paused&&m.getAttribute('src')===null&&m.playCount===1&&m.source.links.length===0));assert.equal(b.A.recordedMusic,undefined);assert.equal(b.A.audioState().players[2].warmState,'ready');
 });
 
-test('进入小院复用预缓冲源而不重新载入，失败预缓冲仍可按需重试',async()=>{
- const b=boot();b.A.primeMusic();await Promise.resolve();const hall=b.media[2],loads=hall.loadCount,assignments=hall.srcSetCount;
- b.A.music('court');assert.equal(hall.loadCount,loads);assert.equal(hall.srcSetCount,assignments);assert.equal(hall.paused,false);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(hall.source.links.length,1);
- const c=boot();c.A.primeMusic();await Promise.resolve();c.media[2].error={code:2};const prior=c.media[2].srcSetCount;c.A.music('court');assert.equal(c.media[2].srcSetCount,prior+1);assert.equal(c.A.recordedMusic.status,'playing');assert.equal(c.A.musicId,'court');
+test('完整预取交由原播放器，逻辑曲目不变且小院佛堂共享Blob进度',async()=>{
+ const b=boot();b.A.primeMusic();await b.settle();const hall=b.media[2],url=b.created[0];b.A.music('court');assert.equal(hall.src,url);assert.equal(b.A.recordedMusic.src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.audioState().players[2].mediaSrc,url);
+ hall.currentTime=31;const assignments=hall.srcSetCount;b.A.music('muyu');assert.equal(hall.currentTime,31);assert.equal(hall.srcSetCount,assignments);assert.equal(b.media.length,6);assert.equal(hall.source.links.length,1);
+ b.A.music('dao');assert.deepEqual(b.revoked,[url]);assert.equal(hall.getAttribute('src'),null);
 });
 
-test('重复解锁和小院开始播放不能被预缓冲重新置零',async()=>{
- const b=boot();b.A.primeMusic();await Promise.resolve();const hall=b.media[2],loads=hall.loadCount;b.A.primeMusic();await Promise.resolve();assert.equal(hall.loadCount,loads);
- b.A.music('court');const count=hall.playCount;b.A.primeMusic();await Promise.resolve();assert.equal(hall.paused,false);assert.equal(hall.playCount,count);assert.equal(b.A.recordedMusic.status,'playing');
+test('预取未完成就进院时取消预取并走原生，不因迟到成功重新播放',async()=>{
+ const b=boot();let resolveFetch,signal;b.context.fetch=(_,o)=>{signal=o.signal;return new Promise(r=>resolveFetch=r)};b.A.primeMusic();await b.settle();b.A.music('court');assert(signal.aborted);const hall=b.media[2],count=hall.playCount;assert.equal(hall.src,'audio/bgm/dabei-loop.mp3');
+ resolveFetch({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});await b.settle();assert.equal(b.created.length,0);assert.equal(hall.playCount,count);assert.equal(b.A.recordedMusic.status,'playing');
 });
 
-test('离开和pagehide清理未播放的预缓冲，迟到primer不得再请求',async()=>{
+test('读取Blob期间进院同样隔离迟到结果',async()=>{
+ const b=boot();let resolveBody,signal;b.context.fetch=(_,o)=>{signal=o.signal;return Promise.resolve({ok:true,status:200,type:'basic',blob:()=>new Promise(r=>resolveBody=r)})};b.A.primeMusic();await b.settle();b.A.music('court');assert(signal.aborted);const count=b.media[2].playCount;
+ resolveBody({type:'audio/mpeg',size:3144825});await b.settle();assert.equal(b.created.length,0);assert.equal(b.media[2].playCount,count);assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');
+});
+
+test('离开及pagehide取消未完成预取并释放未采用URL',async()=>{
  for(const action of ['suspend','pagehide']){
-  const b=boot();b.A.primeMusic();await Promise.resolve();assert.equal(b.media[2].getAttribute('src'),'audio/bgm/dabei-loop.mp3');
-  if(action==='suspend')b.A.suspend();else b.events.pagehide();assert.equal(b.media[2].getAttribute('src'),null);assert.equal(b.media[2].paused,true);
-  const c=boot({deferred:true});c.A.primeMusic();if(action==='suspend')c.A.suspend();else c.events.pagehide();for(const a of c.media)a.resolve();await Promise.resolve();assert(c.media.every(a=>a.getAttribute('src')===null));
+  const b=boot();b.A.primeMusic();await b.settle();const url=b.created[0];if(action==='suspend')b.A.suspend();else b.events.pagehide();assert.deepEqual(b.revoked,[url]);assert(b.media.every(m=>m.getAttribute('src')===null));
+  const c=boot();let resolveFetch,signal;c.context.fetch=(_,o)=>{signal=o.signal;return new Promise(r=>resolveFetch=r)};c.A.primeMusic();await c.settle();if(action==='suspend')c.A.suspend();else c.events.pagehide();assert(signal.aborted);resolveFetch({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});await c.settle();assert.equal(c.created.length,0);
  }
 });
 
-test('重新进入和隐藏期间不产生未经允许的预缓冲',async()=>{
- const b=boot();b.A.primeMusic();await Promise.resolve();b.A.suspend();b.A.primeMusic();await Promise.resolve();assert.equal(b.media[2].getAttribute('src'),'audio/bgm/dabei-loop.mp3');assert.equal(b.media[2].paused,true);
- const c=boot();c.context.document.hidden=true;c.A.primeMusic();await Promise.resolve();assert(c.media.every(a=>a.getAttribute('src')===null));
+test('旧预取迟到不得覆盖重新授权后的新URL',async()=>{
+ const b=boot();let oldResolve;b.context.fetch=()=>new Promise(r=>oldResolve=r);b.A.primeMusic();await b.settle();b.A.suspend();b.context.fetch=()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});b.A.primeMusic();await b.settle();const newest=b.created[0];
+ oldResolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});await b.settle();assert.equal(b.created.length,1);b.A.music('court');assert.equal(b.media[2].src,newest);
 });
 
-test('预缓冲异常清空未播放的源，不禁用随后按需播放',async()=>{
- const b=boot();b.A.primeMusic();const hall=b.media[2],load=hall.load;hall.load=function(){if(this.src==='audio/bgm/dabei-loop.mp3')throw Error('preload failed');return load.call(this)};
- await Promise.resolve();assert.equal(hall.getAttribute('src'),null);assert.equal(hall.paused,true);b.A.music('court');assert.equal(b.A.recordedMusic.status,'playing');
+test('URL创建重入取消时立即释放，不能在离开后安装',async()=>{
+ const b=boot(),create=b.context.URL.createObjectURL;b.context.URL.createObjectURL=function(){const u=create();b.A.suspend();return u};b.A.primeMusic();await b.settle();assert.equal(b.created.length,1);assert.deepEqual(b.revoked,b.created);assert(b.media.every(m=>m.getAttribute('src')===null));
 });
+
+test('预取各失败不禁用原曲，仍按原生按需播放',async()=>{
+ const responses=[()=>Promise.reject(Error('network')),()=>Promise.resolve({ok:false,status:503}),()=>Promise.resolve({ok:true,status:200,type:'opaque'}),()=>Promise.resolve({ok:true,status:206,blob:()=>Promise.resolve({type:'audio/mpeg',size:2})}),()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:0})}),()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'text/html',size:100})}),()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.reject(Error('body'))})];
+ for(const fetch of responses){const b=boot();b.context.fetch=fetch;b.A.primeMusic();await b.settle();assert.equal(b.created.length,0);b.A.music('court');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing')}
+ const b=boot();b.context.URL.createObjectURL=()=>{throw Error('url')};b.A.primeMusic();await b.settle();b.A.music('court');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing');
+});
+
+test('Blob播放失败只退回原曲一次，不无限重试或永久禁用',async()=>{
+ const b=boot();b.A.primeMusic();await b.settle();b.A.music('court');const hall=b.media[2],url=b.created[0];hall.onerror();assert.equal(hall.src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing');assert.deepEqual(b.revoked,[url]);const count=hall.playCount;
+ hall.onerror();assert.equal(b.A.recordedMusic.status,'error');assert.equal(hall.playCount,count);b.A.retryMusic(true);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media.length,6);
+});
+
+test('Blob手势限制保留URL给重试，并遵守用户静音',async()=>{
+ const b=boot();b.A.primeMusic();await b.settle();const hall=b.media[2],play=hall.play;hall.play=function(){this.paused=true;return Promise.reject(Object.assign(Error('gesture'),{name:'NotAllowedError'}))};b.A.music('court');await b.settle();assert.equal(b.A.recordedMusic.status,'awaiting-gesture');assert.equal(hall.src,b.created[0]);assert.equal(b.revoked.length,0);
+ b.A.muted=true;b.A.retryMusic(true);assert.equal(b.revoked.length,0);b.A.muted=false;hall.play=play;b.A.retryMusic(true);assert.equal(b.A.recordedMusic.status,'playing');
+});
+
+test('重复解锁、暂停和页面恢复遵守Blob所有权',async()=>{
+ const b=boot();b.A.primeMusic();await b.settle();b.A.primeMusic();await b.settle();assert.equal(b.warmRequests.length,1);b.A.music('court');const url=b.created[0];b.A.primeMusic();await b.settle();assert.equal(b.warmRequests.length,1);b.A.pauseMusicRecording(true);assert.equal(b.revoked.length,0);
+ b.events.pagehide();assert.deepEqual(b.revoked,[url]);b.events.pageshow({persisted:true});assert.equal(b.A.recordedMusic.status,'paused-for-practice');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');b.A.pauseMusicRecording(false);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media.length,6);
+});
+
+test('上下文未解锁、隐藏或不支持Blob时不预取',async()=>{
+ const locked=boot({unlocked:false});locked.A.primeMusic();await locked.settle();assert.equal(locked.media.length,0);assert.equal(locked.warmRequests.length,0);
+ const hidden=boot();hidden.context.document.hidden=true;hidden.A.primeMusic();await hidden.settle();assert.equal(hidden.warmRequests.length,0);
+ const unsupported=boot();delete unsupported.context.URL;unsupported.A.primeMusic();await unsupported.settle();assert.equal(unsupported.warmRequests.length,0);unsupported.A.music('court');assert.equal(unsupported.A.recordedMusic.status,'playing');
+});
+
+test('缓存页保留已采用URL并交回同一播放器，显式离开释放缓存所有权',async()=>{
+ const b=boot();b.A.primeMusic();await b.settle();b.A.music('court');const url=b.created[0];b.A.pauseMusicRecording(true);b.events.pagehide({persisted:true});assert.equal(b.revoked.length,0);assert.equal(b.media[2].getAttribute('src'),null);
+ b.events.pageshow({persisted:true});assert.equal(b.media[2].src,url);assert.equal(b.A.recordedMusic.status,'paused-for-practice');b.A.pauseMusicRecording(false);assert.equal(b.A.recordedMusic.status,'playing');b.A.musicOff(0);assert.deepEqual(b.revoked,[url]);
+ const c=boot();c.A.primeMusic();await c.settle();c.A.music('court');c.events.pagehide({persisted:true});c.A.suspend();c.events.pageshow({persisted:true});assert.deepEqual(c.revoked,c.created);assert.equal(c.media[2].getAttribute('src'),null);
+});
+
+test('完整预取体积不符及同步异常安全回原生，预取超时可取消',async()=>{
+ for(const fetch of [()=>{throw Error('sync')},()=>Promise.resolve({ok:true,status:200,type:'basic',headers:{get:()=>100},blob:()=>Promise.resolve({type:'audio/mpeg',size:99})})]){
+  const b=boot();b.context.fetch=fetch;b.A.primeMusic();await b.settle();b.A.music('court');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.created.length,0);
+ }
+ const b=boot();let signal;b.context.fetch=(_,o)=>{signal=o.signal;return new Promise(()=>{})};b.A.primeMusic();await b.settle();b.expire(20000);assert(signal.aborted);assert.equal(b.A.audioState().players[2].warmState,null);b.A.music('court');assert.equal(b.A.recordedMusic.status,'playing');
+});
+
 test('抄经堂仅播放配乐并停止原合成环境层，其他抄写场景沿用原环境',()=>{
  const calls=[],c={Phaser:{Scene:class{}},Sfx:{ambient:id=>calls.push(['ambient',id]),stopAmbient:()=>calls.push(['stopAmbient']),music:id=>calls.push(['music',id])},Game:{ui:{mgOpen(){}}},document:{createElement:()=>({}),getElementById:()=>({appendChild(){}})}};
  c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/copy.js'),'utf8')+'\nthis.CopyScene=CopyScene;',c);
