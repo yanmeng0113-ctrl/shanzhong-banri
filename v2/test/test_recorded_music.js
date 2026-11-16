@@ -6,7 +6,7 @@ function boot({unlocked=true,deferred=false}={}){
  const node=()=>{const n={links:[],gain:param(),frequency:param(),Q:param(),connect(x){delete this.disconnected;this.links.push(x);return x},disconnect(){this.disconnected=true;this.links=[]},start(){this.started=true},stop(){this.stopped=true}};nodes.push(n);return n};
  const ac={currentTime:0,sampleRate:100,state:'running',createGain:node,createOscillator:node,createBiquadFilter:node,createConvolver:node,createBufferSource:node,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)}),createMediaElementSource(a){const n=node();a.source=n;return n}};
  let suspended=0;
- class Audio {constructor(){this.paused=true;this.playCount=0;this.listeners={};media.push(this)}play(){this.playCount++;const starting=this.paused;this.paused=false;if(deferred)return new Promise((resolve,reject)=>{this.reject=reject;this.resolve=resolve});if(starting)this.onplaying&&this.onplaying();return Promise.resolve()}pause(){this.paused=true}removeAttribute(k){delete this[k]}load(){this.loaded=true}}
+ class Audio {constructor(){this.paused=true;this.playCount=0;this.srcSetCount=0;this.listeners={};media.push(this)}set src(v){this._src=v;this.srcSetCount++}get src(){return this._src}play(){this.playCount++;const starting=this.paused;this.paused=false;if(deferred)return new Promise((resolve,reject)=>{this.reject=reject;this.resolve=resolve});if(starting)this.onplaying&&this.onplaying();return Promise.resolve()}pause(){this.paused=true}getAttribute(k){return this[k]===undefined?null:this[k]}removeAttribute(k){if(k==='src')delete this._src;else delete this[k]}load(){this.loaded=true;this.loadCount=(this.loadCount||0)+1}}
  const controls={children:[],appendChild(el){el.parent=this;this.children.push(el)}};
  const hud={children:[],appendChild(el){el.parent=this;this.children.push(el)},querySelector(selector){return selector==='.btns'?controls:null}};
  const makeElement=()=>({style:{},listeners:{},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this.listeners[k]=fn},remove(){if(this.parent)this.parent.children=this.parent.children.filter(el=>el!==this);this.parent=null},click(){this.onclick?.({stopPropagation(){}})}});
@@ -24,6 +24,43 @@ test('新曲媒体在首次手势内预解锁并在重入时复用',async()=>{
  const b=boot();b.A.primeMusic();assert.equal(b.media.length,6);await Promise.resolve();
  b.A.music('home');const home=b.media.find(a=>a.src==='audio/bgm/home-loop-v1.mp3');assert(home);
  b.A.music('copy');assert.equal(home.paused,true);b.A.music('outer');b.A.music('home');assert.equal(b.media.length,6);assert.equal(home.paused,false);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1);
+});
+
+test('首个输入的无声预解锁完成后仅静默缓冲大悲咒',async()=>{
+ const locked=boot({unlocked:false});locked.A.primeMusic();assert.equal(locked.media.length,0);
+ const b=boot();b.A.primeMusic();await Promise.resolve();const hall=b.media[2];
+ assert.equal(hall.getAttribute('src'),'audio/bgm/dabei-loop.mp3');assert.equal(hall.preload,'auto');assert.equal(hall.paused,true);assert.equal(hall.playCount,1,'只播过零值primer');
+ assert.equal(hall.source.links.length,0,'预缓冲不连总线');assert.equal(b.A.recordedMusic,undefined);assert.equal(b.A.musicId,undefined);
+ assert(b.media.filter((_,i)=>i!==2).every(a=>a.getAttribute('src')===null));
+});
+
+test('进入小院复用预缓冲源而不重新载入，失败预缓冲仍可按需重试',async()=>{
+ const b=boot();b.A.primeMusic();await Promise.resolve();const hall=b.media[2],loads=hall.loadCount,assignments=hall.srcSetCount;
+ b.A.music('court');assert.equal(hall.loadCount,loads);assert.equal(hall.srcSetCount,assignments);assert.equal(hall.paused,false);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(hall.source.links.length,1);
+ const c=boot();c.A.primeMusic();await Promise.resolve();c.media[2].error={code:2};const prior=c.media[2].srcSetCount;c.A.music('court');assert.equal(c.media[2].srcSetCount,prior+1);assert.equal(c.A.recordedMusic.status,'playing');assert.equal(c.A.musicId,'court');
+});
+
+test('重复解锁和小院开始播放不能被预缓冲重新置零',async()=>{
+ const b=boot();b.A.primeMusic();await Promise.resolve();const hall=b.media[2],loads=hall.loadCount;b.A.primeMusic();await Promise.resolve();assert.equal(hall.loadCount,loads);
+ b.A.music('court');const count=hall.playCount;b.A.primeMusic();await Promise.resolve();assert.equal(hall.paused,false);assert.equal(hall.playCount,count);assert.equal(b.A.recordedMusic.status,'playing');
+});
+
+test('离开和pagehide清理未播放的预缓冲，迟到primer不得再请求',async()=>{
+ for(const action of ['suspend','pagehide']){
+  const b=boot();b.A.primeMusic();await Promise.resolve();assert.equal(b.media[2].getAttribute('src'),'audio/bgm/dabei-loop.mp3');
+  if(action==='suspend')b.A.suspend();else b.events.pagehide();assert.equal(b.media[2].getAttribute('src'),null);assert.equal(b.media[2].paused,true);
+  const c=boot({deferred:true});c.A.primeMusic();if(action==='suspend')c.A.suspend();else c.events.pagehide();for(const a of c.media)a.resolve();await Promise.resolve();assert(c.media.every(a=>a.getAttribute('src')===null));
+ }
+});
+
+test('重新进入和隐藏期间不产生未经允许的预缓冲',async()=>{
+ const b=boot();b.A.primeMusic();await Promise.resolve();b.A.suspend();b.A.primeMusic();await Promise.resolve();assert.equal(b.media[2].getAttribute('src'),'audio/bgm/dabei-loop.mp3');assert.equal(b.media[2].paused,true);
+ const c=boot();c.context.document.hidden=true;c.A.primeMusic();await Promise.resolve();assert(c.media.every(a=>a.getAttribute('src')===null));
+});
+
+test('预缓冲异常清空未播放的源，不禁用随后按需播放',async()=>{
+ const b=boot();b.A.primeMusic();const hall=b.media[2],load=hall.load;hall.load=function(){if(this.src==='audio/bgm/dabei-loop.mp3')throw Error('preload failed');return load.call(this)};
+ await Promise.resolve();assert.equal(hall.getAttribute('src'),null);assert.equal(hall.paused,true);b.A.music('court');assert.equal(b.A.recordedMusic.status,'playing');
 });
 test('抄经堂仅播放配乐并停止原合成环境层，其他抄写场景沿用原环境',()=>{
  const calls=[],c={Phaser:{Scene:class{}},Sfx:{ambient:id=>calls.push(['ambient',id]),stopAmbient:()=>calls.push(['stopAmbient']),music:id=>calls.push(['music',id])},Game:{ui:{mgOpen(){}}},document:{createElement:()=>({}),getElementById:()=>({appendChild(){}})}};

@@ -47,7 +47,7 @@ const HALL_SCENES=new Set(['court','muyu']);
 const recordingFor=id=>HALL_SCENES.has(id)?HALL_RECORDING:DAO_SCENES.has(id)?DAO_RECORDING:SCENE_RECORDINGS[id]||(RECORDED_SCENES.has(id)?RECORDING:null);
 const RECORDING_TIMEOUT=20000;
 const failedRecordings=new Set();let recordingNoticeShown=false,pageRestore=null,practiceSynth=null;
-const recordingPlayers=new Map();let playerId=0,courtRetry=null;
+const recordingPlayers=new Map();let playerId=0,courtRetry=null,hallWarmAllowed=false;
 function clearCourtRetry(){if(courtRetry)courtRetry.remove();courtRetry=null}
 function showCourtRetry(){
  if(document.hidden||courtRetry)return;const controls=document.getElementById?.('hud')?.querySelector?.('.btns');if(!controls?.appendChild||!document.createElement)return;
@@ -63,14 +63,27 @@ function recordingPlayer(recording,ac){
  const media=new Audio();media.preload='none';media.loop=true;media.playsInline=true;
  const source=ac.createMediaElementSource(media);p={id:++playerId,media,source,epoch:0};recordingPlayers.set(recording.src,p);return p;
 }
-A.primeMusic=function(){const ac=A.ctx();if(!ac)return;
+// 首次输入后静默准备小院录音；缓冲不调用 play，也不连接总音量。
+function prepareHallMusic(){
+ if(!hallWarmAllowed||document.hidden)return;const p=recordingPlayers.get(HALL_RECORDING.src);if(!p||cur&&cur.media===p.media)return;
+ if(p.priming){p.warmAfterPrime=true;return}
+ if(p.media.getAttribute('src')===HALL_RECORDING.src&&!p.media.error)return;
+ try{p.epoch++;p.warming=true;p.media.preload='auto';p.media.src=HALL_RECORDING.src;p.media.load()}catch(e){p.warming=false;try{p.media.pause();p.media.removeAttribute('src');p.media.load()}catch(_){} }
+}
+function clearHallWarm(){
+ hallWarmAllowed=false;const p=recordingPlayers.get(HALL_RECORDING.src);if(!p)return;p.warmAfterPrime=false;
+ if(!p.warming)return;p.warming=false;p.epoch++;
+ try{p.media.pause();p.media.removeAttribute('src');p.media.load()}catch(e){}
+}
+A.primeMusic=function(){const ac=A.ctx();if(!ac)return;hallWarmAllowed=true;
  for(const recording of [RECORDING,DAO_RECORDING,HALL_RECORDING,...Object.values(SCENE_RECORDINGS)]){let p;
   try{p=recordingPlayer(recording,ac);if(p.primed||p.priming||cur&&cur.media===p.media)continue;
    const epoch=++p.epoch;p.priming=true;p.media.loop=false;p.media.src=SILENT_PRIMER;
-   const finish=ok=>{p.priming=false;p.primed=ok;if(p.epoch!==epoch)return;p.media.pause();p.media.removeAttribute('src');p.media.load()};
+   const finish=ok=>{p.priming=false;p.primed=ok;if(p.epoch!==epoch)return;p.media.pause();p.media.removeAttribute('src');p.media.load();if(p.warmAfterPrime){p.warmAfterPrime=false;prepareHallMusic()}};
    const playing=p.media.play();if(playing&&playing.then)playing.then(()=>finish(true),e=>{p.primeError={name:e.name,message:e.message};finish(false)});else finish(true);
   }catch(e){if(p){p.priming=false;p.primeError={name:e.name,message:e.message}}}
  }
+ prepareHallMusic();
 };
 function voice(S,bus,f,v){const ac=A.ctx(),t=ac.currentTime;
  const env=(o,g,att,dec)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+att+dec);o.start(t);o.stop(t+att+dec+.1)};
@@ -172,7 +185,7 @@ A.music=function(id,initialPaused=false){
  }
  A.musicOff(2);const bus=ac.createGain();bus.gain.setValueAtTime(0,ac.currentTime);bus.gain.linearRampToValueAtTime(recording.volume,ac.currentTime+2.5);bus.connect(A.out());
  let media,source,player;
- try{player=recordingPlayer(recording,ac);media=player.media;source=player.source;[...fading].filter(old=>old.media===media).forEach(stopPart);player.epoch++;media.loop=true;media.src=recording.src;source.connect(bus)}catch(e){
+ try{player=recordingPlayer(recording,ac);media=player.media;source=player.source;[...fading].filter(old=>old.media===media).forEach(stopPart);player.epoch++;media.loop=true;if(!player.warming||media.getAttribute('src')!==recording.src||media.error)media.src=recording.src;source.connect(bus);player.warming=false}catch(e){
   try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(recording.src);if(HALL_SCENES.has(id)){hallRecordingUnavailable(id,initialPaused);return}A.musicError='背景音乐暂时无法播放，已切换为程序配乐';synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return;
  }
  const r={id,src:recording.src,recording,bus,media,playerId:player.id,practicePaused:false,playVersion:0,parts:[]};let stopped=false;
@@ -195,9 +208,9 @@ A.retryMusic=function(retryFailure=false){if(A.muted||practiceSynth||cur&&cur.pr
 };
 A.audioState=function(){return{context:A.ctx()?.state||'unavailable',contextError:A.contextError||null,muted:A.muted,masterGain:A.out()?.gain.value,music:A.recordedMusic||null,rain:A.rainStatus||null,lastMusicFailure:A.lastMusicFailure||null,
  players:[...recordingPlayers.entries()].map(([src,p])=>({id:p.id,src,primed:!!p.primed,primeError:p.primeError||null,paused:p.media.paused,currentTime:p.media.currentTime,readyState:p.media.readyState,networkState:p.media.networkState,errorCode:p.media.error?.code||null}))}};
-const suspend=A.suspend;A.suspend=function(){pageRestore=null;A.musicOff(0);return suspend.call(A)};
+const suspend=A.suspend;A.suspend=function(){pageRestore=null;A.musicOff(0);clearHallWarm();return suspend.call(A)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCourtRetry();else if(A.musicId==='court'&&A.recordedMusic?.status==='error')showCourtRetry();if(!cur||!cur.media)return;if(document.hidden){cur.playVersion++;clearTimeout(cur.playTimer);cur.media.pause()}else if(!window.Game||Game.started)playRecording(cur)});
-window.addEventListener('pagehide',()=>{pageRestore=window.Game&&Game.started?(cur?{id:A.musicId,practicePaused:!!cur.practicePaused}:practiceSynth?{id:practiceSynth,practicePaused:true}:A.recordedMusic?.status==='error'?{id:A.musicId,practicePaused:false}:null):null;A.musicOff(0)});
+window.addEventListener('pagehide',()=>{pageRestore=window.Game&&Game.started?(cur?{id:A.musicId,practicePaused:!!cur.practicePaused}:practiceSynth?{id:practiceSynth,practicePaused:true}:A.recordedMusic?.status==='error'?{id:A.musicId,practicePaused:false}:null):null;A.musicOff(0);clearHallWarm()});
 window.addEventListener('pageshow',e=>{const saved=pageRestore;pageRestore=null;if(!e.persisted||!saved||!window.Game||!Game.started||!A.ctx()||A.ctx().state==='closed')return;A.music(saved.id,saved.practicePaused)});
 A.RECORDED_MUSIC={...RECORDING,scenes:[...RECORDED_SCENES]};
 A.RECORDED_TRACKS={xinjing:{...RECORDING,scenes:[...RECORDED_SCENES]},dao:{...DAO_RECORDING,scenes:[...DAO_SCENES]},dabei:{...HALL_RECORDING,scenes:[...HALL_SCENES]},...Object.fromEntries(Object.entries(SCENE_RECORDINGS).map(([id,r])=>[id,{...r,scenes:[id]}]))};
