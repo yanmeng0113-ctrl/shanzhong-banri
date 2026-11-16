@@ -3,6 +3,9 @@ import re,os,shutil,hashlib,base64,json
 from urllib.parse import unquote,urlsplit
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC=os.path.join(ROOT,'v2');D=os.path.join(ROOT,'v2-deploy')
+# 两份旧心经保留在源码作原件/回退参考，不再随当前运行版本发布。
+SOURCE_ONLY_AUDIO=('audio/bgm/xinjing.mp3','audio/bgm/xinjing-trim40.mp3')
+source_only_relative={os.path.normcase(os.path.normpath(p)) for p in SOURCE_ONLY_AUDIO}
 
 # 校验发生在清理旧产物之前；缺失目录不能让 os.walk 静默打包出不完整版本。
 def require_file(path):
@@ -14,7 +17,7 @@ for directory in ['assets','audio','data','lib','texts']:
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
 required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json',
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json',
-          'audio/ambient/rain-loop.mp3','audio/bgm/xinjing.mp3','audio/bgm/xinjing-trim40.mp3','audio/bgm/xinjing-trim40-loop-v2.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3']
+          'audio/ambient/rain-loop.mp3','audio/bgm/xinjing-trim40-loop-v2.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3']
 # 与 BootScene.preload、Look.choices 和 FISH 保持一致；test_build 检查清单不漂移。
 BOOT_MAPS=('map_outer','map_court','map_east','map_foot','map_dao','map_home')
 BOOT_DIRECT=('hero_sheet','hero_robe_mask','hero_sit','hero_sit_mask','hero_lian','hero_lian_mask','east_ginkgo_front','court_south_gate_front')
@@ -46,7 +49,12 @@ for name in ['xinjing','wangsheng','qingjing']:
   for segment in chant.get('segments',[]):
     source=segment.get('src')
     if not source:continue
-    audio_path=os.path.realpath(os.path.join(os.path.dirname(manifest_path),source))
+    # 按发布相对路径检查，目录 junction/文件 symlink 不改变被排除的 URL key。
+    reference_relative=os.path.normcase(os.path.normpath(os.path.join('audio','chant',name,source)))
+    if reference_relative in source_only_relative:
+      raise ValueError('Audio manifest references source-only audio: '+source)
+    audio_source=os.path.abspath(os.path.join(os.path.dirname(manifest_path),source))
+    audio_path=os.path.realpath(audio_source)
     if os.path.commonpath([audio_root,audio_path])!=audio_root:
       raise ValueError('Audio segment outside audio directory: '+source)
     require_file(audio_path)
@@ -80,7 +88,10 @@ for top in ['assets','audio','data','lib']:
     # 已否决的哼唱候选保留在源码中，但不进入任何发布产物。
     if top=='audio' and os.path.relpath(r,SRC)=='audio':
       dirs[:]=[name for name in dirs if name!='hum-candidates']
-    for f in fs:p=os.path.join(r,f);files[os.path.relpath(p,SRC).replace(os.sep,'/')]=open(p,'rb').read()
+    for f in fs:
+      p=os.path.join(r,f);rel=os.path.relpath(p,SRC).replace(os.sep,'/')
+      if os.path.normcase(os.path.normpath(rel)) in source_only_relative:continue
+      files[rel]=open(p,'rb').read()
 # texts/：只发布运行时要读的 json（原始来源与校验脚本留在仓库）
 for f in sorted(os.listdir(SRC+'/texts')):
   if f.endswith('.json'):files['texts/'+f]=open(SRC+'/texts/'+f,'rb').read()

@@ -2,6 +2,7 @@ import base64
 import ast
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -118,7 +119,7 @@ process.stdout.write(JSON.stringify([...found]));
         return src, deploy
 
     def run_build(self, deploy, cwd):
-        return subprocess.run([sys.executable, str(deploy / 'build.py')],
+        return subprocess.run([sys.executable, '-B', '-X', 'utf8', str(deploy / 'build.py')],
                               cwd=cwd, capture_output=True, text=True)
 
     def test_build_uses_its_own_root_and_portable_manifest_paths(self):
@@ -136,7 +137,7 @@ process.stdout.write(JSON.stringify([...found]));
             for output in ('site', 'dist'):
                 self.assertEqual((deploy / output / 'audio' / 'ambient' / 'rain-loop.mp3').read_bytes(), rain)
             self.assertEqual(base64.b64decode(Path(files['audio/ambient/rain-loop.mp3']['b64']).read_text()), rain)
-            for rel in ('audio/bgm/xinjing.mp3', 'audio/bgm/xinjing-trim40.mp3', 'audio/bgm/xinjing-trim40-loop-v2.mp3', 'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3'):
+            for rel in ('audio/bgm/xinjing-trim40-loop-v2.mp3', 'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3'):
                 expected = (src / rel).read_bytes()
                 self.assertIn(rel, files)
                 self.assertEqual(files[rel]['sha'], hashlib.sha1(expected).hexdigest())
@@ -188,6 +189,144 @@ process.stdout.write(JSON.stringify([...found]));
                     self.assertEqual((deploy / output / rel).read_bytes(), expected)
                 self.assertEqual(base64.b64decode(Path(files[rel]['b64']).read_text()), expected)
 
+    def test_retired_bgm_stays_in_source_but_not_in_any_output(self):
+        """仅排除两份已退出运行时的旧心经，保留当前音轨及源文件。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            retired = ('audio/bgm/xinjing.mp3', 'audio/bgm/xinjing-trim40.mp3')
+            originals = {rel: (src / rel).read_bytes() for rel in retired}
+            other = src / 'audio/bgm/other-original.mp3'
+            other.write_bytes(b'not-retired')
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            files = {item['file']: item for item in json.loads((deploy / 'manifest.json').read_text(encoding='utf-8'))}
+            for rel in retired:
+                self.assertEqual((src / rel).read_bytes(), originals[rel])
+                self.assertFalse(rel in files, 'retired source audio must not be published')
+                for output in ('site', 'dist'):
+                    self.assertFalse((deploy / output / rel).exists())
+                self.assertFalse((deploy / 'b64' / (rel.replace('/', '__') + '.b64')).exists())
+            for rel in ('audio/bgm/xinjing-trim40-loop-v2.mp3', 'audio/bgm/kongshan-gui.mp3',
+                        'audio/bgm/dabei-loop.mp3', 'audio/bgm/other-original.mp3'):
+                expected = (src / rel).read_bytes()
+                self.assertIn(rel, files)
+                for output in ('site', 'dist'):
+                    self.assertEqual((deploy / output / rel).read_bytes(), expected)
+                self.assertEqual(base64.b64decode(Path(files[rel]['b64']).read_text()), expected)
+
+    def test_retired_bgm_is_not_a_required_runtime_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            for name in ('xinjing.mp3', 'xinjing-trim40.mp3'):
+                (src / 'audio/bgm' / name).unlink()
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_manifest_cannot_reference_excluded_bgm_or_destroy_previous_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            (src / 'audio/chant/xinjing/manifest.json').write_text(
+                '{"segments":[{"src":"../../bgm/xinjing.mp3"}]}', encoding='utf-8')
+            (deploy / 'site').mkdir()
+            sentinel = deploy / 'site/sentinel'
+            sentinel.write_text('previous output', encoding='utf-8')
+            (deploy / 'manifest.json').write_text('previous manifest', encoding='utf-8')
+            result = self.run_build(deploy, tmp)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('source-only', result.stderr)
+            self.assertEqual(sentinel.read_text(encoding='utf-8'), 'previous output')
+            self.assertEqual((deploy / 'manifest.json').read_text(encoding='utf-8'), 'previous manifest')
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows junction path semantics')
+    def test_excluded_audio_reference_via_windows_project_junction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            alias = Path(tmp) / 'alias 工作区'
+            self.assertTrue(src.parent.resolve().is_relative_to(Path(tmp).resolve()))
+            created = subprocess.run(
+                ['cmd', '/c', 'mklink', '/J', str(alias), str(src.parent)],
+                capture_output=True)
+            self.assertEqual(created.returncode, 0, 'temporary junction setup failed')
+            try:
+                self.assertTrue(alias.is_junction())
+                self.assertEqual(alias.resolve(), src.parent.resolve())
+                (src / 'audio/chant/xinjing/manifest.json').write_text(
+                    '{"segments":[{"src":"../../bgm/xinjing.mp3"}]}', encoding='utf-8')
+                (deploy / 'site').mkdir()
+                sentinel = deploy / 'site/sentinel'
+                sentinel.write_text('previous output', encoding='utf-8')
+                result = self.run_build(alias / 'v2-deploy', tmp)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('source-only', result.stderr)
+                self.assertEqual(sentinel.read_text(encoding='utf-8'), 'previous output')
+            finally:
+                if alias.is_junction():
+                    os.rmdir(alias)
+
+    def test_excluded_file_symlink_is_rejected_without_excluding_its_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            target = src / 'audio/bgm/other-original.mp3'
+            target.write_bytes(b'allowed target audio')
+            alias = src / 'audio/bgm/xinjing.mp3'
+            alias.unlink()
+            try:
+                alias.symlink_to(target.name)
+            except OSError as error:
+                if os.name == 'nt' and error.winerror == 1314:
+                    self.skipTest('file symlink privilege unavailable; no settings changed')
+                raise
+            manifest = src / 'audio/chant/xinjing/manifest.json'
+            manifest.write_text('{"segments":[{"src":"../../bgm/xinjing.mp3"}]}', encoding='utf-8')
+            (deploy / 'site').mkdir()
+            sentinel = deploy / 'site/sentinel'
+            sentinel.write_text('previous output', encoding='utf-8')
+            result = self.run_build(deploy, tmp)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('source-only', result.stderr)
+            self.assertEqual(sentinel.read_text(encoding='utf-8'), 'previous output')
+            manifest.write_text('{"segments":[{"src":"../../bgm/other-original.mp3"}]}', encoding='utf-8')
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            files = {item['file'] for item in json.loads((deploy / 'manifest.json').read_text(encoding='utf-8'))}
+            self.assertIn('audio/bgm/other-original.mp3', files)
+            self.assertNotIn('audio/bgm/xinjing.mp3', files)
+            self.assertEqual((deploy / 'site/audio/bgm/other-original.mp3').read_bytes(), target.read_bytes())
+            self.assertTrue(alias.is_symlink(), 'source link must remain intact')
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows audio directory junction semantics')
+    def test_excluded_reference_via_audio_directory_junction(self):
+        for relative in ('audio', 'audio/bgm'):
+            with self.subTest(directory=relative), tempfile.TemporaryDirectory() as tmp:
+                src, deploy = self.make_project(tmp)
+                alias = src / relative
+                target = Path(tmp) / 'detached audio'
+                temp_root = Path(tmp).resolve()
+                self.assertTrue(alias.resolve().is_relative_to(temp_root))
+                self.assertTrue(target.resolve().is_relative_to(temp_root))
+                alias.rename(target)
+                created = subprocess.run(
+                    ['cmd', '/c', 'mklink', '/J', str(alias), str(target)], capture_output=True)
+                self.assertEqual(created.returncode, 0, 'temporary audio junction setup failed')
+                try:
+                    self.assertTrue(alias.is_junction())
+                    self.assertEqual(alias.resolve(), target.resolve())
+                    (src / 'audio/chant/xinjing/manifest.json').write_text(
+                        '{"segments":[{"src":"../../bgm/xinjing.mp3"}]}', encoding='utf-8')
+                    (deploy / 'site').mkdir()
+                    sentinel = deploy / 'site/sentinel'
+                    sentinel.write_text('previous output', encoding='utf-8')
+                    result = self.run_build(deploy, tmp)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('source-only', result.stderr)
+                    self.assertEqual(sentinel.read_text(encoding='utf-8'), 'previous output')
+                finally:
+                    if alias.is_junction():
+                        os.rmdir(alias)
+                    self.assertTrue(target.resolve().is_relative_to(temp_root))
+                    self.assertTrue(alias.resolve().is_relative_to(temp_root))
+                    target.rename(alias)
+
     def test_missing_input_fails_without_touching_previous_output(self):
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',
@@ -195,7 +334,7 @@ process.stdout.write(JSON.stringify([...found]));
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/map_home.png', 'assets/map_home.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
-                   'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3', 'audio/bgm/xinjing.mp3', 'audio/bgm/xinjing-trim40.mp3', 'audio/bgm/xinjing-trim40-loop-v2.mp3',
+                   'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3', 'audio/bgm/xinjing-trim40-loop-v2.mp3',
                    'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3', 'audio/chant/xinjing/manifest.json',
                    'audio/chant/xinjing/seg01.mp3')
         for name in missing:

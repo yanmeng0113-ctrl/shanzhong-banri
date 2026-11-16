@@ -6,11 +6,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[path.join(__dirnam
 const base=new URL(process.argv[2]||'http://127.0.0.1:18949/');
 assert.equal(base.protocol,'http:');assert(['127.0.0.1','localhost'].includes(base.hostname));
 assert.equal(base.pathname,'/');assert(!base.search&&!base.hash&&!base.username&&!base.password,'仅允许本机根地址');
+const monitoredRecordingPath='/audio/bgm/xinjing-trim40-loop-v2.mp3';
 const views={desktop:[1280,800],mobile390:[390,844],mobile375:[375,667],wide1024:[1024,572]},view=process.env.VIEW||'desktop';
 assert(views[view],'未知视口');const [width,height]=views[view],mobile=width<500;
 const out=path.join(__dirname,'../../shots');fs.mkdirSync(out,{recursive:true});
 const prefix=`lazy-loading-safety-${Date.now()}-${view}-`,reportFile=path.join(out,prefix+'report.json');
-const allCases=[...['foot','outer','court','east','dao'].map(x=>'continue-'+x),'looks','change-after-sit','change-after-exercise','status-unlock-toast-coexists','failure-status-unlock-toast-retry',...['cached-activity','cached-panorama','exit-login'].map(x=>'failure-clear-'+x),'panorama-first-render','panorama-failure-retry','panorama-cancel-loading','panorama-activity-cancel','map-webp-fallback','map-double-failure-retry','activity-failure-retry','unrelated-failure-does-not-block-fishing',...['muyu','fishing','bell','sweep','hut','field','copy','zen','rain','taiji','herb','dan','star','qin','jingshi'].map(x=>'activity-'+x),'walking-to-slow-activity','walking-to-slow-panorama-then-activity','cancel-slow-activity','cancel-slow-map','cancel-slow-portal-by-movement','held-key-slow-portal'];
+const allCases=[...['foot','outer','court','east','dao','home'].map(x=>'continue-'+x),'looks','change-after-sit','change-after-exercise','status-unlock-toast-coexists','failure-status-unlock-toast-retry',...['cached-activity','cached-panorama','exit-login'].map(x=>'failure-clear-'+x),'panorama-first-render','panorama-failure-retry','panorama-cancel-loading','panorama-activity-cancel','map-webp-fallback','map-double-failure-retry','activity-failure-retry','unrelated-failure-does-not-block-fishing',...['muyu','fishing','bell','sweep','hut','field','copy','zen','rain','taiji','herb','dan','star','qin','jingshi'].map(x=>'activity-'+x),'walking-to-slow-activity','walking-to-slow-panorama-then-activity','cancel-slow-activity','cancel-slow-map','cancel-slow-portal-by-movement','held-key-slow-portal'];
 const caseArg=(process.env.CASES||'').trim(),requested=caseArg?[...new Set(caseArg.split(',').map(x=>x.trim()).filter(Boolean))]:allCases.slice();
 assert(requested.length>0,'CASES 至少应包含一个 case');assert(requested.every(x=>allCases.includes(x)),'CASES 包含未知 case：'+requested.filter(x=>!allCases.includes(x)).join(', '));
 const selected=new Set(requested);
@@ -19,7 +20,7 @@ const report={ok:false,base:base.href,viewport:{view,width,height},cases:{},
  fixture:'每项使用全新非持久 Chromium context；用 dev、days=8 和虚构 yq2t_ 测试数据预置续玩位置、已访问地图或形象，解锁小屋与田仅用于测试。实际入场、换装、带路、活动和退出使用点击或模拟触摸；未读取、清理或写入玩家正式 yq2_ 存档。',
  limitations:'网络故障由本机路由注入，预期 404 单列；移动端为模拟触摸。case 结束前等待非媒体请求空闲；关闭隔离 context 引起的媒体取消不作为场景验证。切场期间录音媒体请求的 ERR_ABORTED 单列未决，并使该 case 和总体失败，不代表已查明原因。地图与角色纹理检查结合截图，须人工检查画面；四套坐姿/晨练仅核验已创建缓存纹理换装后重绘，各活动初始画面另有截图，不代表四套姿势均重新进入场景实测。测试前置不代表独立自然试玩。'};
 console.log('REPORT',reportFile);
-const positions={foot:{x:240,y:780,face:'up'},outer:{x:220,y:800,face:'up'},court:{x:240,y:780,face:'up'},east:{x:62,y:522,face:'right'},dao:{x:238,y:800,face:'up'}};
+const positions={foot:{x:240,y:780,face:'up'},outer:{x:220,y:800,face:'up'},court:{x:240,y:780,face:'up'},east:{x:62,y:522,face:'right'},dao:{x:238,y:800,face:'up'},home:{x:240,y:750,face:'up'}};
 const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
 (async()=>{
  let browser,context,page,active;
@@ -32,7 +33,7 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
    // 媒体诊断仅记录浏览器原生调用与 CDP 时间戳；不重写 URL、不拦截媒体，也不据此自动放过错误。
    R.mediaEvidence={instrumentation:'HTMLMediaElement.load/removeAttribute 透传原 this、参数、返回值和异常；在首次观察到元素时监听 abort/emptied/error；CDP 与页面时钟均换算为 Unix 毫秒。记录可能带来少量观测开销，不能由同 URL 或时间相近单独认定请求对应。',operations:[],network:[]};
    const cdp=await context.newCDPSession(page),mediaRequestIds=new Map();await cdp.send('Network.enable');
-   cdp.on('Network.requestWillBeSent',e=>{try{if(new URL(e.request.url).origin!==base.origin||new URL(e.request.url).pathname!=='/audio/bgm/xinjing.mp3')return;mediaRequestIds.set(e.requestId,{timestamp:e.timestamp,wallTime:e.wallTime});R.mediaEvidence.network.push({event:'requestWillBeSent',requestId:e.requestId,url:e.request.url,type:e.type,monotonicSeconds:e.timestamp,wallTimeMs:e.wallTime*1000,redirect:!!e.redirectResponse})}catch(_){}});
+   cdp.on('Network.requestWillBeSent',e=>{try{if(new URL(e.request.url).origin!==base.origin||new URL(e.request.url).pathname!==monitoredRecordingPath)return;mediaRequestIds.set(e.requestId,{timestamp:e.timestamp,wallTime:e.wallTime});R.mediaEvidence.network.push({event:'requestWillBeSent',requestId:e.requestId,url:e.request.url,type:e.type,monotonicSeconds:e.timestamp,wallTimeMs:e.wallTime*1000,redirect:!!e.redirectResponse})}catch(_){}});
    for(const event of ['Network.responseReceived','Network.loadingFinished','Network.loadingFailed'])cdp.on(event,e=>{const start=mediaRequestIds.get(e.requestId);if(start)R.mediaEvidence.network.push({event,requestId:e.requestId,monotonicSeconds:e.timestamp,estimatedWallTimeMs:(start.wallTime+e.timestamp-start.timestamp)*1000,errorText:e.errorText??null,canceled:e.canceled??null,status:e.response?.status??null,mimeType:e.response?.mimeType??null})});
    await page.addInitScript(()=>{
     const proto=HTMLMediaElement.prototype,originalLoad=proto.load,originalRemove=proto.removeAttribute,ids=new WeakMap(),trace=window.__lazyMediaTrace=[];let next=0;
@@ -52,7 +53,7 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
    const click=async sel=>{const el=page.locator(sel).first();await el.waitFor({state:'visible'});if(mobile)await el.tap();else await el.click()};
    const shot=async label=>{const file=path.join(out,`${prefix}${name}-${label}.png`);await page.screenshot({path:file});R.screenshots[label]=file};
    const mark=async label=>{phase=label;const atMs=performance.now(),musicId=await page.evaluate(()=>window.Sfx?.musicId??null).catch(()=>null);R.timeline.push({phase:label,atMs,musicId,observedAtMs:performance.now()})};
-   const classifyAudioAbort=()=>{const phases=new Set(['activity-entering','activity-running','activity-exiting','world-after-activity','exit-entering','exit-confirm','exit-accepting','after-exit']);R.audioAbortUnresolved=R.failedRequests.filter(r=>{try{const u=new URL(r.url);return !r.expected&&u.origin===base.origin&&u.pathname==='/audio/bgm/xinjing.mp3'&&r.resourceType==='media'&&r.error==='net::ERR_ABORTED'&&phases.has(r.phase)}catch{return false}})};
+   const classifyAudioAbort=()=>{const phases=new Set(['activity-entering','activity-running','activity-exiting','world-after-activity','exit-entering','exit-confirm','exit-accepting','after-exit']);R.audioAbortUnresolved=R.failedRequests.filter(r=>{try{const u=new URL(r.url);return !r.expected&&u.origin===base.origin&&u.pathname===monitoredRecordingPath&&r.resourceType==='media'&&r.error==='net::ERR_ABORTED'&&phases.has(r.phase)}catch{return false}})};
    const settleNonMedia=async()=>{const started=performance.now(),deadline=started+10000;while(pending.size||performance.now()-Math.max(started,lastNonMediaChange)<300){if(performance.now()>=deadline){R.unsettledRequests=[...pending.values()];throw Error('非媒体请求在 10 秒内未结束或未达到空闲状态')}await page.waitForTimeout(50)}};
    const state=()=>page.evaluate(()=>{
     const w=window.__world,g=window.Game,shown=id=>{const el=document.getElementById(id);return !!el&&!el.classList.contains('hidden')},size=s=>!s?null:typeof s.size==='number'?s.size:Array.isArray(s.entries)?s.entries.length:null;
@@ -63,7 +64,7 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
      assets:{waiting:!!g?!!g._assetWait:null,waitCancelled:!!g?!!g._assetWait?.cancelled:null,textures:exists,loader:l?{isLoading:typeof l.isLoading==='function'?l.isLoading():null,list:size(l.list),inflight:size(l.inflight),processing:size(l.processing),queue:size(l.queue),totalToLoad:l.totalToLoad??null,totalFailed:l.totalFailed??null,totalComplete:l.totalComplete??null}:null},
      navigation:{version:g?._navVersion??null,guide:!!g?!!g._taskGuide:null,guideMap:g?._taskGuide?.map??null,target:t?{x:t.x??null,y:t.y??null,remaining:Array.isArray(t.path)?t.path.length:null}:null,portalTransition:!!w?!!w._routeTransition:null}}});
    const assertWorld=async map=>{const s=await state();assert.equal(s.map,map);assert(s.started&&!s.mg);const tex=await page.evaluate(()=>{const w=window.__world,t=w.textures.get(w.M.key),im=t&&t.getSourceImage();return {key:t&&t.key,width:im&&(im.naturalWidth||im.width),height:im&&(im.naturalHeight||im.height),visibleMap:w.children.list.some(x=>x.active&&x.visible&&x.alpha>0&&x.texture?.key===w.M.key),missing:w.children.list.filter(x=>x.visible!==false&&x.texture&&x.texture.key==='__MISSING').map(x=>x.type)}});assert.equal(tex.key,'map_'+map);assert(tex.width>0&&tex.height>0,'地图实际图像必须存在');assert(tex.visibleMap,'世界应实际显示当前地图纹理');assert.deepEqual(tex.missing,[],'世界图像不得丢失纹理');R.world=tex};
-   const load=async()=>{const u=new URL(base);u.search='?dev&days=8&date=2026-11-13&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});assert.equal(await page.evaluate(()=>Store.NS),'yq2t_');assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('yq2_'))),[])};
+   const load=async()=>{const u=new URL(base);u.search='?dev&days=8&date=2026-11-13&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:30000});assert.equal(await page.evaluate(()=>Store.NS),'yq2t_');assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('yq2_'))),[]);R.mediaEvidence.activeSource=await page.evaluate(()=>Sfx.RECORDED_TRACKS.xinjing.src);assert.equal(new URL(R.mediaEvidence.activeSource,base).pathname,monitoredRecordingPath,'媒体探针必须对应当前运行音轨')};
    const enter=async()=>{await click('#enter');await page.waitForFunction(()=>Game.started&&window.__world&&__world.hero,null,{timeout:30000});if(await page.locator('#tripSkip').isVisible())await click('#tripSkip');if(await page.locator('#coachOk').isVisible())await click('#coachOk');if(await page.locator('#daoGuide').isVisible())await click('#daoSkip');await mark('world-entered')};
    try{await work({R,expected,click,shot,mark,state,assertWorld,load,enter});await settleNonMedia();assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('yq2_'))),[]);
     R.mediaEvidence.operations=await page.evaluate(()=>window.__lazyMediaTrace||[]).catch(()=>[]);
@@ -235,8 +236,8 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
    {map:'court',hot:'pond',id:'fishing',xy:[115,632],texture:'map_court'},
    {map:'court',hot:'bell',id:'bell',xy:[365,590],texture:'bg_bell'},
    {map:'court',hot:'sweep',id:'sweep',xy:[150,510],texture:'map_court'},
-   {map:'court',hot:'hut',id:'hut',xy:[215,440],label:'小屋'},
-   {map:'court',hot:'field',id:'field',xy:[285,472],label:'我的田'},
+   {map:'home',hot:'hut',id:'hut',xy:[240,650],label:'小屋'},
+   {map:'home',hot:'field',id:'field',xy:[240,336],label:'我的田'},
    {map:'east',hot:'copy',id:'copy',xy:[220,320],texture:'bg_copy'},
    {map:'east',hot:'zen',id:'zen',xy:[388,390],texture:'bg_zen'},
    {map:'east',hot:'bamboo',id:'rain',xy:[245,584],texture:'bg_rain'},
