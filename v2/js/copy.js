@@ -1,12 +1,12 @@
 // 抄经堂：逐字点选 + 描红。纸上先显示淡红色底字（描红），按顺序点下方的字，墨字逐个落在格子里。
 // 句子只取 data/copy_lines.json（构建时已校验为 CBETA T0251 原文子串）。
 class CopyScene extends Phaser.Scene{
- constructor(key){super(key||'Copy');this.cfg={bg:'bg_copy',url:'data/copy_lines.json',idx:'copy_idx',count:'copied',task:'copy',amb:'hall',title:'抄经堂 · 抄一句'}}
+ constructor(key){super(key||'Copy');this.cfg={bg:'bg_copy',url:'data/copy_lines.json',idx:'copy_idx',count:'copied',task:'copy',amb:null,title:'抄经堂 · 抄一句'}}
  create(){
   this._dataClosed=false;this._dataLoadVersion=(this._dataLoadVersion||0)+1;this.data=null;this.line=null;
   const C=this.cfg;this.W=320;this.H=320;this.add.image(0,0,C.bg).setOrigin(0);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
-  this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient(C.amb);Sfx.music(C.task);
+  this.cameras.main.fadeIn(350,10,8,6);if(C.amb)Sfx.ambient(C.amb);else Sfx.stopAmbient();Sfx.music(C.task);
   Game.ui.mgOpen(C.title,'按顺序轻触下方的字，把这一句抄到纸上',[]);
   this.paper=document.createElement('div');this.paper.id='copyPaper';document.getElementById('mg').appendChild(this.paper);
   Game.ui.onMgBtn=id=>{if(id==='retry')this.loadData();else if(id==='next'&&!this.free)this.loadLine(1);else this.onBtn&&this.onBtn(id)};

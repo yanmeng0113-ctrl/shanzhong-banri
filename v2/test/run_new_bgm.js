@@ -1,0 +1,59 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require(require.resolve('playwright',{paths:[path.resolve(__dirname,'../../test')]}));
+const base=new URL(process.argv[2]||'http://127.0.0.1:18972/');
+if(base.username||base.password||!['127.0.0.1','localhost','yunqi-shanzhong-v2.vercel.app'].includes(base.hostname))throw Error('Only localhost or the original v2 production host is allowed');
+const production=base.hostname==='yunqi-shanzhong-v2.vercel.app';if(production&&base.protocol!=='https:')throw Error('Production requires HTTPS');
+const prefix='new-bgm-'+(production?'live':'local')+'-'+Date.now(),out=path.resolve(__dirname,'../../shots');fs.mkdirSync(out,{recursive:true});
+const reportFile=path.join(out,prefix+'-report.json'),report={ok:false,base:base.href,fixture:'Fresh isolated contexts with dev namespace; world restarts only establish scene preconditions. Login, map activity, copy character, mute and exit use real mouse/touch. Loop boundary is a controlled seek, not a natural full-period wait or real iPhone test.',cases:{}};
+(async()=>{let browser,ctx,page,R;try{
+ browser=await chromium.launch();
+ const views=production?[['desktop',1280,800],['mobile375',375,667],['landscape',1024,572]]:[['desktop',1280,800],['mobile390',390,844],['mobile375',375,667]];
+ for(const [label,width,height]of views){
+  R=report.cases[label]={ok:false,states:{},errors:[],failedRequests:[],responses:[],shots:{}};
+  const observed=R;
+  const touch=width<500;ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch});
+  await ctx.addInitScript(()=>{
+   const Native=window.Audio;window.__newBgm={media:[],sources:new WeakMap()};
+   function Observed(...a){const m=new Native(...a);__newBgm.media.push(m);return m;}Observed.prototype=Native.prototype;Object.setPrototypeOf(Observed,Native);window.Audio=Observed;
+   const P=(window.AudioContext||window.webkitAudioContext).prototype,f=P.createMediaElementSource;
+   P.createMediaElementSource=function(m){const s=f.call(this,m);__newBgm.sources.set(m,s);return s;};
+  });
+  page=await ctx.newPage();page.setDefaultTimeout(30000);
+  page.on('pageerror',e=>observed.errors.push('pageerror '+e.message));page.on('console',m=>{if(m.type()==='error')observed.errors.push('console '+m.text());});
+  page.on('response',r=>{if(r.url().includes('/audio/bgm/'))observed.responses.push({url:r.url(),status:r.status()});if(r.status()>=400)observed.errors.push('HTTP '+r.status()+' '+r.url());});
+  page.on('requestfailed',r=>observed.failedRequests.push({url:r.url(),error:r.failure()?.errorText,type:r.resourceType()}));
+  const click=async sel=>{const e=page.locator(sel).first();if(touch)await e.tap();else await e.click();};
+  const shot=async name=>{const f=path.join(out,prefix+'-'+label+'-'+name+'.png');await page.screenshot({path:f});R.shots[name]=f;};
+  const snapshot=()=>page.evaluate(()=>({music:Sfx.audioState(),map:__world?.mapId,mg:Game.mg,ambient:Sfx.ambKind,active:__newBgm.media.filter(a=>a.getAttribute('src')&&!a.paused).map(a=>({src:a.getAttribute('src'),time:a.currentTime,duration:a.duration,error:a.error?.code||null}))}));
+  const playing=async(scene,file)=>{
+   await page.waitForFunction(({scene,file})=>Sfx.musicId===scene&&Sfx.recordedMusic?.status==='playing'&&Sfx.recordedMusic.src.endsWith(file),{scene,file},{timeout:45000});
+   await page.evaluate(file=>{const m=__newBgm.media.find(a=>a.getAttribute('src')?.endsWith(file)&&!a.paused),ac=Sfx.ctx();if(!m)throw Error('Missing media');const a=ac.createAnalyser();a.fftSize=2048;__newBgm.sources.get(m).connect(a);window.__newBgm.sourceMeter=a;if(!__newBgm.masterMeter){const master=ac.createAnalyser();master.fftSize=2048;Sfx.out().connect(master);__newBgm.masterMeter=master;}},file);
+   await page.waitForFunction(()=>{return [__newBgm.sourceMeter,__newBgm.masterMeter].every(a=>{const b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);return b.some(v=>Math.abs(v)>1e-5);});},null,{timeout:15000});
+   const s=await snapshot();assert.equal(s.active.length,1);assert.equal(s.active[0].error,null);assert.equal(s.music.context,'running');assert.equal(s.music.lastMusicFailure,null);R.states[scene]=s;return s;
+  };
+  const fixture=async map=>{await page.evaluate(map=>{if(Store.NS!=='yq2t_')throw Error('Unsafe namespace');window.__oldHero=__world.hero;Game.game.scene.getScene('World').scene.restart({map,spawn:{x:240,y:600,face:'up'}});},map);await page.waitForFunction(map=>__world.mapId===map&&__world.hero&&__world.hero!==__oldHero,map,{timeout:30000});if(await page.locator('#daoGuide').isVisible())await click('#daoSkip');};
+  const u=new URL(base);u.search='?dev&days=8&date=2026-11-16&hour=10';await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__booted,null,{timeout:60000});assert.equal(await page.evaluate(()=>Store.NS),'yq2t_');
+  assert.equal(await page.evaluate(()=>Sfx.ctx()),null);assert.equal(await page.evaluate(()=>__newBgm.media.length),0);assert.equal(R.responses.length,0);
+  await page.fill('#nick','听山客');await click('#enter');if(await page.locator('#lookPicker').isVisible()){await click('[data-look-id="m_short"]');await click('#lookConfirm');}
+  await page.waitForFunction(()=>Game.started&&window.__world?.hero,null,{timeout:60000});for(const sel of ['#tripSkip','#coachOk','#daoSkip'])if(await page.locator(sel).isVisible())await click(sel);
+  await click('#btnMap');await page.locator('#map').waitFor({state:'visible'});await click('#map [data-close="map"]');
+  for(const [scene,file]of [['outer','outer-loop-v1.mp3'],['home','home-loop-v1.mp3']]){await fixture(scene);await playing(scene,file);await shot(scene);}
+  await fixture('east');await playing('east','xinjing-trim40-loop-v2.mp3');
+  await click('#btnMap');await click('#mapBody .mpAct[data-map="east"][data-hot="copy"]');await page.waitForFunction(()=>Game.mg==='copy'&&window.__copy?.line,null,{timeout:90000});
+  await playing('copy','copy-loop-v1.mp3');assert.equal(await page.evaluate(()=>Sfx.ambKind),null);
+  const n=await page.evaluate(()=>__copy.tiles.findIndex(t=>t.c===[...__copy.line.text][0]));await click('#copyPaper .tile[data-n="'+n+'"]');assert.equal(await page.evaluate(()=>__copy.k),1);await shot('copy');
+  await click('#mgMute');await page.waitForFunction(()=>Sfx.muted&&Sfx.out().gain.value<.001);await page.waitForFunction(()=>{const a=__newBgm.masterMeter,b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);return b.every(v=>Math.abs(v)<1e-6);});R.states.muted=await snapshot();
+  await click('#mgMute');await page.waitForFunction(()=>!Sfx.muted&&Sfx.out().gain.value>.99);await playing('copy','copy-loop-v1.mp3');
+  await page.waitForFunction(()=>{const a=__newBgm.media.find(a=>a.getAttribute('src')?.endsWith('copy-loop-v1.mp3')&&!a.paused);return a&&a.buffered.length&&a.buffered.end(a.buffered.length-1)>a.duration-.1;},null,{timeout:60000});
+  await page.evaluate(()=>{const a=__newBgm.media.find(a=>a.getAttribute('src')?.endsWith('copy-loop-v1.mp3')&&!a.paused);a.currentTime=a.duration-.35;});
+  await page.waitForFunction(()=>__newBgm.media.some(a=>a.getAttribute('src')?.endsWith('copy-loop-v1.mp3')&&!a.paused&&a.currentTime<1.5),null,{timeout:6000});R.states.controlledLoop=await snapshot();
+  await click('#mgExit');await page.waitForFunction(()=>!Game.mg);await playing('east','xinjing-trim40-loop-v2.mp3');
+  for(const [scene,file]of [['court','dabei-loop.mp3'],['dao','kongshan-gui.mp3'],['home','home-loop-v1.mp3']]){await fixture(scene);await playing(scene,file);}
+  await click('#btnExit');await click('#exitAccept');await page.locator('#login').waitFor({state:'visible'});assert.equal(await page.evaluate(()=>Game.started),false);assert.equal((await snapshot()).active.length,0);await shot('exit');
+  await ctx.close();ctx=null;page=null;
+  assert.deepEqual(R.errors,[]);const unexpected=R.failedRequests.filter(r=>!(r.error==='net::ERR_ABORTED'&&r.type==='media'&&r.url.includes('/audio/bgm/')));assert.deepEqual(unexpected,[]);R.abortedMediaRequests=R.failedRequests.filter(r=>r.error==='net::ERR_ABORTED');R.strictNetworkClear=R.failedRequests.length===0;R.ok=true;
+  fs.writeFileSync(reportFile,JSON.stringify(report,null,2));
+ }
+ report.ok=true;
+}catch(e){report.error=String(e.stack||e);if(page)await page.screenshot({path:path.join(out,prefix+'-failure.png')}).catch(()=>{});process.exitCode=1;}
+finally{if(ctx)await ctx.close();if(browser)await browser.close();fs.writeFileSync(reportFile,JSON.stringify(report,null,2));console.log(JSON.stringify({ok:report.ok,report:reportFile,error:report.error}));}})();

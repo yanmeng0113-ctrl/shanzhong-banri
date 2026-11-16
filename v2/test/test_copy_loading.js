@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 function boot(fetchImpl){
  const ui={info:'',buttons:[]},timers=new Map(),rendered=[],paper={classList:{},replaceChildren(){this.cleared=true},remove(){this.removed=true}};let nextTimer=0;
  const c={Phaser:{Scene:class{}},AbortController,Promise,fetch:fetchImpl,console,window:{},setTimeout(fn){const id=++nextTimer;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id),
-  document:{createElement:()=>paper,getElementById:()=>({appendChild(){}})},Sfx:{ambient(){},music(){}},Game:{ui:{mgInfo:s=>ui.info=s,mgBtns:b=>ui.buttons=b,mgOpen(t,s,b){ui.info=s;ui.buttons=b}}}};
+  document:{createElement:()=>paper,getElementById:()=>({appendChild(){}})},Sfx:{ambient(){},stopAmbient(){},music(){}},Game:{ui:{mgInfo:s=>ui.info=s,mgBtns:b=>ui.buttons=b,mgOpen(t,s,b){ui.info=s;ui.buttons=b}}}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/copy.js'),'utf8')+'\nglobalThis.Copy=CopyScene',c);
  const scene=new c.Copy();Object.assign(scene,{add:{image:()=>({setOrigin(){}})},fit(){},scale:{on(){},off(){}},events:{once(){}},cameras:{main:{fadeIn(){}}},loadLine(){rendered.push(this.data)}});
  return {scene,c,ui,timers,rendered,paper};

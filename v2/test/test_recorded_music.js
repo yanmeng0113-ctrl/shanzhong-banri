@@ -15,9 +15,26 @@ function boot({unlocked=true,deferred=false}={}){
  vm.createContext(context);vm.runInContext(music,context);
  return {A:context.Sfx,context,media,timers,events,notices,master,ac,nodes,qin,hud,controls,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
 }
-test('佛堂独立大悲咒循环，静室延续空山归，其他心经场景不换曲',()=>{
+test('三处新曲互相独立并保留其他录音映射',()=>{
+ const b=boot(),expected={home:'home-loop-v1.mp3',copy:'copy-loop-v1.mp3',outer:'outer-loop-v1.mp3',east:'xinjing-trim40-loop-v2.mp3',court:'dabei-loop.mp3',muyu:'dabei-loop.mp3',dao:'kongshan-gui.mp3',jingshi:'kongshan-gui.mp3'};
+ for(const [scene,file] of Object.entries(expected)){b.A.music(scene);assert.equal(b.A.recordedMusic?.src,'audio/bgm/'+file);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1,'切换返回后只能有一条背景录音')}
+ assert.equal(b.media.length,6);assert.deepEqual(Array.from(b.A.RECORDED_TRACKS.xinjing.scenes),['east']);
+});
+test('新曲媒体在首次手势内预解锁并在重入时复用',async()=>{
+ const b=boot();b.A.primeMusic();assert.equal(b.media.length,6);await Promise.resolve();
+ b.A.music('home');const home=b.media.find(a=>a.src==='audio/bgm/home-loop-v1.mp3');assert(home);
+ b.A.music('copy');assert.equal(home.paused,true);b.A.music('outer');b.A.music('home');assert.equal(b.media.length,6);assert.equal(home.paused,false);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1);
+});
+test('抄经堂仅播放配乐并停止原合成环境层，其他抄写场景沿用原环境',()=>{
+ const calls=[],c={Phaser:{Scene:class{}},Sfx:{ambient:id=>calls.push(['ambient',id]),stopAmbient:()=>calls.push(['stopAmbient']),music:id=>calls.push(['music',id])},Game:{ui:{mgOpen(){}}},document:{createElement:()=>({}),getElementById:()=>({appendChild(){}})}};
+ c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/copy.js'),'utf8')+'\nthis.CopyScene=CopyScene;',c);
+ const create=cfg=>{const s=new c.CopyScene();if(cfg)s.cfg={...s.cfg,...cfg};Object.assign(s,{add:{image:()=>({setOrigin(){}})},fit(){},scale:{on(){}},events:{once(){}},cameras:{main:{fadeIn(){}}},loadData(){}});s.create();};
+ create();assert.deepEqual(calls,[['stopAmbient'],['music','copy']]);calls.length=0;
+ create({task:'qingjing',amb:'forest'});assert.deepEqual(calls,[['ambient','forest'],['music','qingjing']]);
+});
+test('佛堂独立大悲咒循环，静室延续空山归，抄经堂使用新曲',()=>{
  const b=boot();b.A.music('home');const x=b.media[0];b.A.music('muyu');assert.equal(b.A.recordedMusic.src,'audio/bgm/dabei-loop.mp3');const hall=b.media.at(-1);assert.equal(hall.loop,true);assert.equal(x.paused,true);
- b.A.music('copy');assert.equal(b.A.recordedMusic.src,'audio/bgm/xinjing-trim40-loop-v2.mp3');assert.equal(hall.paused,true);
+ b.A.music('copy');assert.equal(b.A.recordedMusic.src,'audio/bgm/copy-loop-v1.mp3');assert.equal(hall.paused,true);
  b.A.music('dao');const dao=b.media.at(-1);b.A.music('jingshi');assert.equal(b.A.recordedMusic.src,'audio/bgm/kongshan-gui.mp3');assert.equal(b.media.at(-1),dao);assert.equal(dao.paused,false);
 });
 
@@ -39,18 +56,18 @@ test('沿用未剪辑心经的原有增益与历史整曲响度匹配',()=>{
 });
 test('首个玩家解锁前不创建媒体，录音经总音量总线且按地图复用',()=>{
  const locked=boot({unlocked:false});locked.A.music('home');assert.equal(locked.media.length,0);
- const b=boot();b.A.music('home');assert.equal(b.media.length,1);const a=b.media[0];assert.equal(a.preload,'none');assert.equal(a.loop,true);assert.equal(a.src,'audio/bgm/xinjing-trim40-loop-v2.mp3');
+ const b=boot();b.A.music('east');assert.equal(b.media.length,1);const a=b.media[0];assert.equal(a.preload,'none');assert.equal(a.loop,true);assert.equal(a.src,'audio/bgm/xinjing-trim40-loop-v2.mp3');
  assert.equal(a.source.links.length,1);assert(a.source.links[0].links.includes(b.master));assert.equal(b.A.recordedMusic.status,'playing');assert.match(b.notices[0],/背景唱诵.*心经.*非同步跟唱/);
  b.A.music('east');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'east');assert.equal(b.notices.length,1);
  b.A.music('fishing');assert.equal(b.A.musicId,'east');assert.equal(a.paused,false);
 });
-test('家园抄经堂与东院复用心经，界面暂停后可恢复',()=>{
- const b=boot();b.A.music('home');const a=b.media[0];b.A.music('copy');assert.equal(b.media.length,1);assert.equal(b.A.recordedMusic.id,'copy');assert.equal(a.paused,false);
- b.A.music('east');assert.equal(a.paused,false);assert.equal(b.media.length,1);assert.equal(b.A.recordedMusic.id,'east');
- b.A.pauseMusicRecording(true);assert.equal(a.paused,true);b.A.pauseMusicRecording(false);assert.equal(a.paused,false);b.A.music('home');assert.equal(b.media.length,1);
+test('家园抄经堂与东院各用独立曲目，界面暂停后可恢复',()=>{
+ const b=boot();b.A.music('home');const home=b.media[0];b.A.music('copy');const copy=b.media[1];assert.equal(b.media.length,2);assert.equal(b.A.recordedMusic.id,'copy');assert.equal(home.paused,true);assert.equal(copy.paused,false);
+ b.A.music('east');const east=b.media[2];assert.equal(copy.paused,true);assert.equal(b.media.length,3);assert.equal(b.A.recordedMusic.id,'east');
+ b.A.pauseMusicRecording(true);assert.equal(east.paused,true);b.A.pauseMusicRecording(false);assert.equal(east.paused,false);b.A.music('home');assert.equal(b.media.length,3);assert.equal(home.paused,false);assert.equal(east.paused,true);
 });
 test('进入佛堂时同时停止此前正在淡出的录音与合成音乐',()=>{
- const b=boot();b.A.music('outer');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);const playing=b.nodes.filter(n=>n.started&&!n.stopped);assert(playing.length>0);
+ const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);const playing=b.nodes.filter(n=>n.started&&!n.stopped);assert(playing.length>0);
  b.A.music('muyu');assert.equal(oldBus.disconnected,true);assert(playing.every(n=>n.stopped));assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.id,'muyu');assert.equal(b.media.length,2);assert.equal(a.paused,true);assert.equal(b.media[1].source.links.length,1);
 });
 test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
@@ -58,7 +75,7 @@ test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
  b.A.music('home');assert.equal(dao.paused,true);assert.equal(dao.src,undefined);assert.equal(b.media.length,2);assert.equal(b.media[0],recording);assert.equal(recording.paused,false);
 });
 test('进入本批场景时也停止早先仍在淡出的无关配乐',()=>{
- const b=boot();b.A.music('outer');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);b.A.music('copy');assert.equal(oldBus.disconnected,true);assert.equal(a.paused,false);assert.equal(b.media.length,1);assert.equal(a.source.links.length,1);assert.equal(b.A.recordedMusic.id,'copy');
+ const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);b.A.music('copy');assert.equal(oldBus.disconnected,true);assert.equal(a.paused,true);assert.equal(b.media.length,2);assert.equal(b.media[1].source.links.length,1);assert.equal(b.A.recordedMusic.id,'copy');
 });
 test('佛堂无声练习后旧播放拒绝不得禁用背景录音',async()=>{
  const b=boot({deferred:true});b.A.music('home');const reject=b.media[0].reject;b.A.music('muyu');b.A.pauseMusicRecording(true);reject(new Error('AbortError'));await Promise.resolve();assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.status,'paused-for-practice');assert.equal(b.A.musicError,null);b.A.music('home');assert.equal(b.media.length,2);
@@ -91,19 +108,19 @@ test('场景古琴音接入场景总线，进入佛堂立即断开',()=>{
  const b=boot();b.A.music('jingshi');b.flush();assert.equal(b.qin.length,0);b.A.music('dao');b.media[0].onerror();b.flush();assert.equal(b.qin.length,1);const bus=b.qin[0].opts.out;assert(bus&&bus.links.length>0);assert.equal(bus.disconnected,undefined);b.A.music('muyu');assert.equal(bus.disconnected,true);
 });
 test('两首录音分别失败回退，互不禁用',()=>{
- const a=boot();a.A.music('dao');a.media[0].onerror();assert.equal(a.A.musicId,'dao');assert.equal(a.A.recordedMusic,null);a.A.music('home');assert.equal(a.media[1].src,'audio/bgm/xinjing-trim40-loop-v2.mp3');
+ const a=boot();a.A.music('dao');a.media[0].onerror();assert.equal(a.A.musicId,'dao');assert.equal(a.A.recordedMusic,null);a.A.music('home');assert.equal(a.media[1].src,'audio/bgm/home-loop-v1.mp3');
  const b=boot();b.A.music('home');b.media[0].onerror();assert.equal(b.A.recordedMusic,null);b.A.music('dao');assert.equal(b.media[1].src,'audio/bgm/kongshan-gui.mp3');
 });
 test('录音播放超时只回退当前音源，旧播放回调不得影响新场景',async()=>{
- const b=boot({deferred:true});b.A.music('dao');const stale=b.media[0].reject;b.A.music('home');assert.equal(b.media[0].paused,true);stale(Error('AbortError'));await Promise.resolve();assert.equal(b.A.recordedMusic.src,'audio/bgm/xinjing-trim40-loop-v2.mp3');assert.equal(b.A.musicError,null);b.expire(20000);assert.equal(b.A.musicId,'home');assert.equal(b.A.recordedMusic,null);b.A.music('dao');assert.equal(b.media.length,2);assert.equal(b.media[0].src,'audio/bgm/kongshan-gui.mp3');
+ const b=boot({deferred:true});b.A.music('dao');const stale=b.media[0].reject;b.A.music('home');assert.equal(b.media[0].paused,true);stale(Error('AbortError'));await Promise.resolve();assert.equal(b.A.recordedMusic.src,'audio/bgm/home-loop-v1.mp3');assert.equal(b.A.musicError,null);b.expire(20000);assert.equal(b.A.musicId,'home');assert.equal(b.A.recordedMusic,null);b.A.music('dao');assert.equal(b.media.length,2);assert.equal(b.media[0].src,'audio/bgm/kongshan-gui.mp3');
 });
-test('已播放媒体跨地图复用不依赖重复playing事件',async()=>{
- const b=boot();b.A.music('outer');assert.equal(b.A.recordedMusic.status,'playing');const a=b.media[0];
- b.A.music('home');await Promise.resolve();assert.equal(b.media.length,1);assert.equal(a.paused,false);assert.equal(b.A.recordedMusic.id,'home');assert.equal(b.A.recordedMusic.status,'playing');
- b.A.music('east');await Promise.resolve();assert.equal(b.A.recordedMusic.id,'east');assert.equal(b.A.recordedMusic.status,'playing');
+test('共享大悲咒跨小院佛堂复用不依赖重复playing事件',async()=>{
+ const b=boot();b.A.music('court');assert.equal(b.A.recordedMusic.status,'playing');const a=b.media[0];
+ b.A.music('muyu');await Promise.resolve();assert.equal(b.media.length,1);assert.equal(a.paused,false);assert.equal(b.A.recordedMusic.id,'muyu');assert.equal(b.A.recordedMusic.status,'playing');
+ b.A.music('court');await Promise.resolve();assert.equal(b.A.recordedMusic.id,'court');assert.equal(b.A.recordedMusic.status,'playing');
 });
 test('录音解码或网络失败回退程序音乐，后续不重复请求坏录音',()=>{
- const b=boot();b.A.music('home');const a=b.media[0];a.onerror();assert.equal(b.A.recordedMusic,null);assert.equal(b.A.musicId,'home');assert.match(b.A.musicError,/程序配乐/);b.A.music('east');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'east');b.flush();assert.equal(a.paused,true);
+ const b=boot();b.A.music('home');const a=b.media[0];a.onerror();assert.equal(b.A.recordedMusic,null);assert.equal(b.A.musicId,'home');assert.match(b.A.musicError,/程序配乐/);b.A.music('home');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'home');b.flush();assert.equal(a.paused,true);
 });
 test('暂停或切图导致的旧播放拒绝不错误禁用录音',async()=>{
  const b=boot({deferred:true});b.A.music('home');const a=b.media[0],reject=a.reject;b.A.pauseMusicRecording(true);b.A.pauseMusicRecording(false);reject(new Error('AbortError'));await Promise.resolve();assert.equal(b.A.musicError,null);assert.equal(b.A.musicId,'home');assert.equal(b.media.length,1);
@@ -139,11 +156,11 @@ test('权限拒绝保留当前媒体，后续手势可重试而非禁用音轨',
  assert.equal(b.A.recordedMusic.status,'awaiting-gesture');assert.equal(media.src,'audio/bgm/dabei-loop.mp3');b.A.retryMusic();assert.equal(b.media.length,1);media.resolve();await Promise.resolve();assert.equal(b.A.recordedMusic.status,'playing');
 });
 test('已停止的同一音轨重新进入时复用媒体与来源节点',()=>{
- const b=boot();b.A.music('home');const first=b.media[0],source=first.source;b.A.musicOff(0);b.A.music('copy');assert.equal(b.media.length,1);assert.equal(b.media[0],first);assert.equal(first.source,source);assert.equal(first.paused,false);
+ const b=boot();b.A.music('home');const first=b.media[0],source=first.source;b.A.musicOff(0);b.A.music('home');assert.equal(b.media.length,1);assert.equal(b.media[0],first);assert.equal(first.source,source);assert.equal(first.paused,false);
 });
-test('点击内预解锁仅使用零值PCM，三首录音各复用一个媒体实例',async()=>{
- const b=boot();b.A.primeMusic();assert.equal(b.media.length,3);for(const media of b.media){const bytes=Buffer.from(media.src.split(',')[1],'base64');assert.equal(bytes.length,364);assert.equal(bytes.readUInt32LE(40),320);assert(bytes.subarray(44).every(x=>x===0));assert.equal(media.source.links.length,0)}
- await Promise.resolve();assert(b.media.every(m=>m.paused));b.A.music('home');b.A.music('dao');b.A.music('muyu');assert.equal(b.media.length,3);
+test('点击内预解锁仅使用零值PCM，六首录音各复用一个媒体实例',async()=>{
+ const b=boot();b.A.primeMusic();assert.equal(b.media.length,6);for(const media of b.media){const bytes=Buffer.from(media.src.split(',')[1],'base64');assert.equal(bytes.length,364);assert.equal(bytes.readUInt32LE(40),320);assert(bytes.subarray(44).every(x=>x===0));assert.equal(media.source.links.length,0)}
+ await Promise.resolve();assert(b.media.every(m=>m.paused));for(const scene of ['home','copy','outer','east','dao','muyu'])b.A.music(scene);assert.equal(b.media.length,6);
 });
 test('预解锁的迟到回调不能暂停已经进入的场景音乐',async()=>{
  const b=boot();b.A.primeMusic();b.A.music('muyu');await Promise.resolve();assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media[2].paused,false);assert.equal(b.media[2].source.links.length,1);
@@ -162,9 +179,9 @@ test('小院与佛堂共享同一大悲咒媒体及进度，双向切换不中�
  b.A.music('muyu');assert.equal(b.media.length,1);assert.equal(a.currentTime,73);assert.equal(a.paused,false);assert.equal(b.A.recordedMusic.id,'muyu');
  b.A.music('court');assert.equal(b.media.length,1);assert.equal(a.currentTime,73);assert.equal(a.paused,false);assert.equal(b.A.recordedMusic.id,'court');assert.equal(a.loop,true);assert.equal(a.playCount,plays);
 });
-test('家园保留心经映射和原小院程序回退',()=>{
+test('家园使用独立配乐并保留原小院程序回退',()=>{
  const maps=fs.readFileSync(path.join(__dirname,'../js/maps.js'),'utf8');assert.match(maps,/home:\{[^\n]*music:'home'/);
- const b=boot();b.A.music('home');assert.equal(b.A.recordedMusic.src,'audio/bgm/xinjing-trim40-loop-v2.mp3');assert.equal(JSON.stringify(b.A.MUSIC.home).replace('我的家园','云栖小院'),JSON.stringify(b.A.MUSIC.court));
+ const b=boot();b.A.music('home');assert.equal(b.A.recordedMusic.src,'audio/bgm/home-loop-v1.mp3');assert.equal(JSON.stringify(b.A.MUSIC.home).replace('我的家园','云栖小院'),JSON.stringify(b.A.MUSIC.court));
  b.media[0].onerror();assert.equal(b.A.musicId,'home');assert.equal(b.A.recordedMusic,null);assert(b.nodes.some(n=>n.started&&!n.stopped));
 });
 test('小院大悲咒失败、超时及创建失败安静保留场景，可跨佛堂重试',async()=>{

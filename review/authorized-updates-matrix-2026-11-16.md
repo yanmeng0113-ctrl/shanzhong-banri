@@ -1,5 +1,7 @@
 # 已授权更新实现与验证矩阵
 
+> 后续三处音乐批次见 [三处原创 BGM 接入与发布记录](new-bgm-2026-11-16.md)：已实际用现有 seed-audio-1.0 创作版生成并接入 home/copy/outer，原件及私有备份保留。本地 512 项 Node、12 项构建及三尺寸音乐/旧回归已验证，生产发布回执以该新报告为准。下文关于 GenBGM 未核和三曲未生成的文字属于 2a119a8/f6d6995 历史快照，不再作为本次认证或音乐状态。
+
 > 2026-11-16 后续本机批次：[有限冷启动定位与审计修补](loading-and-audit-remediation-2026-11-16.md)。只改构建、测试和台账，运行时仍等同2a119a8；无新部署。过期家园/媒体探针已校正，构建排除两份旧心经但源音保留；三秒目标与三处新音乐仍未完成。老板最新确认音频来源版权均已解决，不再以版权待核作为阻塞；GenBGM凭据/额度/费用另行区分。
 
 北京时间 2026-11-16。本表是当前状态入口，保留 HANDOFF、FIXPLAN、FEEDBACK-CLOSURE 和 PROGRESS 的历史正文；历史“待测/未部署”不能直接解释为当前状态。本轮基线产品 `fcb0955`、文档 `1f9567d`，新产品 `2a119a8925fb6a003eb7428e30b2d27cec776041` 已推送wip-1112。预览 [zkytgk2qk](https://yunqi-shanzhong-v2-zkytgk2qk-yanmeng0113-1576.vercel.app/)，`dpl_C9BKbzuKai736Y44GosghkSrW8TR`、READY、target=preview。本轮没有更换三处新 BGM、没有提升生产、没有合并 main。
