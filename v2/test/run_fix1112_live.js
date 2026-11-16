@@ -24,8 +24,10 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   ['short375x667',{width:375,height:667},true],
   ['landscape1024',{width:1024,height:572},false],
  ];
+ const selected=process.env.VIEWPORT?vps.filter(([name])=>name===process.env.VIEWPORT):vps;
+ if(!selected.length)throw Error('未知VIEWPORT');report.selectedViewports=selected.map(([name])=>name);
 
- for(const [name,vp,mob] of vps){
+ for(const [name,vp,mob] of selected){
   activeName=name;
   const ctx=activeContext=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
   const pg=activePage=await ctx.newPage();ctx.setDefaultTimeout(25000);
@@ -39,10 +41,16 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   const info=()=>pg.evaluate(()=>document.getElementById('mgInfo')?document.getElementById('mgInfo').innerText:'');
   const tapWorld=async(scene,x,y)=>{
    const p=await pg.evaluate(([s,x,y])=>{
-    const sc=Game.game.scene.getScene(s),c=sc.cameras.main,r=document.querySelector('#game canvas').getBoundingClientRect();
-    return{x:r.left+(x-c.worldView.x)*c.zoom,y:r.top+(y-c.worldView.y)*c.zoom};
+    const sc=Game.game.scene.getScene(s),c=sc.cameras.main,canvas=Game.game.canvas,r=canvas.getBoundingClientRect();
+    const sx=r.width/sc.scale.width,sy=r.height/sc.scale.height;
+    const logical={x:c.x+(x-c.worldView.x)*c.zoom,y:c.y+(y-c.worldView.y)*c.zoom};
+    const screen={x:r.left+logical.x*sx,y:r.top+logical.y*sy};
+    const back=c.getWorldPoint(logical.x,logical.y),error=Math.hypot(back.x-x,back.y-y);
+    if(!Number.isFinite(error)||error>.75||document.elementFromPoint(screen.x,screen.y)!==canvas)throw Error('真实画布点击点校验失败');
+    return {...screen,geometry:{scene:s,world:{x,y},camera:{x:c.x,y:c.y,width:c.width,height:c.height,zoom:c.zoom},canvas:{x:r.left,y:r.top,width:r.width,height:r.height},scale:{x:sx,y:sy},roundTripError:error}};
    },[scene,x,y]);
    if(mob)await pg.touchscreen.tap(p.x,p.y);else await pg.mouse.click(p.x,p.y);
+   (R.canvasClicks||(R.canvasClicks=[])).push(p);
    return p;
   };
   const dismiss=async()=>{
@@ -86,22 +94,24 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   R.date.taskSub=await pg.evaluate(()=>document.getElementById('taskSub').innerText);
   R.shots={date:await shot('date-daily')};
   await pg.locator('#bag .x').click();await sleep(200);
+  // 正常地图入口先准备延迟地图资源；不能用 scene.restart 绕过真实资源前置。
+  await click('#btnMap');await pg.locator('#map').waitFor({state:'visible',timeout:60000});await click('#map [data-close="map"]');
 
   // 无 ?date= 时应为当天北京日期（本机跑在 Asia/Shanghai，2026-11-12）
   // 另开评估不破坏当前存档：只测函数
 
   // —— Z1 药圃 ——
-  await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='dao'&&__world.hero,null,{timeout:15000});
+  await pg.evaluate(()=>{window.__p0OldHero=__world.hero;__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
+  await pg.waitForFunction(()=>__world&&__world.mapId==='dao'&&__world.hero&&__world.hero!==__p0OldHero&&__world.scene.isActive(),null,{timeout:15000});
   await sleep(700);await dismiss();
   await pg.evaluate(()=>Game.startMinigame('herb'));
-  await pg.waitForFunction(()=>window.__herb,null,{timeout:10000});
+  const herbWaitStarted=Date.now();await pg.waitForFunction(()=>window.__herb&&Game.mg==='herb'&&Game.game.scene.isActive('Herb'),null,{timeout:60000});R.herbReadyWaitMs=Date.now()-herbWaitStarted;
   await sleep(600);
   // 未选种子点空地
   const beds=await pg.evaluate(()=>__herb.beds);
   await tapWorld('Herb',(beds[1][0]+beds[1][2])/2,(beds[1][1]+beds[1][3])/2);
   await sleep(400);
-  R.herb={noSelToast:await toastLast(),selBefore:await pg.evaluate(()=>__herb.sel)};
+  R.herb={noSelToast:await toastLast(),selBefore:await pg.evaluate(()=>__herb.sel),plotBefore:await pg.evaluate(()=>Dao.plots()[1])};
   // 选薄荷（真实点 UI）
   await click('#mgPick .pk[data-k="mint"]');
   await sleep(300);
@@ -149,7 +159,13 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   const mintTea=pg.locator('#mgPick .pk').filter({hasText:'薄荷茶'}).first();
   if(await mintTea.count()){if(mob)await mintTea.tap();else await mintTea.click();await sleep(300);
    if(await pg.locator('#mgBtnRow button[data-id="make"]').count()){await btn('make');await sleep(300);
-    for(let i=0;i<7;i++){await tapWorld('Dan',160,190);await sleep(180)}
+    for(let i=0;i<6;i++){
+     const before=await pg.evaluate(()=>({state:__dan.state,n:__dan.n,goal:__dan.goal}));
+     if(before.state!=='work'||before.n!==i||before.goal!==6)throw Error('丹房点击前进度异常：'+JSON.stringify(before));
+     await tapWorld('Dan',160,190);
+     await pg.waitForFunction(n=>__dan.n===n,i+1,{timeout:3000});
+    }
+    await pg.waitForFunction(()=>__dan.state==='done'&&Dao.inv().goods.tea_mint===1,null,{timeout:3000});
     await sleep(1200);
    }
   }
@@ -264,10 +280,10 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   R.ok={
    date:!!(R.date&&R.date.ok),
    herbPlant:/种下薄荷/.test(R.herb.plantToast||'')&&R.herb.afterPlant&&R.herb.afterPlant.p,
-   herbNoSel:/先从左侧选一种种子/.test(R.herb.noSelToast||''),
+   herbNoSel:R.herb.selBefore==null&&R.herb.plotBefore==null&&/先选择一种种子/.test(R.herb.noSelToast||''),
    herbWater:R.herb.afterWater&&R.herb.afterWater.water,
    herbHarvest:R.herb.afterHarvest&&R.herb.afterHarvest.count>=2,
-   herbDan:R.herb.dan&&R.herb.dan.goods&&(R.herb.dan.goods.tea_mint>0||/薄荷茶|做好/.test(R.herb.dan.info||'')||/做好/.test(R.herb.dan.toast||'')),
+   herbDan:!!(R.herb.dan&&R.herb.dan.goods&&R.herb.dan.goods.tea_mint===1),
    slipFirst:R.slip.first&&R.slip.first.shown&&(R.slip.first.book||[]).length>=1,
    slipSecond:/今日已求/.test(R.slip.second&&R.slip.second.toast||'')||/今日已求/.test(R.slip.second&&R.slip.second.ch||''),
    slipMap:!!(R.slip.mapActs&&R.slip.mapActs.hasQiuqian)||(R.slip.act&&/求签/.test(R.slip.act)),
@@ -279,7 +295,7 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
   await ctx.close();activeContext=null;activePage=null;
  }
  await b.close();
- const all=vps.every(([n])=>report[n]&&Object.values(report[n].ok||{}).every(Boolean));report.ok=all;
+ const all=selected.every(([n])=>report[n]&&Object.values(report[n].ok||{}).every(Boolean));report.ok=all;
  fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
  console.log(JSON.stringify(report,null,2));
  console.log('ALL_OK',all);
