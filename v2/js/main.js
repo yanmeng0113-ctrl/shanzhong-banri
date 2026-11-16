@@ -49,7 +49,7 @@ class BootScene extends Phaser.Scene{
   ['jingchuang','xianglu','stove','plot','h_seed','h_young','h_mint','h_ju','h_ai','h_jyh','p_tea','p_sachet','p_herb','p_seed','p_basket'].forEach(k=>this.load.image('spr_'+k,'assets/spr/'+k+'.png'));
   this.load.image('npc_daozhang','assets/spr/daozhang_npc.png');
  }
- create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);Game.assetGate=AssetGate.create(this);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent='游戏资源未能载入，请检查网络后刷新页面'}else{bar.value=100;status.textContent='准备就绪'}Game.ui.showLogin(true)}
+ create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);Game.assetGate=AssetGate.create(this);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent='游戏资源未能载入，请检查网络后刷新页面'}else{bar.value=100;status.textContent='准备就绪'}Dao.loadDaily();Game.ui.showLogin(true)}
 }
 const $=id=>document.getElementById(id);
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -375,9 +375,9 @@ $('exitCancel').onclick=()=>Game.cancelExit();$('exitAccept').onclick=()=>Game.e
 $('coachOk').onclick=e=>{e.stopPropagation();Sfx.ui();Game.coachDone()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='map')Game.closeMap();else $(b.dataset.close).classList.add('hidden')});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['robe','fish','task','dao','slip'].forEach(t=>$('tab-'+t).classList.toggle('hidden',b.dataset.tab!==t))});
-$('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();$('qian').classList.add('hidden')};
+$('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('qian')};
 $('qian').addEventListener('pointerdown',e=>e.stopPropagation());
-$('slipClose').onclick=e=>{e.stopPropagation();Sfx.ui();$('slip').classList.add('hidden')};
+$('slipClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('slip')};
 $('slip').addEventListener('pointerdown',e=>e.stopPropagation());
 $('resClose').onclick=e=>{e.stopPropagation();Sfx.ui();Game.ui.closeResult()};
 $('result').addEventListener('pointerdown',e=>e.stopPropagation());

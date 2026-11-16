@@ -4,12 +4,15 @@ const assert=require('assert');
 const source=fs.readFileSync(require('path').join(__dirname,'../js/main.js'),'utf8').split('\nconst $=')[0];
 function boot(saved=null){
  const nodes={loadStatus:{textContent:''},loadProgress:{value:0,removeAttribute(){this.value=null}}};
- const events={},images=[];
+ const events={},images=[];let dailyLoads=0;
  class Scene { constructor(){this.load={imageLoadType:'XHR',on:(name,fn)=>{events[name]=fn},off:(name)=>{delete events[name]},image:(key,path)=>images.push({key,path,mode:this.load.imageLoadType}),spritesheet:(key,path)=>images.push({key,path})};this.scale={width:1280,height:800};this.add={text:()=>({setOrigin(){return this},setText(){}})};}}
  const MAPS=Object.fromEntries(['foot','outer','court','east','dao','home'].map(id=>[id,{key:'map_'+id}]));
- const context={Phaser:{Scene},MAPS,AssetGate:{create(){return {}}},window:{},document:{getElementById:id=>nodes[id]},Look:{choices:[]},FISH:[],Game:{lastLocation(){return saved?{map:saved}:null},ui:{showLogin(){}}}};
+ const context={Phaser:{Scene},MAPS,Dao:{loadDaily(){dailyLoads++;return Promise.resolve(true)}},AssetGate:{create(){return {}}},window:{},document:{getElementById:id=>nodes[id]},Look:{choices:[]},FISH:[],Game:{lastLocation(){return saved?{map:saved}:null},ui:{showLogin(){}}}};
  vm.createContext(context);vm.runInContext(source+'\nthis.BootScene=BootScene;',context);
- const scene=new context.BootScene();scene.preload();return {nodes,events,images,context,scene};
+ const scene=new context.BootScene();scene.preload();return {nodes,events,images,context,scene,dailyLoads:()=>dailyLoads};
+}
+{
+ const f=boot();f.scene.create();assert.equal(f.dailyLoads(),1,'启动非阻塞预取签文，直接扫叶也能使用寄语库');
 }
 const maps=['map_foot','map_outer','map_court','map_east','map_dao','map_home'];
 {

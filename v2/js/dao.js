@@ -14,6 +14,8 @@ const REACT={
  master:g=>g.startsWith('tea')?['（松云师父接过'+GOODS[g].name+'，点点头）','山那边的道长手艺好。改天一起坐坐，喝杯茶。']:['（松云师父把'+GOODS[g].name+'挂在窗边）','好，挂在这儿，抄经的时候也闻得到。'],
  amo:g=>g.startsWith('tea')?['（阿墨凑过来嗅了嗅'+GOODS[g].name+'，打了个喷嚏）','（它把头蹭在你手心里，像是在说谢谢）']:['（阿墨盯着'+GOODS[g].name+'上的穗子，伸爪拨了一下）','（拨了好几下，它满意地趴下了）']};
 const $=id=>document.getElementById(id);
+const validDaily=d=>object(d)&&Array.isArray(d.lines)&&d.lines.length>0&&d.lines.every(l=>object(l)&&Number.isInteger(l.ch)&&l.ch>=1&&l.ch<=81&&typeof l.text==='string'&&!!l.text.trim());
+let dailyRequest=null;
 // 成品和新增赠礼记录共同写入 inv，避免赠礼过程中两次写入只成功一次。
 // 旧版 giftbook 仍保留并参与读取；小屋布局读取失败时不能消费预留物品。
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -108,10 +110,23 @@ const D={HERBS,GOODS,GIFT_NPC,
   D.recoverPending();Game.renderBag&&Game.renderBag();return{ok:true,lines:REACT[npc](g),isNew:true}},
  // 每日一句：按日期取《道德经》一句（只当寄语）
  daily:null,
+ // 按需加载，两处求签共用请求。失败不缓存；超时后即使原请求晚到也不写数据。
+ loadDaily(){if(validDaily(D.daily))return Promise.resolve(true);if(dailyRequest)return dailyRequest;
+  D.daily=null;const controller=new AbortController();let timer;
+  const request=(async()=>{try{
+   const d=await Promise.race([fetch('texts/daily_lines.json',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('daily HTTP '+r.status);return r.json()}),
+    new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('daily timeout'))},20000)})]);
+   if(!validDaily(d))throw Error('daily invalid content');D.daily=d;return true;
+  }catch(e){return false}finally{clearTimeout(timer)}})();
+  dailyRequest=request;request.then(()=>{if(dailyRequest===request)dailyRequest=null});return request},
  qianIdx(date){let h=2166136261;for(const c of 'qx-'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%D.daily.lines.length},
- qianToday(){if(!D.daily)return null;const L=D.daily.lines[D.qianIdx(D.today())];return L},
- showQian(){const L=D.qianToday();if(!L)return;const rec={date:D.today(),ch:L.ch,text:L.text,rank:Slips.rankOf(D.today())};Store.set('qian',rec);
-  $('qianText').innerHTML=[...L.text].map(c=>'<span>'+c+'</span>').join('');$('qianCh').textContent='《道德经》第 '+L.ch+' 章';
+ qianToday(){if(!validDaily(D.daily))return null;const L=D.daily.lines[D.qianIdx(D.today())];return L},
+ showQian(){const old=Store.read('qian');if(!old.ok||(old.found&&!Slips.validRecord(old.value)))return Slips.message('qian','今日一句暂时无法读取，请检查浏览器存储后重试。',()=>D.showQian());
+  const same=old.found&&old.value.date===D.today(),L=same?old.value:D.qianToday();if(!L)return Slips.waitForLines('qian',()=>D.showQian());
+  const rec=same?{...old.value,rank:Slips.safeRank(old.value)}:{date:D.today(),ch:L.ch,text:L.text,rank:Slips.rankOf(D.today())};
+  if((!same||!old.value.rank)&&Store.set('qian',rec)!==true)return Slips.message('qian','今日一句未能保存，请检查浏览器存储后重试。',()=>D.showQian());
+  Slips.ready('qian');
+  $('qianText').innerHTML=[...rec.text].map(c=>'<span>'+Slips.escape(c)+'</span>').join('');$('qianCh').textContent='《道德经》第 '+rec.ch+' 章';
   const qn=$('qianNote');if(qn)qn.textContent='纸签寄语，仅供放松。每天按日期换一句。';
   Slips.fillStamp($('qianStamp'),Slips.safeRank(rec));
   $('qian').classList.remove('hidden');Sfx.qin&&Sfx.qin(196,{vol:.16});Tasks.hit('qian');Game.renderBag&&Game.renderBag()},
@@ -125,7 +140,6 @@ const D={HERBS,GOODS,GIFT_NPC,
   $('daoBox').innerHTML='<h4>今日一句</h4>'+qd+'<h4>药材 <small>共 '+n+' 份</small></h4><div class="items">'+herb+'</div><h4>成品</h4><div class="items">'+goods+'</div>'+
    '<h4>星图 <small>'+(starState.ok?'已点亮 '+lit.length+' / 28 宿':'暂时无法读取')+'</small></h4>'+stars+'<h4>赠礼图鉴 <small>'+gn+' / '+tot+'</small></h4>'+gift}
 };
-fetch('texts/daily_lines.json').then(r=>r.json()).then(d=>D.daily=d);
-fetch('texts/xiu28.json').then(r=>r.json()).then(d=>D.xiu=d);
+fetch('texts/xiu28.json').then(r=>r.json()).then(d=>D.xiu=d).catch(()=>{});
 window.Dao=D;
 })();
