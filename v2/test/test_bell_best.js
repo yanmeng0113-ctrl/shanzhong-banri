@@ -31,3 +31,7 @@ test('浑厚优于清亮与太急',()=>{
 test('同为低档时沿用力度离原目标最近作为次序',()=>{
  const {ctx}=play([.10,.39,.91]);assert.match(ctx.result.got[0],/太急了/);
 });
+
+test('结算显示每次释放位置、金区及轻重关系',()=>{const {ctx}=play([.30,.81,.95]);const text=ctx.result.got.join(' ');assert.match(text,/30%/);assert.match(text,/81%/);assert.match(text,/95%/);assert.match(text,/72%.*90%/);assert.match(text,/偏轻/);assert.match(text,/正好/);assert.match(text,/过重/)});
+
+test('金区边缘的显示与真实判定一致',()=>{const {ctx}=play([.719,.72,.901]);const text=ctx.result.got.join(' ');assert.match(text,/71\.9%（偏轻）/);assert.match(text,/72%（正好）/);assert.match(text,/90\.1%（过重）/)});

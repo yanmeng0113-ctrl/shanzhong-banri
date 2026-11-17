@@ -13,7 +13,7 @@ function setup({failWrites=false,seed={},explicitStatus=false}={}){
  const context={window,Store,Math,Event:class{constructor(type){this.type=type}},
   Sfx:{task(){notifications++}},Game:{ui:{toast(){}},renderTasks(){}}};
  vm.runInNewContext(source,context);
- return {data,window,Tasks:window.Tasks,Journal:window.Journal,Sit:window.Sit,events,
+ return {data,window,Tasks:window.Tasks,Journal:window.Journal,CopyBook:window.CopyBook,Sit:window.Sit,events,
   counts:()=>({reads:readCount,writes:writeCount}),day:d=>{day=d},writes:enabled=>{writeFails=!enabled},blockReads:(k,on)=>{if(on)blockedReads.add(k);else blockedReads.delete(k)},failNextActivityReadback:()=>{failActivityReadback=true},failNextJournalReadback:()=>{failJournalReadback=true},reload(){vm.runInNewContext(source,context);return window.Journal}};
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
@@ -259,11 +259,11 @@ test('只读判断待确认状态不访问存储，并随验证和日期变化',
 });
 
 test('真实玩法的完成方法分别记录抄句、丹房成品与每一次钟声',()=>{
- const {Tasks,Journal,data}=setup({explicitStatus:true});
+ const {Tasks,Journal,CopyBook,data}=setup({explicitStatus:true});
  const noop=()=>{},chain={setOrigin(){return this},setDepth(){return this},setScale(){return this},setVisible(){return this}};
  const Game={ui:{mgInfo:noop,mgBtns:noop,result:noop,toast:noop}};
  const Sfx={chime:noop,bigBell:noop};
- const c={window:{Tasks,Journal},Phaser:{Scene:class{}},Store:{P:new URLSearchParams('date=2026-11-12'),localDate:()=> '2026-11-12',read:k=>k in data?{ok:true,found:true,value:structuredClone(data[k])}:{ok:true,found:false},get:(k,d)=>k in data?data[k]:d,set:(k,v)=>{data[k]=structuredClone(v);return true}},
+ const c={window:{Tasks,Journal,CopyBook},Phaser:{Scene:class{}},Store:{P:new URLSearchParams('date=2026-11-12'),localDate:()=> '2026-11-12',read:k=>k in data?{ok:true,found:true,value:structuredClone(data[k])}:{ok:true,found:false},get:(k,d)=>k in data?data[k]:d,set:(k,v)=>{data[k]=structuredClone(v);return true}},
   Journal,Tasks,Game,Sfx,fetch:async()=>({json:async()=>({lines:[],groups:[]})})};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/dao.js'),'utf8'),c);c.Dao=c.window.Dao;
  for(const name of ['copy','dan','bell'])vm.runInNewContext(fs.readFileSync(path.join(__dirname,`../js/${name}.js`),'utf8')+`\nthis.${name}Class=${{copy:'CopyScene',dan:'DanScene',bell:'BellScene'}[name]};`,c);

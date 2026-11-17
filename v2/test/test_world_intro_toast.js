@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup({started=true}={}){
  const entries=new Map(),timers=new Map();let next=0,active=true;
- function element(id){if(id==='fishRule')return null;if(!entries.has(id)){const classes=new Set(['hidden']);entries.set(id,{style:{},innerHTML:'',textContent:'',offsetWidth:1,focus(){},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v)}})}return entries.get(id)}
+ function element(id){if(id==='fishRule')return null;if(!entries.has(id)){const classes=new Set(['hidden']);entries.set(id,{style:{},innerHTML:'',textContent:'',offsetWidth:1,focus(){},setAttribute(){},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v),toggle:(v,on)=>on?classes.add(v):classes.delete(v)}})}return entries.get(id)}
  const data=new Map([['coach_done',1]]),events={};
  const Store={get:(k,d)=>data.has(k)?data.get(k):d,read:k=>data.has(k)?{ok:true,found:true,value:data.get(k)}:{ok:true,found:false},set:(k,v)=>data.set(k,v),recordLogin:()=>1};
  const w={mapId:'foot',M:{name:'山脚'},hero:{},robe:{apply(){}},events:{once:(name,fn)=>{(events[name]??=[]).push(fn)}},scene:{isActive:()=>active}};

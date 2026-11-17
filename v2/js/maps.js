@@ -1,6 +1,7 @@
 // 小屋和田按累计登录日解锁；同一规则供地图、世界入口与活动启动共用。
 window.HomeAccess={required:{hut:3,field:7},remaining(id,days){const required=this.required[id];if(!required)return 0;const n=Number(days);return Math.max(0,required-(Number.isFinite(n)?Math.max(0,Math.floor(n)):0))},
  canEnter(id,days){return !!this.required[id]&&this.remaining(id,days)===0},
+ entryHint(id,days){const n=this.remaining(id,days);return n?'累计登录 '+this.required[id]+' 天解锁 · 还差 '+n+' 天':'已解锁 · 靠近后可进入'},
  signRect(h){return{x:h.x+h.w/2-19,y:h.y+h.h/2-13,w:38,h:14}}};
 // 地图数据（单位：地图原生像素）。碰撞为手量矩形，?debug 可显示。
 window.MAPS={
@@ -15,8 +16,8 @@ window.MAPS={
    [0,470,140,386],[140,555,55,55],[318,470,162,250],[302,632,60,50],
    [238,708,160,148],[380,700,100,156],[140,760,60,60],[0,240,92,50],[392,240,88,50]],
   npcs:[{id:'zhiliao',x:312,y:432}],
-  hotspots:[{id:'gate',x:160,y:222,w:160,h:26,label:'进入山门',to:'court',spawn:{x:240,y:780,face:'up'}},
-            {id:'bottom',x:170,y:832,w:130,h:24,label:'下山 · 到岔路口',to:'foot',spawn:{x:96,y:150,face:'down'}}],
+  hotspots:[{id:'gate',x:160,y:222,w:160,h:26,entryCue:{x:196,y:252},label:'进入山门',to:'court',spawn:{x:240,y:780,face:'up'}},
+            {id:'bottom',x:170,y:832,w:130,h:24,entryCue:{x:220,y:828},label:'下山 · 到岔路口',to:'foot',spawn:{x:96,y:150,face:'down'}}],
  },
  court:{key:'map_court',name:'云栖小院',w:480,h:856,ambient:'court',
   spawn:{x:240,y:780,face:'up'},
@@ -34,10 +35,10 @@ window.MAPS={
   hotspots:[{id:'hall',x:190,y:268,w:100,h:24,approach:{x:220,y:344,w:40,h:12},label:'入殿 · 自由敲木鱼',game:'muyu'},
             {id:'slips',x:196,y:338,w:90,h:28,label:'香炉旁 · 求签',slips:true},
             {id:'pond',x:86,y:602,w:62,h:64,label:'坐下钓鱼',game:'fishing'},
-            {id:'east',x:452,y:552,w:28,h:28,label:'往东院 · 抄经堂',to:'east',spawn:{x:62,y:522,face:'right'}},
+            {id:'east',x:452,y:552,w:28,h:28,entryCue:{x:452,y:580},label:'往东院 · 抄经堂',to:'east',spawn:{x:62,y:522,face:'right'}},
             {id:'bell',x:372,y:552,w:64,h:22,label:'上钟亭 · 撞钟',game:'bell'},
             {id:'sweep',x:58,y:460,w:126,h:50,label:'拿起扫帚 · 扫落叶',game:'sweep'},
-            {id:'exit',x:190,y:820,w:100,h:36,label:'走出山门',to:'outer',spawn:{x:188,y:270,face:'down'}}],
+            {id:'exit',x:190,y:820,w:100,h:36,entryCue:{x:236,y:820},label:'走出山门',to:'outer',spawn:{x:188,y:270,face:'down'}}],
  },
  // 家园地图：小屋在前，私人田在屋后；两侧留出绕屋通路。
  home:{key:'map_home',name:'我的家园',w:480,h:856,ambient:'court',music:'home',
@@ -47,7 +48,7 @@ window.MAPS={
   fieldBeds:[[141,149,199,201],[211,149,269,201],[281,149,339,201],[141,222,199,274],[211,222,269,274],[281,222,339,274]],
   hotspots:[{id:'hut',x:215,y:615,w:50,h:35,label:'进入我的小屋',game:'hut'},
             {id:'field',x:205,y:314,w:70,h:28,label:'照看我的田',game:'field'},
-            {id:'exit',x:200,y:820,w:80,h:28,label:'回山脚岔路口',to:'foot',spawn:{x:270,y:750,face:'down'}}],
+            {id:'exit',x:200,y:820,w:80,h:28,entryCue:{x:236,y:820},label:'回山脚岔路口',to:'foot',spawn:{x:270,y:750,face:'down'}}],
  },
  east:{key:'map_east',name:'东院 · 抄经堂',w:480,h:856,ambient:'court',
   spawn:{x:62,y:522,face:'right'},
@@ -70,7 +71,7 @@ window.MAPS={
   hotspots:[{id:'copy',x:195,y:282,w:90,h:30,label:'入抄经堂 · 抄一句',game:'copy'},
             {id:'zen',x:378,y:368,w:48,h:22,label:'入禅堂 · 打坐听唱诵',game:'zen'},
             {id:'bamboo',x:240,y:604,w:38,h:34,label:'进竹林 · 听雨',game:'rain'},
-            {id:'westgate',x:8,y:488,w:84,h:26,label:'回小院',to:'court',spawn:{x:440,y:566,face:'left'}}],
+            {id:'westgate',x:8,y:488,w:84,h:26,entryCue:{x:60,y:516},label:'回小院',to:'court',spawn:{x:440,y:566,face:'left'}}],
  },
  // 山脚岔路口：左路上佛寺（山门外），右路上道观
  foot:{key:'map_foot',name:'山脚 · 岔路口',w:480,h:856,ambient:'forest',
@@ -80,9 +81,9 @@ window.MAPS={
    [440,62,40,215],[345,280,135,126],[198,432,28,26],                                                     // 竹林、凉亭、石碑
    [28,556,60,30],[418,530,42,28],[362,612,76,46],[350,724,46,36],[0,740,36,70]],                          // 石头
   props:[{key:'spr_h_ai',x:58,y:668,sway:1},{key:'spr_h_jyh',x:86,y:664,sway:1},{key:'d_grass',x:70,y:678,sway:1}],
-  hotspots:[{id:'up_left',x:62,y:96,w:58,h:40,label:'左路上山 · 佛寺「云栖小院」',to:'outer',spawn:{x:220,y:800,face:'up'}},
-            {id:'up_right',x:396,y:126,w:50,h:40,label:'右路上山 · 道观「青崖小观」',to:'dao',spawn:{x:238,y:800,face:'up'}},
-            {id:'home',x:304,y:690,w:40,h:28,label:'去我的家园',to:'home',spawn:{x:240,y:750,face:'up'}},
+  hotspots:[{id:'up_left',x:62,y:96,w:58,h:40,entryCue:{x:108,y:140},label:'左路上山 · 佛寺「云栖小院」',to:'outer',spawn:{x:220,y:800,face:'up'}},
+            {id:'up_right',x:396,y:126,w:50,h:40,entryCue:{x:396,y:172},label:'右路上山 · 道观「青崖小观」',to:'dao',spawn:{x:238,y:800,face:'up'}},
+            {id:'home',x:304,y:690,w:40,h:28,entryCue:{x:300,y:716},label:'去我的家园',to:'home',spawn:{x:240,y:750,face:'up'}},
             {id:'wild',x:36,y:640,w:76,h:44,label:'路边采一把草药（每天一次）',wild:true},
             {id:'stele',x:194,y:458,w:36,h:16,label:'石碑：左边佛寺，右边道观',info:true},
             {id:'down',x:170,y:832,w:130,h:24,label:'山下（暂未开放）',info:true}],
@@ -107,6 +108,6 @@ window.MAPS={
             {id:'qin',x:344,y:548,w:64,h:42,label:'琴亭 · 抄经或随手抚琴',game:'qin'},
             {id:'qian',x:145,y:285,w:65,h:32,label:'香炉前 · 取今日一句',qian:true},
             {id:'jingshi',x:270,y:220,w:56,h:36,label:'进静室 · 静室打坐',game:'jingshi'},
-            {id:'exit',x:205,y:820,w:70,h:36,label:'下山 · 回岔路口',to:'foot',spawn:{x:414,y:176,face:'down'}}],
+            {id:'exit',x:205,y:820,w:70,h:36,entryCue:{x:236,y:820},label:'下山 · 回岔路口',to:'foot',spawn:{x:414,y:176,face:'down'}}],
  }
 };

@@ -115,6 +115,25 @@ const Journal={
  markShown(){const v=noticeRead();if(v.status!=='pending')return false;noticeWrite({date:v.date,status:'seen'});return true}
 };
 window.Journal=Journal;
+// 两处抄经共用一个读取入口，仍分别保存旧键，不能把未知旧档当成 0 覆盖。
+// 累计与今日札记是独立存档；失败增量只留本会话，不假称跨键原子提交。
+const copyCounts={copy:{key:'copied',cached:0,pending:0,attempted:null},qin:{key:'qin_copied',cached:0,pending:0,attempted:null}};
+function copyCount(source){const s=copyCounts[source],r=safeRead(s.key,0),valid=r.ok&&Number.isSafeInteger(r.value)&&r.value>=0;
+ if(valid){s.cached=r.value;
+  // 仅旧适配器没有返回写入状态时，下一次成功读取才可确认先前结果。
+  if(s.attempted&&s.attempted.value===r.value){s.pending-=s.attempted.delta;s.attempted=null}
+  if(s.pending&&Number.isSafeInteger(s.cached+s.pending)){
+   const n=s.cached+s.pending,written=Store.set(s.key,n);s.attempted=written===undefined?{value:n,delta:s.pending}:null;
+   const saved=written===undefined?safeRead(s.key,null):null;
+   if(written===true||(written===undefined&&saved.ok&&saved.value===n)){s.cached=n;s.pending=0;s.attempted=null}
+  }}
+ return {value:s.cached+s.pending,verified:!!valid,pending:s.pending>0}}
+window.CopyBook={
+ snapshot(){const a=copyCount('copy'),b=copyCount('qin');journalFlush();const j=journalRead();
+  return {total:a.value+b.value,today:Math.max(j.copiesTotal,j.copies.length),totalBySource:{copy:a.value,qin:b.value},verified:a.verified&&b.verified,pending:a.pending||b.pending||!!(journalVolatile&&journalVolatile.date===today()&&journalVolatile.copiesTotal)}},
+ record(text,source){if(typeof text!=='string'||!text||!Object.prototype.hasOwnProperty.call(copyCounts,source))return this.snapshot();
+  copyCount(source);copyCounts[source].pending++;Journal.recordCopy(text,source);return this.snapshot()}
+};
 const T={POOL,today,
  // 活动记录与每日抽中的三项分开：只在真实达成时记录，不能从累计数反推当天。
  activityMarks(){const d=today(),r=safeRead('activity_marks',null),stored=r.ok?r.value:marksCached;
@@ -211,10 +230,11 @@ if(typeof window.addEventListener==='function')window.addEventListener('pagehide
  if(activityVolatile&&activityVolatile.date===today())T.activityToday();
  if(marksVolatile&&marksVolatile.date===today())T.activityMarks();
  if(journalVolatile&&journalVolatile.date===today())journalFlush();
+ window.CopyBook.snapshot();
  noticeRead();if(noticeVolatile&&noticeVolatile.date===today())noticeWrite(noticeVolatile);
  if(sitTotalPending)window.Sit.total();if(Object.keys(sitByPending).length)window.Sit.by();
 });
-// 累计静坐（禅堂、竹林共用）：秒数存本地 sit_total；按来源另记 sit_by
+// 累计静坐（禅堂、竹林、静室共用）：秒数存本地 sit_total；按来源另记 sit_by
 window.Breath={cycle(sec){const c=((sec%10)+10)%10,inh=c<4,k=inh?c/4:1-(c-4)/6;return{inh,e:(1-Math.cos(k*Math.PI))/2}}};
 window.Sit={add(sec,src,daySeconds=sec,day=today()){sec=Math.max(0,Math.round(sec));if(!sec)return;
  sitTotalPending+=sec;sitByPending[src]=(sitByPending[src]||0)+sec;window.Sit.total();window.Sit.by();
@@ -240,6 +260,9 @@ window.Sit={add(sec,src,daySeconds=sec,day=today()){sec=Math.max(0,Math.round(se
   if(valid)sitByCached={...r.value};const b={...sitByCached};for(const [key,value] of Object.entries(sitByPending))b[key]=(Number(b[key])||0)+value;
   if(valid&&Object.keys(sitByPending).length){const written=Store.set('sit_by',b),saved=Store.get('sit_by',null);
    if(written===true||(written!==false&&JSON.stringify(saved)===JSON.stringify(b))){sitByPending={};sitByCached=b}}return b},
+ // 只对账不迁移：旧累计缺少来源时保留差额，来源大于累计时也明确报告。
+ summary(){const total=window.Sit.total(),stored=window.Sit.by(),by={};for(const src of ['zen','rain','jingshi'])by[src]=Number.isFinite(stored[src])&&stored[src]>=0?stored[src]:0;
+  const knownTotal=by.zen+by.rain+by.jingshi,delta=total-knownTotal;return {total,by,knownTotal,delta,unassigned:Math.max(0,delta),excess:Math.max(0,-delta)}},
  fmt(sec){sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+' 小时 ':'')+(h||m?m+' 分 ':'')+s+' 秒'},
  clock(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}};
 })();

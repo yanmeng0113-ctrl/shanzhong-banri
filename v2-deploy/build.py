@@ -3,8 +3,8 @@ import re,os,shutil,hashlib,base64,json
 from urllib.parse import unquote,urlsplit
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC=os.path.join(ROOT,'v2');D=os.path.join(ROOT,'v2-deploy')
-# 两份旧心经保留在源码作原件/回退参考，不再随当前运行版本发布。
-SOURCE_ONLY_AUDIO=('audio/bgm/xinjing.mp3','audio/bgm/xinjing-trim40.mp3')
+# 三份旧心经保留在源码作原件/回退参考，不随当前运行版本发布。
+SOURCE_ONLY_AUDIO=('audio/bgm/xinjing.mp3','audio/bgm/xinjing-trim40.mp3','audio/bgm/xinjing-trim40-loop-v2.mp3')
 source_only_relative={os.path.normcase(os.path.normpath(p)) for p in SOURCE_ONLY_AUDIO}
 
 # 校验发生在清理旧产物之前；缺失目录不能让 os.walk 静默打包出不完整版本。
@@ -17,7 +17,7 @@ for directory in ['assets','audio','data','lib','texts']:
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
 required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json',
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json',
-          'audio/ambient/rain-loop.mp3','audio/bgm/xinjing-trim40-loop-v2.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3',
+          'audio/ambient/rain-loop.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3',
           'audio/bgm/home-loop-v1.mp3','audio/bgm/copy-loop-v1.mp3','audio/bgm/outer-loop-v1.mp3']
 # 与 BootScene.preload、Look.choices 和 FISH 保持一致；test_build 检查清单不漂移。
 BOOT_MAPS=('map_outer','map_court','map_east','map_foot','map_dao','map_home')
@@ -50,11 +50,16 @@ for name in ['xinjing','wangsheng','qingjing']:
   for segment in chant.get('segments',[]):
     source=segment.get('src')
     if not source:continue
-    # 按发布相对路径检查，目录 junction/文件 symlink 不改变被排除的 URL key。
-    reference_relative=os.path.normcase(os.path.normpath(os.path.join('audio','chant',name,source)))
+    # 先按 URL 解码，再用发布路径检查；拒绝不能作为本地相对资源的 URL。
+    parsed=urlsplit(source)
+    path=unquote(parsed.path)
+    if (parsed.scheme or parsed.netloc or '?' in source or '#' in source or
+        not path or path.startswith('/') or '\\' in path or '\x00' in path or os.path.isabs(path) or os.path.splitdrive(path)[0]):
+      raise ValueError('Unsupported chant URL: '+source)
+    reference_relative=os.path.normcase(os.path.normpath(os.path.join('audio','chant',name,path)))
     if reference_relative in source_only_relative:
       raise ValueError('Audio manifest references source-only audio: '+source)
-    audio_source=os.path.abspath(os.path.join(os.path.dirname(manifest_path),source))
+    audio_source=os.path.abspath(os.path.join(os.path.dirname(manifest_path),path))
     audio_path=os.path.realpath(audio_source)
     if os.path.commonpath([audio_root,audio_path])!=audio_root:
       raise ValueError('Audio segment outside audio directory: '+source)

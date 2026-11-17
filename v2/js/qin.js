@@ -1,6 +1,6 @@
 // 琴亭 · 听琴抄经：复用抄经玩法（CopyScene），句子取 texts/qin_lines.json（《道德经》王弼本原句，去标点，verify.py 逐字校验）。
 // 随手抚琴（M5）：七弦五声（D E G A B d e），轻点弹一声，按住左右滑出滑音，上下划过连拨；不评分、不判对错；可开关淡淡的松风。
-// 每抄对一个字，弹一个五声音阶的琴音（Web Audio 合成拨弦，偶尔带上滑音）。《清静经》韵腔只留接口，等 Zeno 提供音频。
+// 每抄对一个字，弹一个五声音阶的琴音（Web Audio 合成拨弦，偶尔带上滑音）。韵腔入口仅在音频清单明确就绪时显示。
 class QinScene extends CopyScene{
  constructor(){super('Qin');this.cfg={bg:'bg_qin',url:'texts/qin_lines.json',idx:'qin_idx',count:'qin_copied',task:'qin',amb:'forest',title:'琴亭 · 抄经 / 抚琴'}}
  create(){this.free=false;this.board=null;this.line=null;super.create()}
@@ -8,10 +8,10 @@ class QinScene extends CopyScene{
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,z=Math.max(W/this.W,H/this.H),halfW=W/(2*z),halfH=H/(2*z);
   const x=W<H?Math.max(halfW,118):this.W/2,y=Math.min(this.H-halfH,Math.max(this.H/2,255-halfH));cam.setZoom(z);cam.centerOn(x,y)}
  setup(){this.scale5=[146.8,164.8,196,220,246.9,293.7,329.6,392,440];this.paper.classList.add('qin');
-  // 韵腔接口：manifest 里 pending:true 时按钮置灰
+  // 韵腔接口：只有 manifest.ready === true 才提供入口。
   fetch('audio/chant/qingjing/manifest.json').then(r=>r.json()).then(m=>{this.chantM=m;if(this.line)Game.ui.mgBtns(this.btns())}).catch(()=>{})}
  srcOf(l){return '《道德经》第 '+l.ch+' 章（王弼本，维基文库）'}
- btns(){if(this.free)return this.freeBtns();const ready=this.chantM&&!this.chantM.pending;return[{id:'free',label:'随手抚琴'},{id:'listen',label:'听一段琴',ghost:true},{id:'yunqiang',label:ready?'《清静经》韵腔':'《清静经》韵腔 · 待接入',ghost:true}]}
+ btns(){if(this.free)return this.freeBtns();const ready=this.chantM&&this.chantM.ready===true&&!this.chantM.pending;return[{id:'free',label:'随手抚琴'},{id:'listen',label:'听一段琴',ghost:true},...(ready?[{id:'yunqiang',label:'《清静经》韵腔',ghost:true}]:[])]}
  freeBtns(){return [{id:'pine',label:'松风：'+(this.pineOn?'开':'关'),ghost:true,on:this.pineOn},{id:'back',label:'回去抄经',ghost:true}]}
  enterFree(){this.free=true;this.pineOn=Store.get('qin_pine',true);if(!this.pineOn)Sfx.musicOff(1);this.paper.style.display='none';
   const el=this.board=document.createElement('div');el.id='qinFree';const names=['一','二','三','四','五','六','七'];
@@ -32,7 +32,7 @@ class QinScene extends CopyScene{
  onBtn(id){if(id==='free'){this.enterFree();return}if(id==='back'){this.exitFree();return}
   if(id==='pine'){this.pineOn=!this.pineOn;Store.set('qin_pine',this.pineOn);this.pineOn?Sfx.music('qin'):Sfx.musicOff(1);Game.ui.mgBtns(this.freeBtns());return}
   if(id==='listen')this.phrase();
-  else if(id==='yunqiang'){if(!this.chantM||this.chantM.pending){Game.ui.toast('《清静经》韵腔还没有接入，之后补上');return}
+  else if(id==='yunqiang'){if(!this.chantM||this.chantM.ready!==true||this.chantM.pending)return;
    const el=document.getElementById('subtitle');
    const go=()=>{this.chant.onChar=(i,k)=>{if(k===0||k<0)Chant.renderSubtitle(el,this.chant.segments[i].text,'《清静经》');Chant.highlight(el,k)};this.chant.play()};
    if(!this.chant){this.chant=new Chant.ChantPlayer('audio/chant/qingjing/');this.chant.load().then(go);this.events.once('shutdown',()=>this.chant.stop())}else go()}}

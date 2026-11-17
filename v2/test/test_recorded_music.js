@@ -25,12 +25,12 @@ test('共享曲目失败后保留原有回退提示并不重复请求',()=>{
 test('三处新曲及东院共享曲保留其他录音映射',()=>{
  const b=boot(),expected={home:'home-loop-v1.mp3',copy:'copy-loop-v1.mp3',outer:'outer-loop-v1.mp3',east:'copy-loop-v1.mp3',court:'dabei-loop.mp3',muyu:'dabei-loop.mp3',dao:'kongshan-gui.mp3',jingshi:'kongshan-gui.mp3'};
  for(const [scene,file] of Object.entries(expected)){b.A.music(scene);assert.equal(b.A.recordedMusic?.src,'audio/bgm/'+file);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1,'切换返回后只能有一条背景录音')}
- assert.equal(b.media.length,5);assert.deepEqual(Array.from(b.A.RECORDED_TRACKS.xinjing.scenes),[]);
+ assert.equal(b.media.length,5);
 });
 test('新曲媒体在首次手势内预解锁并在重入时复用',async()=>{
- const b=boot();b.A.primeMusic();assert.equal(b.media.length,6);await Promise.resolve();
+ const b=boot();b.A.primeMusic();assert.equal(b.media.length,5);await Promise.resolve();
  b.A.music('home');const home=b.media.find(a=>a.src==='audio/bgm/home-loop-v1.mp3');assert(home);
- b.A.music('copy');assert.equal(home.paused,true);b.A.music('outer');b.A.music('home');assert.equal(b.media.length,6);assert.equal(home.paused,false);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1);
+ b.A.music('copy');assert.equal(home.paused,true);b.A.music('outer');b.A.music('home');assert.equal(b.media.length,5);assert.equal(home.paused,false);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1);
 });
 test('抄经堂仅播放配乐并停止原合成环境层，其他抄写场景沿用原环境',()=>{
  const calls=[],c={Phaser:{Scene:class{}},Sfx:{ambient:id=>calls.push(['ambient',id]),stopAmbient:()=>calls.push(['stopAmbient']),music:id=>calls.push(['music',id])},Game:{ui:{mgOpen(){}}},document:{createElement:()=>({}),getElementById:()=>({appendChild(){}})}};
@@ -55,9 +55,8 @@ test('佛堂播放器创建失败可重试，暂停和BFCache恢复不绕过失�
 
 test('沿用未剪辑心经的原有增益与历史整曲响度匹配',()=>{
  const b=boot(),tracks=b.A.RECORDED_TRACKS;
- assert.equal(tracks.xinjing.volume,.45);
  const xinjingLufs=-22.44,kongshanLufs=-13.38;
- const difference=(kongshanLufs+20*Math.log10(tracks.dao.volume))-(xinjingLufs+20*Math.log10(tracks.xinjing.volume));
+ const difference=(kongshanLufs+20*Math.log10(tracks.dao.volume))-(xinjingLufs+20*Math.log10(.45));
  assert.ok(Math.abs(difference)<.2,`录音增益后的整曲响度相差 ${difference.toFixed(2)} LU`);
  b.A.music('dao');assert.equal(b.media[0].source.links[0].gain.value,tracks.dao.volume);
 });
@@ -74,7 +73,7 @@ test('家园使用独立曲目，东院与抄经堂共享并可暂停恢复',()=
  b.A.pauseMusicRecording(true);assert.equal(east.paused,true);b.A.pauseMusicRecording(false);assert.equal(east.paused,false);b.A.music('home');assert.equal(b.media.length,2);assert.equal(home.paused,false);assert.equal(east.paused,true);
 });
 test('进入佛堂时同时停止此前正在淡出的录音与合成音乐',()=>{
- const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);const playing=b.nodes.filter(n=>n.started&&!n.stopped);assert(playing.length>0);
+ const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,true);const playing=b.nodes.filter(n=>n.started&&!n.stopped);assert(playing.length>0);
  b.A.music('muyu');assert.equal(oldBus.disconnected,true);assert(playing.every(n=>n.stopped));assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.id,'muyu');assert.equal(b.media.length,2);assert.equal(a.paused,true);assert.equal(b.media[1].source.links.length,1);
 });
 test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
@@ -82,7 +81,7 @@ test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
  b.A.music('home');assert.equal(dao.paused,true);assert.equal(dao.src,undefined);assert.equal(b.media.length,2);assert.equal(b.media[0],recording);assert.equal(recording.paused,false);
 });
 test('进入本批场景时也停止早先仍在淡出的无关配乐',()=>{
- const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);b.A.music('home');assert.equal(oldBus.disconnected,true);assert.equal(a.paused,true);assert.equal(b.media.length,2);assert.equal(b.media[1].source.links.length,1);assert.equal(b.A.recordedMusic.id,'home');
+ const b=boot();b.A.music('zen');const old=b.nodes.filter(n=>n.started&&!n.stopped);b.A.music('rain');assert(old.some(n=>!n.stopped));b.A.music('home');assert(old.every(n=>n.stopped));assert.equal(b.media.length,1);assert.equal(b.media[0].source.links.length,1);assert.equal(b.A.recordedMusic.id,'home');
 });
 test('佛堂无声练习后旧播放拒绝不得禁用背景录音',async()=>{
  const b=boot({deferred:true});b.A.music('home');const reject=b.media[0].reject;b.A.music('muyu');b.A.pauseMusicRecording(true);reject(new Error('AbortError'));await Promise.resolve();assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.status,'paused-for-practice');assert.equal(b.A.musicError,null);b.A.music('home');assert.equal(b.media.length,2);
@@ -165,12 +164,12 @@ test('权限拒绝保留当前媒体，后续手势可重试而非禁用音轨',
 test('已停止的同一音轨重新进入时复用媒体与来源节点',()=>{
  const b=boot();b.A.music('home');const first=b.media[0],source=first.source;b.A.musicOff(0);b.A.music('home');assert.equal(b.media.length,1);assert.equal(b.media[0],first);assert.equal(first.source,source);assert.equal(first.paused,false);
 });
-test('点击内预解锁仅使用零值PCM，六首录音各复用一个媒体实例',async()=>{
- const b=boot();b.A.primeMusic();assert.equal(b.media.length,6);for(const media of b.media){const bytes=Buffer.from(media.src.split(',')[1],'base64');assert.equal(bytes.length,364);assert.equal(bytes.readUInt32LE(40),320);assert(bytes.subarray(44).every(x=>x===0));assert.equal(media.source.links.length,0)}
- await Promise.resolve();assert(b.media.every(m=>m.paused));for(const scene of ['home','copy','outer','east','dao','muyu'])b.A.music(scene);assert.equal(b.media.length,6);
+test('点击内预解锁仅使用零值PCM，五首录音各复用一个媒体实例',async()=>{
+ const b=boot();b.A.primeMusic();assert.equal(b.media.length,5);for(const media of b.media){const bytes=Buffer.from(media.src.split(',')[1],'base64');assert.equal(bytes.length,364);assert.equal(bytes.readUInt32LE(40),320);assert(bytes.subarray(44).every(x=>x===0));assert.equal(media.source.links.length,0)}
+ await Promise.resolve();assert(b.media.every(m=>m.paused));for(const scene of ['home','copy','outer','east','dao','muyu'])b.A.music(scene);assert.equal(b.media.length,5);
 });
 test('预解锁的迟到回调不能暂停已经进入的场景音乐',async()=>{
- const b=boot();b.A.primeMusic();b.A.music('muyu');await Promise.resolve();assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media[2].paused,false);assert.equal(b.media[2].source.links.length,1);
+ const b=boot();b.A.primeMusic();b.A.music('muyu');await Promise.resolve();assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media[1].paused,false);assert.equal(b.media[1].source.links.length,1);
 });
 test('权限恢复不得绕过用户静音或主动无声练习',async()=>{
  const b=boot({deferred:true});b.A.music('muyu');const media=b.media[0];media.reject(Object.assign(Error('blocked'),{name:'NotAllowedError'}));await Promise.resolve();const count=media.playCount;
@@ -229,4 +228,19 @@ test('小院重试按钮属于现有导航按钮组，继承上层遮罩规则',
  const main=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8'),css=fs.readFileSync(path.join(__dirname,'../css/style.css'),'utf8');
  assert.match(main,/\$\('hud'\)\.querySelector\('\.btns'\)\.classList\.toggle\('ui-underlay',upper\)/);assert.match(css,/\.ui-underlay\s*\{[^}]*visibility:hidden!important/);
  const b=boot();b.A.music('court');b.media[0].onerror();assert.equal(b.controls.children.length,1);assert.equal(b.controls.children[0].parent,b.controls);assert.equal(b.hud.children.length,0);
+});
+
+ test('东院切往非录音场景即时停旧音，与抄经堂一致',()=>{
+ for(const id of ['east','copy']){const b=boot();b.A.music(id);const a=b.media[0],source=a.source,bus=source.links[0];b.A.music('zen');assert.equal(a.paused,true,id);assert.equal(source.links.length,0,id);assert.equal(bus.disconnected,true,id)}
+});
+ test('东院共享录音跨道观家园切换不叠音，返回复用媒体',()=>{
+ const b=boot();b.A.music('east');const copy=b.media[0],source=copy.source;copy.currentTime=73;b.A.music('copy');assert.equal(copy.currentTime,73);assert.equal(copy.source,source);
+ for(const id of ['dao','east','home','copy']){const old=b.media.find(a=>a.src&&!a.paused);b.A.music(id);assert.equal(old.paused,true,id);assert.equal(old.source.links.length,0,id);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1,id)}
+ assert.equal(b.media.find(a=>a.src==='audio/bgm/copy-loop-v1.mp3'),copy);assert.equal(copy.source,source);
+});
+ test('东院与抄经共享失败缓存，显式重试复用媒体且清理兜底',()=>{
+ const b=boot();b.A.music('east');const a=b.media[0],source=a.source;a.onerror();assert.equal(a.paused,true);assert.equal(source.links.length,0);b.A.music('copy');assert.equal(b.media.length,1);assert.equal(a.paused,true);const old=b.nodes.filter(n=>n.started&&!n.stopped);assert(old.length);b.A.retryMusic(true);assert.equal(b.media.length,1);assert.equal(b.media[0],a);assert.equal(a.source,source);assert.equal(a.paused,false);assert(old.every(n=>n.stopped));assert.equal(b.media.filter(x=>x.src&&!x.paused).length,1);assert.equal(b.A.recordedMusic.id,'copy');
+});
+ test('预解锁和公开曲目不包含退出运行的心经，独立目录按来源去重',()=>{
+ const b=boot();b.A.primeMusic();assert.equal(b.media.length,5);assert.equal(b.A.RECORDED_MUSIC,undefined);assert.equal(b.A.RECORDED_TRACKS.xinjing,undefined);assert.equal(b.A.RECORDED_CATALOG.length,5);assert.equal(new Set(Array.from(b.A.RECORDED_CATALOG,x=>x.src)).size,5);const copy=b.A.RECORDED_CATALOG.find(x=>x.src.endsWith('/copy-loop-v1.mp3'));assert.deepEqual(Array.from(copy.scenes).sort(),['copy','east']);
 });

@@ -55,6 +55,23 @@ const $=id=>document.getElementById(id);
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Game={
  game:null,started:false,mg:null,_navVersion:0,_taskGuide:null,
+ ACTIVITY_TIPS:{
+  fishing:'先抛竿；看到浮漂预告后等咬钩，6 秒内点「起竿」。',
+  muyu:'轻点木鱼或按空格敲一下，随时可以结束活动。',
+  bell:'按住画布蓄力，指针到金色区时松开。',
+  sweep:'按住画布拖动扫帚，扫过落叶，再送到叶堆。',
+  copy:'照着纸上的淡字，按顺序点下方字块。',
+  zen:'点「坐上蒲团」开始；点「起身」查看本次秒数。',
+  rain:'点「开始静坐」听雨，起身时记录本次秒数。',
+  taiji:'点开始；看到「现在按」时，轻按对应方向键或箭头。',
+  herb:'先选种子再点空地；点「浇水」照料，成熟后点地块收获。',
+  dan:'选方子并开始，点炉子扇火或点香囊缝针，共 6 下。',
+  star:'夜里按星点的顺序连线；白天可先查看星宿。',
+  qin:'按顺序点字抄句，或选「随手抚琴」轻点琴弦。',
+  jingshi:'点「坐上蒲团」静坐，起身时记录本次秒数。',
+  hut:'先选纪念品，再点小屋里的位置摆放。',
+  field:'先选种子，再点地块；浇水后到次日收获。'
+ },
  assetsReady(files){return files.every(d=>Game.game.textures.exists(d.key))},
  cancelAssetWait(){const p=Game._assetWait;if(!p)return;p.cancelled=true;p.cleanup();if(p.cancel)p.cancel()},
  clearAssetNotice(){const n=Game._assetNotice;if(!n)return;Game._assetNotice=null;clearTimeout(n.timer);$('assetStatus').classList.add('hidden');$('assetStatus').textContent=''},
@@ -101,6 +118,22 @@ const Game={
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     const saved=Game.lastLocation();$('enter').textContent=saved?'继续上次位置':'从岔路口开始';$('startFresh').classList.toggle('hidden',!saved);document.querySelector('#login h1').textContent='山中半日'},
   setPlace(p){$('place').textContent='· '+p},
+  activityTip(id=Game.mg){const el=$('activityTip');if(!el)return;const text=Game.ACTIVITY_TIPS[id];
+    el.textContent='';el.classList.add('hidden');if(!text)return;
+    const r=typeof Store.read==='function'?Store.read('activity_tips_seen'):{ok:true,found:true,value:Store.get('activity_tips_seen',[])};
+    const valid=r.ok&&(!r.found||Array.isArray(r.value)&&r.value.every(x=>typeof x==='string')),seen=valid&&r.found?r.value:[];
+    if(valid&&seen.includes(id))return;el.textContent='操作提示：'+text;el.classList.remove('hidden');if(valid)Store.set('activity_tips_seen',[...seen,id])},
+  refreshMusic(){const ids=['musicStatus','mgMusicStatus'];let text='';
+    if(Game.started){const r=Sfx.recordedMusic,id=Sfx.musicId,context=Sfx.ctx?.();
+      const state=Sfx.muted?'已静音':context&&context.state!=='running'?'声音已暂停':null;
+      if(r){const label=(r.label||'背景录音').replace(/^(背景音乐|背景唱诵)\s*[·：]?\s*/,'');
+        const status={loading:'加载中',playing:'播放中','awaiting-gesture':'轻触开启',error:'未能载入','paused-for-practice':'练习时暂停'}[r.status]||'准备中';text='♫ '+label+' · '+(state||status)}
+      else if(id){const name=Sfx.MUSIC?.[id]?.name||id,recorded=!Sfx.RECORDED_CATALOG||Sfx.RECORDED_CATALOG.some(t=>t.scenes.includes(id));
+        text='♫ '+name+' · '+(state||(Sfx.musicError&&recorded?'程序配乐回退':'程序配乐'))}
+      else if(Sfx.rainStatus?.mode==='recorded')text='♫ 竹林雨声 · '+(state||'播放中');
+      else text=state?'♫ '+state:'背景音乐未播放';
+    }
+    ids.forEach(id=>{const el=$(id);if(!el)return;if(el.textContent!==text)el.textContent=text;el.classList.toggle('hidden',!text);el.setAttribute('aria-label',text)})},
   setAct(s){const b=$('act'),p=Game.ui._actPress,g=Game._taskGuide,goal=$('guideDestination');if(p&&(p.guide?p.guide!==g:!!g||p.hot!==s))Game.ui._actPress=null;
     if(g){$('toast').classList.add('underGuide');const map=MAPS[g.map],key=g.key||'',npc=key.startsWith('npc:')?key.slice(4):null,hot=map&&(map.hotspots||[]).find(h=>h.id===key),person=npc&&typeof Dialog!=='undefined'&&Dialog.NPC&&Dialog.NPC[npc];
      goal.textContent='正前往：'+(map?map.name:'目的地')+(hot?' · '+hot.label:person?' · '+person.name:'');goal.classList.remove('hidden');b.textContent='取消带路';b.classList.remove('hidden');b.classList.remove('info');return}
@@ -114,11 +147,11 @@ const Game={
   clearToast(scope){if(!scope||Game.ui._toastScope!==scope)return;const el=$('toast');clearTimeout(Game.ui._tt);Game.ui._tt=null;Game.ui._toastScope=null;
     el.style.transition='none';el.classList.remove('on');void el.offsetWidth;el.style.transition=''},
   hint(t){const h=$('hint');if(!t){h.classList.add('hidden');return}h.textContent=t;h.classList.remove('hidden')},
-  mgOpen(title,info,btns){$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('')},
+  mgOpen(title,info,btns){$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('');Game.ui.activityTip();Game.ui.refreshMusic()},
   mgInfo(t){$('mgInfo').textContent=t},
   mgBtns(list){const r=$('mgBtnRow');r.innerHTML='';list.forEach(b=>{const e=document.createElement('button');e.textContent=b.label;e.dataset.id=b.id;if(b.ghost)e.className='ghost'+(b.on?' on':'');
     e.addEventListener('pointerdown',ev=>{ev.stopPropagation()});e.onclick=ev=>{ev.stopPropagation();Sfx.ui();Game.ui.onMgBtn&&Game.ui.onMgBtn(b.id)};r.appendChild(e)})},
-  mgClose(){$('mg').classList.add('hidden');$('subtitle').innerHTML='';Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
+  mgClose(){$('mg').classList.add('hidden');$('subtitle').innerHTML='';const tip=$('activityTip');if(tip){tip.textContent='';tip.classList.add('hidden')}Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
  },
  enter(mode){
   if(window.__scriptLoadFailed){$('nickErr').textContent='游戏文件未能载入，请检查网络后刷新页面';return}
@@ -154,7 +187,9 @@ const Game={
   target.replaceChildren();const line=text=>{const p=document.createElement('p');p.textContent=text;target.appendChild(p)};
   if(!detailsOnly){line('今日静坐 '+Sit.fmt(s.sitSeconds));line('钓到 '+s.fish+' 条鱼')}
   line('撞钟 '+s.bell+' 声');
-  if(s.copies.length){line('抄句'+(s.copiesTotal>s.copies.length?'（最近 '+s.copies.length+' 条）':'')+'：');s.copies.forEach(c=>line('「'+c.text+'」'))}else line('今日还没有记录抄句');
+  const book=typeof CopyBook!=='undefined'?CopyBook.snapshot():null;line('今日抄句 '+Math.max(Number.isFinite(s.copiesTotal)?s.copiesTotal:0,s.copies.length)+' 句');
+  if(book)line(book.verified?'累计抄句 '+book.total+' 句（抄经堂与琴亭合计）'+(book.pending?' · 部分记录待保存':''):'累计抄句暂不可核对');
+  if(s.copies.length){line('今日抄句'+(s.copiesTotal>s.copies.length?'（最近 '+s.copies.length+' 条）':'')+'：');s.copies.forEach(c=>line((c.source==='qin'?'琴亭':'抄经堂')+' · 「'+c.text+'」'))}else line('今日还没有记录抄句');
   if(s.goods.length)line('茶与香囊：'+s.goods.join('、'));else line('今日还没有记录茶或香囊');
   line('仅显示本次更新后记录的内容');
  },
@@ -254,7 +289,7 @@ const Game={
  coach(touch){$('coachTxt').innerHTML=(touch?'<p>· <b>轻点地面</b>：走过去</p><p>· <b>按住拖动</b>：像摇杆一样走</p>':'<p>· <b>方向键 / WASD</b> 或 <b>点地面</b>：走动</p>')
    +'<p>· <b>靠近场景入口</b>：自动进入下一处</p><p>· 走到人物或活动点旁，点中间上方的按钮互动</p><p>· 点上方 <b>地图</b>：查看山中地点和活动，也可以让地图带路</p>';$('coach').classList.remove('hidden');Game._coachT=performance.now()},
  coachDone(){$('coach').classList.add('hidden');Store.set('coach_done',1)},
- onWorldReady(w){Mini.setWorld(w);w.events.once('shutdown',()=>Game.saveLocation(w));const introScope={};w._introToastScope=introScope;w.events.once('shutdown',()=>Game.ui.clearToast(introScope));const v=Store.get('visited',[]),first=!v.includes(w.mapId);if(first){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}
+ onWorldReady(w){Mini.setWorld(w);Game.ui.refreshMusic();w.events.once('shutdown',()=>Game.saveLocation(w));const introScope={};w._introToastScope=introScope;w.events.once('shutdown',()=>Game.ui.clearToast(introScope));const v=Store.get('visited',[]),first=!v.includes(w.mapId);if(first){v.push(w.mapId);Store.set('visited',v)}w.robe.apply(Robe.cur,Robe.cur,1);if(Game._needUnlock){Game._needUnlock=false;Game.maybeUnlock()}
   if(Game._showTrip){Game._showTrip=false;Game.openTrip()}else if(!Store.get('coach_done',0))Game.coach(matchMedia('(pointer:coarse)').matches);
   if(first){const tips={foot:'岔路口：左路去云栖小院，右路去青崖小观。',outer:'山门外：可以和知了聊聊天，继续往上走。',court:'云栖小院：可以钓鱼、扫叶、撞钟和求签。',east:'东院：可以抄经、静坐或去竹林听雨。',dao:'青崖小观：可以晨练、种药、制茶和观星。'},toastVersion=Game.ui._toastVersion||0;setTimeout(()=>{if(Game.started&&window.__world===w&&w._introToastScope===introScope&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('coach').classList.contains('hidden')&&$('lookPicker').classList.contains('hidden')&&(Game.ui._toastVersion||0)===toastVersion)Game.ui.toast(tips[w.mapId]||w.M.name,3200,introScope)},1600)}
   if(Game._afterTravel){const f=Game._afterTravel;Game._afterTravel=null;w.time.delayedCall(280,()=>{if(Game.started&&Game._navVersion===f.version&&w.mapId===f.mapId)f.run()})}
@@ -282,7 +317,9 @@ const Game={
    d.innerHTML='<span class="chip" style="background:'+Robe.chipColor(t)+'">'+(ok?'':'🔒')+'</span><span class="nm">'+t.name+'</span><span class="cd">'+(ok?(cur?'穿着中':'点击换上'):'累计登录 '+t.days+' 天解锁<br>还差 '+(t.days-Robe.days)+' 天')+'</span>';
    d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>{if(!ok){Game.ui.toast('再登录 '+(t.days-Robe.days)+' 天解锁「'+t.name+'」');return}if(!cur){Sfx.ui();Game.setRobe(t,true)}};d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)d.click()}});L.appendChild(d)});
   Game.refreshFish();Game.renderTasks();Dao.renderTab();Slips.renderBook()},
- renderTasks(view=Tasks.dailyView()){const L=view.tasks,n=L.filter(t=>t.done).length;Game._taskViewDate=Tasks.today();Game._taskViewVerified=view.verified;$('taskSub').textContent=Game._taskViewDate+(view.verified?' · 今日小事 '+n+'/3 · 每天按日期换新':' · 今日小事待存档恢复后确认');const by=Sit.by();$('sitTotal').innerHTML='累计静坐 <b>'+Sit.fmt(Sit.total())+'</b><small>禅堂 '+Sit.fmt(by.zen||0)+' · 竹林 '+Sit.fmt(by.rain||0)+'</small>';
+ renderTasks(view=Tasks.dailyView()){const L=view.tasks,n=L.filter(t=>t.done).length;Game._taskViewDate=Tasks.today();Game._taskViewVerified=view.verified;$('taskSub').textContent=Game._taskViewDate+(view.verified?' · 今日小事 '+n+'/3 · 每天按日期换新':' · 今日小事待存档恢复后确认');const summary=typeof Sit.summary==='function'?Sit.summary():{total:Sit.total(),by:Sit.by()},by=summary.by;
+  const history=summary.unassigned?' · 未分地点的历史记录 '+Sit.fmt(summary.unassigned):summary.excess?' · 分地点记录比累计多 '+Sit.fmt(summary.excess)+'（旧记录差异，保留原值）':'';
+  $('sitTotal').innerHTML='累计静坐 <b>'+Sit.fmt(summary.total)+'</b><small>禅堂 '+Sit.fmt(by.zen||0)+' · 竹林 '+Sit.fmt(by.rain||0)+' · 静室 '+Sit.fmt(by.jingshi||0)+history+'<br>累计包含往日；今日时长见山中札记</small>';
   const list=$('taskList');list.replaceChildren();if(!view.verified)return;L.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='task'+(t.done?' done':'');b.dataset.id=t.id;b.style.width='100%';b.style.color='inherit';b.style.textAlign='left';b.disabled=t.done;
    const ck=document.createElement('span');ck.className='ck';ck.textContent=t.done?'✓':'';const name=document.createElement('span');name.textContent=t.name+(t.done?'':' · 带我去');b.append(ck,name);
    b.setAttribute('aria-label',t.name+(t.done?'，今日已完成':'，带我去'));if(!t.done)b.onclick=()=>{Sfx.ui();$('bag').classList.add('hidden');Game.goTask(t.id)};list.appendChild(b)})},
@@ -384,7 +421,7 @@ $('result').addEventListener('pointerdown',e=>e.stopPropagation());
 $('daoGuide').addEventListener('pointerdown',e=>e.stopPropagation());
 $('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();Dialog.next()});
 $('btnMute').onclick=()=>{Sfx.setMuted(!Sfx.muted)};
-document.addEventListener('mute',e=>{const text=e.detail?'取消静音':'静音';['btnMute','mgMute','lookMute','tripMute','exitMute','overlayMute'].forEach(id=>{$(id).textContent=text;$(id).setAttribute('aria-label',text)});['__muyu','__zen','__qin'].forEach(id=>{const scene=window[id];if(scene&&scene.chant)scene.chant.setMuted(e.detail)})});
+document.addEventListener('mute',e=>{const text=e.detail?'取消静音':'静音';['btnMute','mgMute','lookMute','tripMute','exitMute','overlayMute'].forEach(id=>{$(id).textContent=text;$(id).setAttribute('aria-label',text)});['__muyu','__zen','__qin'].forEach(id=>{const scene=window[id];if(scene&&scene.chant)scene.chant.setMuted(e.detail)});Game.ui.refreshMusic()});
 $('btnExit').onclick=()=>Game.requestExit();$('mgLeave').onclick=()=>Game.requestExit();$('mgMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('mgMap').onclick=()=>Game.openMap();
 $('mgExit').onclick=e=>{e.stopPropagation();Game.endMinigame()};
 ['act','btnMap','btnBag','btnHelp','btnMute','btnExit','mgExit','mgLeave','mgMap','mgMute','map','coachOk','trip','exitConfirm','lookTools','overlayControls'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
@@ -393,7 +430,7 @@ document.addEventListener('visibilitychange',()=>{const sc=Game.game&&Game.game.
  if(document.hidden){Game.saveLocation();const g=Game._taskGuide;if(g&&Game.started&&!Game.mg&&w&&sc&&sc.isActive('World')){w.hero&&w.hero.setVelocity(0,0);w._navProgress=null;Game._hiddenGuidePause={world:w,guide:g};sc.pause('World')}}
  else{const held=Game._hiddenGuidePause;Game._hiddenGuidePause=null;if(held&&Game.started&&!Game.mg&&w===held.world&&sc){sc.resume('World');w._navProgress=null;if(Game._taskGuide===held.guide&&!w._routeTransition&&!Game._assetWait)Game.stepTaskGuide(held.guide)}}
  const a=Sfx.ctx();if(!a)return;if(document.hidden)a.suspend();else if(Game.started)Sfx.resumeContext()});
-window.setInterval(()=>{if(Game.started)Dao.recoverPending();Game.refreshDailyViews();Game.queueJournal()},1000);
+window.setInterval(()=>{if(Game.started)Dao.recoverPending();Game.refreshDailyViews();Game.queueJournal();Game.ui.refreshMusic()},1000);
 Game.game=new Phaser.Game({type:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
  scale:{mode:Phaser.Scale.RESIZE,parent:'game',width:'100%',height:'100%'},physics:{default:'arcade'},
  scene:[BootScene,WorldScene,FishingScene,MuyuScene,BellScene,SweepScene,CopyScene,ZenScene,RainScene,TaijiScene,HerbScene,FieldScene,HutScene,DanScene,StarScene,QinScene,JingshiScene]});

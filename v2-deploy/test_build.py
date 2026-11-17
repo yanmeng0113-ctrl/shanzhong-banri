@@ -139,7 +139,7 @@ process.stdout.write(JSON.stringify([...found]));
             for output in ('site', 'dist'):
                 self.assertEqual((deploy / output / 'audio' / 'ambient' / 'rain-loop.mp3').read_bytes(), rain)
             self.assertEqual(base64.b64decode(Path(files['audio/ambient/rain-loop.mp3']['b64']).read_text()), rain)
-            for rel in ('audio/bgm/xinjing-trim40-loop-v2.mp3', 'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3',
+            for rel in ('audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3',
                         'audio/bgm/home-loop-v1.mp3', 'audio/bgm/copy-loop-v1.mp3', 'audio/bgm/outer-loop-v1.mp3'):
                 expected = (src / rel).read_bytes()
                 self.assertIn(rel, files)
@@ -192,11 +192,77 @@ process.stdout.write(JSON.stringify([...found]));
                     self.assertEqual((deploy / output / rel).read_bytes(), expected)
                 self.assertEqual(base64.b64decode(Path(files[rel]['b64']).read_text()), expected)
 
-    def test_retired_bgm_stays_in_source_but_not_in_any_output(self):
-        """仅排除两份已退出运行时的旧心经，保留当前音轨及源文件。"""
+    def test_encoded_source_only_chant_url_rejected_before_output_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             src, deploy = self.make_project(tmp)
-            retired = ('audio/bgm/xinjing.mp3', 'audio/bgm/xinjing-trim40.mp3')
+            encoded = src / 'audio/bgm/xinjing%2Dtrim40-loop-v2.mp3'
+            encoded.write_bytes(b'encoded filename')
+            (src / 'audio/chant/xinjing/manifest.json').write_text(
+                '{"segments":[{"src":"../../bgm/xinjing%2Dtrim40-loop-v2.mp3"}]}', encoding='utf-8')
+            for output in ('dist', 'site', 'b64'):
+                (deploy / output).mkdir()
+                (deploy / output / 'sentinel').write_text('previous', encoding='utf-8')
+            (deploy / 'manifest.json').write_text('previous', encoding='utf-8')
+            result = self.run_build(deploy, tmp)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('source-only', result.stderr)
+            for output in ('dist', 'site', 'b64'):
+                self.assertEqual((deploy / output / 'sentinel').read_text(encoding='utf-8'), 'previous')
+            self.assertEqual((deploy / 'manifest.json').read_text(encoding='utf-8'), 'previous')
+
+    def test_encoded_relative_chant_url_resolves_to_published_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            target = src / 'audio/chant/xinjing/with space.mp3'
+            target.write_bytes(b'valid')
+            (src / 'audio/chant/wangsheng/manifest.json').write_text(
+                '{"segments":[{"src":"../xinjing/with%20space.mp3"}]}', encoding='utf-8')
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((deploy / 'site/audio/chant/xinjing/with space.mp3').read_bytes(), b'valid')
+
+    def test_chant_url_rejects_unsupported_url_components(self):
+        for url in ('/audio/chant/xinjing/seg01.mp3', 'https://example.invalid/a.mp3',
+                    '//example.invalid/a.mp3', 'seg01.mp3?x=1', 'seg01.mp3#part'):
+            with self.subTest(url=url), tempfile.TemporaryDirectory() as tmp:
+                src, deploy = self.make_project(tmp)
+                (src / 'audio/chant/xinjing/manifest.json').write_text(
+                    json.dumps({'segments': [{'src': url}]}), encoding='utf-8')
+                result = self.run_build(deploy, tmp)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('Unsupported chant URL', result.stderr)
+
+    def test_loop_xinjing_is_source_only_and_not_required(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            rel = 'audio/bgm/xinjing-trim40-loop-v2.mp3'
+            source = src / rel
+            original = source.read_bytes()
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            files = {item['file'] for item in json.loads((deploy / 'manifest.json').read_text(encoding='utf-8'))}
+            self.assertNotIn(rel, files)
+            self.assertEqual(source.read_bytes(), original)
+            for output in ('site', 'dist'):
+                self.assertFalse((deploy / output / rel).exists())
+            self.assertFalse((deploy / 'b64' / (rel.replace('/', '__') + '.b64')).exists())
+            self.assertIn('audio/chant/xinjing/seg01.mp3', files)
+            chant = src / 'audio/chant/xinjing/manifest.json'
+            original_manifest = chant.read_text(encoding='utf-8')
+            chant.write_text('{"segments":[{"src":"../../bgm/xinjing-trim40-loop-v2.mp3"}]}', encoding='utf-8')
+            rejected = self.run_build(deploy, tmp)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('source-only', rejected.stderr)
+            chant.write_text(original_manifest, encoding='utf-8')
+            source.unlink()
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_retired_bgm_stays_in_source_but_not_in_any_output(self):
+        """排除三份已退出运行时的旧心经，保留当前音轨及源文件。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            retired = ('audio/bgm/xinjing.mp3', 'audio/bgm/xinjing-trim40.mp3', 'audio/bgm/xinjing-trim40-loop-v2.mp3')
             originals = {rel: (src / rel).read_bytes() for rel in retired}
             other = src / 'audio/bgm/other-original.mp3'
             other.write_bytes(b'not-retired')
@@ -209,7 +275,7 @@ process.stdout.write(JSON.stringify([...found]));
                 for output in ('site', 'dist'):
                     self.assertFalse((deploy / output / rel).exists())
                 self.assertFalse((deploy / 'b64' / (rel.replace('/', '__') + '.b64')).exists())
-            for rel in ('audio/bgm/xinjing-trim40-loop-v2.mp3', 'audio/bgm/kongshan-gui.mp3',
+            for rel in ('audio/bgm/kongshan-gui.mp3',
                         'audio/bgm/dabei-loop.mp3', 'audio/bgm/other-original.mp3'):
                 expected = (src / rel).read_bytes()
                 self.assertIn(rel, files)
@@ -220,7 +286,7 @@ process.stdout.write(JSON.stringify([...found]));
     def test_retired_bgm_is_not_a_required_runtime_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             src, deploy = self.make_project(tmp)
-            for name in ('xinjing.mp3', 'xinjing-trim40.mp3'):
+            for name in ('xinjing.mp3', 'xinjing-trim40.mp3', 'xinjing-trim40-loop-v2.mp3'):
                 (src / 'audio/bgm' / name).unlink()
             result = self.run_build(deploy, tmp)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -337,7 +403,7 @@ process.stdout.write(JSON.stringify([...found]));
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/map_home.png', 'assets/map_home.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
-                   'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3', 'audio/bgm/xinjing-trim40-loop-v2.mp3',
+                   'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3',
                    'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3', 'audio/chant/xinjing/manifest.json',
                    'audio/bgm/home-loop-v1.mp3', 'audio/bgm/copy-loop-v1.mp3', 'audio/bgm/outer-loop-v1.mp3',
                    'audio/chant/xinjing/seg01.mp3')

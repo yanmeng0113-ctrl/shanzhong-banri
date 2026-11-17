@@ -43,14 +43,15 @@ class BellScene extends Phaser.Scene{
   for(let k=0;k<n;k++){const r={rad:10,a:.9,delay:k*260,max:90+p*90+(sweet?40:0)};this.addRipple(r)}
   const txt=this.add.text(this.bx,this.cy-46,q,{fontSize:'14px',color:sweet?'#ffd896':'#fff3d6',fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3,resolution:6}).setOrigin(.5).setDepth(30);
   this.tweens.add({targets:txt,y:txt.y-14,alpha:0,duration:1400,delay:300,onComplete:()=>txt.destroy()});
-  this.strikes.push({p:Math.round(p*100)/100,q});Journal.recordBell();Tasks.hit('bell');
+  this.strikes.push({p:Math.round(p*100)/100,raw:p,q});Journal.recordBell();Tasks.hit('bell');
   // 先按听感判定选最佳，同档才比较与金色区间中心的距离。
   const quality=q=>q==='浑厚'?2:q==='清亮'?1:0;
   const best=this.strikes.slice().sort((a,b)=>quality(b.q)-quality(a.q)||Math.abs(a.p-.81)-Math.abs(b.p-.81))[0];
+  const position=p=>(Math.round(p*10000)/100)+'%（'+(p<this.SW[0]?'偏轻':p>this.SW[1]?'过重':'正好')+'）';
   if(this.strikes.length>=3){Game.ui.mgInfo('三声钟响 · 最好的一声：「'+best.q+'」 · 余音还在山谷里');Game.ui.mgBtns([{id:'again',label:'再撞三声'}]);Store.set('bell_total',Store.get('bell_total',0)+3);
    Tasks.hit('bell',{quiet:true});
-   Game.ui.result({ok:true,why:'三声钟响，余音还在山谷里',got:['最好的一声：「'+best.q+'」','累计撞钟 '+(Store.get('bell_total',0))+' 声'],taskId:'bell'})}
-  else Game.ui.mgInfo('第 '+this.strikes.length+' 声：「'+q+'」 · 还可以再撞 '+(3-this.strikes.length)+' 声')}
+   Game.ui.result({ok:true,why:'三声钟响，余音还在山谷里',got:['最好的一声：「'+best.q+'」','金区 '+Math.round(this.SW[0]*100)+'%–'+Math.round(this.SW[1]*100)+'%','三次落点：'+this.strikes.map(x=>position(x.raw)).join('、'),'累计撞钟 '+(Store.get('bell_total',0))+' 声'],taskId:'bell'})}
+  else Game.ui.mgInfo('第 '+this.strikes.length+' 声：「'+q+'」 · 落点 '+position(p)+' · 金区 '+Math.round(this.SW[0]*100)+'%–'+Math.round(this.SW[1]*100)+'% · 还可以再撞 '+(3-this.strikes.length)+' 声')}
  addRipple(r){this.rip=this.rip||[];this.time.delayedCall(r.delay,()=>this.rip.push(r))}
  drawMeter(){const g=this.meter,x=this.mx,y=this.my,h=this.mh;g.clear();g.fillStyle(0x1d231d,.75).fillRoundedRect(x-5,y-3,10,h+6,4);
   g.fillStyle(0xe9b36a,.55).fillRect(x-3,y+h*(1-this.SW[1]),6,h*(this.SW[1]-this.SW[0]));

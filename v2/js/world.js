@@ -7,6 +7,16 @@ function ginkgoCoversHero(mask,hero,depth){
   if(x>=0&&y>=0&&x<mask.width&&y<mask.height&&mask.data[(y*mask.width+x)*4+3]>80&&++covered>=3)return true}
  return false;
 }
+// 入口光圈落在真实可达的脚点；门中央可能有香炉、墙或 NPC，不能直接以热点中心作落点。
+function portalEntryCue(nav,start,hot){
+ if(hot.entryCue&&WorldPath.isFree(nav,hot.entryCue.x,hot.entryCue.y))return hot.entryCue;
+ const route=WorldPath.find(nav,start,{x:hot.x+hot.w/2,y:hot.y+hot.h/2},{rect:hot,reach:6});
+ return route.reached?route.points[route.points.length-1]:null;
+}
+function portalCueLabel(hot,near,blocked){
+ const name=MAPS[hot.to]&&MAPS[hot.to].name||hot.label,prefix=/^(回|下山|走出)/.test(hot.label)?'返回':'前往';
+ return prefix+name+(near?(blocked?' · 离开门口后再靠近':' · 靠近进入'):'');
+}
 class WorldScene extends Phaser.Scene{
  constructor(){super('World')}
  init(d){this.mapId=d.map||'outer';this.spawn=d.spawn||null}
@@ -143,12 +153,23 @@ class WorldScene extends Phaser.Scene{
    this.doorOccluder=this.add.image(0,0,M.key).setOrigin(0).setDepth(493).setMask(mask);
    this.events.once('shutdown',()=>{mask.destroy();shape.destroy()});
   }
-  // 出入口保留目的地文字；东院标注说明抄经堂在院内，家园标注位于门檐上方。
-  this.signs=(M.hotspots||[]).filter(h=>h.to&&!(this.mapId==='foot'&&h.id==='home')).map(h=>{const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
-   const txt=this.mapId==='court'&&h.id==='east'?'东院入口 · 抄经堂在院内':(MAPS[h.to]&&MAPS[h.to].name)||'',labelY=this.mapId==='court'&&h.id==='east'?h.y+h.h+29:bottom?h.y-4:cy-h.h/2-6;
+  // 出口牌使用「前往/返回」区分目的地与 HUD 当前地点。光圈不增加交互按钮或碰撞。
+  this.portalMarks=[];
+  this.signs=(M.hotspots||[]).filter(h=>h.to).map(h=>{const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
+   const txt=portalCueLabel(h,false,false),labelY=this.mapId==='court'&&h.id==='east'?h.y+h.h+29:bottom?h.y-4:cy-h.h/2-6;
    const t=this.add.text(right?h.x-2:left?h.x+h.w+2:cx,labelY,txt,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8})
     .setOrigin(right?1:left?0:.5,1).setDepth(9000).setAlpha(.92);
-   t.signAnchor={x:t.x,y:t.y};return t});
+   t.signAnchor={x:t.x,y:t.y};t.portal=h;
+   const p=portalEntryCue(this.navMap,M.spawn,h);
+   if(p){const glow=this.add.ellipse(p.x,p.y,28,10,0xffdf96,.16).setStrokeStyle(1,0xffdfaa,.78).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
+    const arrow=this.add.text(p.x,p.y-4,'⌃',{fontSize:'15px',color:'#fff0bc',stroke:'#493722',strokeThickness:2,resolution:4}).setOrigin(.5).setRotation(Math.atan2(cy-p.y,cx-p.x)+Math.PI/2).setDepth(9000);
+    this.portalMarks.push({s:h,glow,arrow});}
+   return t});
+  // 家园锁定提示直接放在入口前；累计登录日与自然经过天数不同。
+  if(this.mapId==='home')M.hotspots.filter(h=>h.game==='hut'||h.game==='field').forEach(h=>{
+   const t=this.add.text(h.x+h.w/2,h.y+h.h+18,HomeAccess.entryHint(h.game,Robe.days),{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'9px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:2},resolution:8}).setOrigin(.5,0).setDepth(9000);
+   t.signAnchor={x:t.x,y:t.y};this.signs.push(t);
+  });
   this.moved=0;
   if(this.mapId==='east')this.time.delayedCall(600,()=>Tasks.hit('east'));
   if(this.mapId==='dao')this.time.delayedCall(600,()=>Tasks.hit('dao'));
@@ -197,6 +218,8 @@ class WorldScene extends Phaser.Scene{
   // 竖屏：可视宽约 270 原生像素（主角约占屏宽 1/6）；横屏：铺满宽度，至少显示约 300 高
   const z=Math.max(W/this.M.w,Math.min(W/270,H/300));this.cameras.main.setZoom(z)}
  updateSigns(time){const cam=this.cameras.main,v=cam.worldView,pad=4/cam.zoom;
+  (this.signs||[]).forEach(t=>{if(t.portal){const s=t.portal,near=this.portalDistance(s)<110,blocked=this._portalBlocked&&this._portalBlocked.has(s.id),text=portalCueLabel(s,near,blocked);if(t.text!==text)t.setText(text)}});
+  (this.portalMarks||[]).forEach(m=>{const near=this.portalDistance(m.s)<110,pulse=.72+Math.sin(time/700)*.18;m.glow.setAlpha(near?pulse:.35);m.arrow.setVisible(near).setAlpha(pulse)});
   // 把可见的 HUD 控件转换为世界坐标，路牌优先留在原位，重叠时移到附近空位。
   const canvas=this.game.canvas.getBoundingClientRect(),sx=cam.zoom*canvas.width/this.scale.width,sy=cam.zoom*canvas.height/this.scale.height;
   const controls=['#who','#hud .btns','#act','#hint'].map(selector=>{const el=document.querySelector(selector);if(!el)return null;

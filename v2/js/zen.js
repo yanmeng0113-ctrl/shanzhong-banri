@@ -1,4 +1,4 @@
-// 禅堂 · 打坐听唱诵：主角坐上蒲团开始计时；唱诵走 mp3 分段接口（占位音频），字幕逐字高亮；
+// 禅堂 · 打坐听诵：主角坐上蒲团开始计时；音频走 mp3 分段接口，当前为程序合成节奏练习，字幕逐字高亮；
 // 可选经（早课默认《心经》、晚课默认《往生咒》），呼吸引导光圈可开关；静坐时长累计到本地。
 const SUTRAS=[{id:'xinjing',name:'心经'},{id:'wangsheng',name:'往生咒'}];
 function lessonNow(){const q=Store.P.get('hour');const h=q!==null&&q!==''?+q:Store.shanghaiHour();return h>=4&&h<12?'morning':'evening'}
@@ -32,7 +32,7 @@ class ZenScene extends Phaser.Scene{
   this.loadChant();
   window.__zen=this;
  }
- readyInfo(){const L=this.lesson==='morning'?'早课':'晚课',def=this.lesson==='morning'?'xinjing':'wangsheng',n=SUTRAS.find(s=>s.id===this.sutra).name;return L+(this.sutra===def?'默认':' · 已选')+'《'+n+'》 · 累计静坐 '+Sit.fmt(Sit.total())}
+ readyInfo(){const L=this.lesson==='morning'?'早课':'晚课',def=this.lesson==='morning'?'xinjing':'wangsheng',n=SUTRAS.find(s=>s.id===this.sutra).name;return L+(this.sutra===def?'默认':' · 已选')+'《'+n+'》'+(this.man&&this.man.placeholder?' · 程序合成的节奏练习，非真人唱诵':'')+' · 累计静坐 '+Sit.fmt(Sit.total())}
  readyBtns(){return [{id:'sutra',label:'经：'+SUTRAS.find(s=>s.id===this.sutra).name,ghost:true},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},...(this._chantLoadState==='ready'?[{id:'sit',label:'坐上蒲团'}]:this._chantLoadState==='error'?[{id:'retry',label:'重新加载'}]:[])]}
  sitBtns(){return [{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'rise',label:'起身'}]}
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,W<H?this.H/2:180)}

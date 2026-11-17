@@ -11,6 +11,8 @@ button{font-family:inherit;cursor:pointer}
 #who{flex:0 1 auto;max-width:52vw;font-size:13px;color:#f3ecdf;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(22,18,14,.72);border:1px solid #8a6f5299;border-radius:9px;padding:5px 10px;line-height:20px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 #hud .btns{margin-left:auto}
 #who #place{opacity:.75;margin-left:8px}
+#who{line-height:16px;padding-top:4px;padding-bottom:4px}
+#musicStatus{display:block;line-height:13px;font-size:10px;color:#e9d5b1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hud .btns{display:flex;gap:6px;pointer-events:auto}
 #hud button,#mgTop button{background:#3a2c22e6;color:#fff3d6;border:1px solid #8a6f52;border-radius:9px;padding:6px 10px;font-size:13px;min-height:32px}
 /* 互动入口固定在顶栏下方居中，长文案与操作提示顺序排列。 */
@@ -42,6 +44,8 @@ button{font-family:inherit;cursor:pointer}
 #mgTitle{flex:1;font-size:15px;text-shadow:0 1px 3px #000}
 #mgInfo{text-align:center;font-size:14px;color:#ffe9bf;text-shadow:0 1px 3px #000;min-height:20px;width:fit-content;max-width:94vw;margin:0 auto;padding:3px 12px;border-radius:9px;background:rgba(22,18,14,.62)}
 #mgInfo:empty{background:none}
+#mgMusicStatus{text-align:center;font-size:11px;line-height:16px;color:#e9d5b1;text-shadow:0 1px 3px #000;margin:0 auto 3px;padding:1px 8px;max-width:94vw;border-radius:6px;background:#1d1813ad}
+#activityTip{width:fit-content;max-width:94vw;margin:5px auto 0;padding:4px 9px;border:1px solid #8a6f5277;border-radius:7px;background:#2b231ce8;color:#f1e6cd;font-size:11px;line-height:1.5;text-align:center;pointer-events:none}
 #subtitle{margin-top:auto;margin-bottom:8px;text-align:center;font-size:clamp(20px,5.4vw,30px);letter-spacing:.12em;line-height:1.5;padding:0 12px;text-shadow:0 2px 6px #000}
 #subtitle span{color:#9a948a;transition:color .15s;font-family:"LXGW WenKai Sub","KaiTi",serif}
 #subtitle .src{font-family:inherit}#subtitle span.on{color:#ffd896;text-shadow:0 0 12px #e9b36a}#subtitle span.done{color:#f3ecdf}

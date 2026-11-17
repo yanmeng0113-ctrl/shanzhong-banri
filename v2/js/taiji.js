@@ -4,7 +4,7 @@ class TaijiScene extends Phaser.Scene{
  constructor(){super('Taiji')}
  create(){
   this.MOVES={up:{f:1,name:'两手托天',arr:'↑'},right:{f:2,name:'单手上举',arr:'→'},down:{f:3,name:'马步冲拳',arr:'↓'},left:{f:4,name:'合掌收势',arr:'←'}};
-  this.SEQ=['up','right','down','left','up','down','right','left'];this.BEAT=2600;this.WIN=1800;
+  this.SEQ=['up','right','down','left','up','down','right','left'];this.BEAT=3400;this.WIN=2600;
   this.add.image(0,0,'map_dao').setOrigin(0);
   this.cx=211;this.cy=410;
   const sh=(x)=>this.add.ellipse(x,455,22,7,0x2b1d16,.3);sh(182);sh(240);
@@ -20,7 +20,7 @@ class TaijiScene extends Phaser.Scene{
   document.getElementById('mg').appendChild(this.pad);this.pad.style.display='none';
   this.bindPad();
   Game.ui.onMgBtn=id=>{if(id==='go')this.begin()};
-  const K=this.input.keyboard;[['UP','up'],['W','up'],['DOWN','down'],['S','down'],['LEFT','left'],['A','left'],['RIGHT','right'],['D','right']].forEach(([k,d])=>K.on('keydown-'+k,()=>this.input_(d)));
+  const K=this.input.keyboard;[['UP','up'],['W','up'],['DOWN','down'],['S','down'],['LEFT','left'],['A','left'],['RIGHT','right'],['D','right']].forEach(([k,d])=>K.on('keydown-'+k,e=>this.input_(d,'key',e)));
   this.input.on('pointerdown',p=>{this.sw=Game.onCanvas(p)?{x:p.x,y:p.y}:null});
   this.input.on('pointerup',p=>{if(!this.sw)return;const dx=p.x-this.sw.x,dy=p.y-this.sw.y;this.sw=null;if(Math.hypot(dx,dy)<30)return;
    this.input_(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'),'swipe')});
@@ -36,15 +36,15 @@ class TaijiScene extends Phaser.Scene{
  waitCue(){this.cue.innerHTML='<div class="nm">稍候，准备下一式</div>'}
  begin(){this.state='play';this.i=-1;this.ok=0;this.log=[];Game.ui.mgBtns([]);this.pad.style.display='';
   Game.ui.mgInfo('划屏、方向键或下面的按钮都可以 · 慢一点也没关系');this.next()}
- next(){this.dao.setFrame(0);this.hero.setFrame(0);this.i++;
+ next(){this.dao.setFrame(0);this.hero.setFrame(0);this.cur=null;this.waitCue();this.i++;
   if(this.i>=this.SEQ.length){this.finish();return}
   this.time.delayedCall(500,()=>{const d=this.SEQ[this.i],m=this.MOVES[d];this.cur={d,t0:this.time.now,done:false};
-   this.dao.setFrame(m.f);Sfx.tok&&Sfx.tok();
-   this.cue.innerHTML='<div class="arr">'+m.arr+'</div><div class="nm">'+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
-   this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('慢一点也没关系，下一个');this.waitCue()}});
+   this.dao.setFrame(m.f);Sfx.tok&&Sfx.tok();this.say('现在按 '+m.arr+' · '+m.name);
+   this.cue.innerHTML='<div class="arr">'+m.arr+'</div><div class="nm">跟着按 '+m.arr+' · '+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
+   this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('这一拍时间到了，准备下一式');this.waitCue()}});
    this.time.delayedCall(this.BEAT-500,()=>this.next())})}
- input_(d,how){if(this.state!=='play'||!this.cur||this.cur.done)return;this.lastHow=how||'key';
-  if(d!==this.cur.d){Sfx.soft();this.say('道长做的是「'+this.MOVES[this.cur.d].name+'」');return}
+ input_(d,how,event){if(this.state!=='play'||(event&&event.repeat))return;if(!this.cur||this.cur.done){this.say('稍候，准备下一式');return}this.lastHow=how||'key';
+  if(d!==this.cur.d){Sfx.soft();this.say('方向不一样，试试 '+this.MOVES[this.cur.d].arr+'（'+this.MOVES[this.cur.d].name+'）');return}
   this.cur.done=true;this.ok++;this.log.push(1);this.hero.setFrame(this.MOVES[d].f);this.waitCue();
   Sfx.qin([196,220,246.9,293.7][this.ok%4],{vol:.12});this.glow();this.say('跟上了 · '+this.MOVES[d].name);
   this.tweens.add({targets:this.hero,y:{from:458,to:456},duration:220,ease:'Quad.easeOut'})}

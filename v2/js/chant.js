@@ -50,11 +50,11 @@ class ChantPlayer{
 // 字幕渲染：每字一个 span，当前字 .on，已唱 .done
 function renderSubtitle(el,text,src){el.innerHTML=[...text].map(c=>'<span>'+c+'</span>').join('')+(src?'<span class="src">'+src+'</span>':'')}
 function highlight(el,k){const sp=el.querySelectorAll('span:not(.src)');sp.forEach((s,i)=>{s.className=i<k?'done':(i===k?'on':'')})}
-// 人声定稿前：说「制作中」，界面上不出现「占位」二字；接入后保留「AI 合成」
+// 明确当前练习音的真实来源；不承诺未定档的人声内容。
 function audioNote(man,withTitle){
   if(!man)return '';
   const head=withTitle&&man.title?man.title+' · ':'';
-  if(man.placeholder)return head+'唱诵音频制作中，先用木鱼节奏练习';
+  if(man.placeholder)return head+'程序合成的节奏练习，非真人唱诵';
   const src=man.source||'';
   const ai=(man.ai!==false&&src.indexOf('AI')<0)?' · AI 合成':'';
   return head+src+ai;

@@ -21,7 +21,7 @@ class FishingScene extends Phaser.Scene{
   this.bob=this.add.container(0,0).setDepth(701).setVisible(false);
   this.bob.add([this.add.rectangle(0,0,3,4,0xf3ecdf),this.add.rectangle(0,-2,3,2,0xd0573c)]);
   this.state='idle';this.tipX=112;this.tipY=618;
-  Game.ui.mgOpen('后院池塘 · 钓鱼','规则：浮漂下沉时点「起竿」，按住或松开让绿框罩住鱼',[{id:'cast',label:'抛竿'}]);
+  Game.ui.mgOpen('后院池塘 · 钓鱼','规则：浮漂下沉后 6 秒内点「起竿」，按住或松开让绿框罩住鱼',[{id:'cast',label:'抛竿'}]);
   this.bar=document.createElement('div');this.bar.id='reelbar';this.bar.innerHTML='<div id="rz"></div><div id="rf"></div><div id="rp"><i></i></div>';
   Object.assign(this.bar.style,{position:'fixed',width:'34px',background:'#1d231dcc',border:'2px solid #8a6f52',borderRadius:'10px',zIndex:16,display:'none',overflow:'hidden',pointerEvents:'none'});
   document.body.appendChild(this.bar);
@@ -43,7 +43,7 @@ class FishingScene extends Phaser.Scene{
   window.__fishing=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height;this.cameras.main.setZoom(Math.max(W/480,Math.min(W/240,H/300)))}
- cleanup(){this.bar&&this.bar.remove();this.prog&&this.prog.remove();this.reelLabel&&this.reelLabel.remove();if(this._bt)this._bt.remove(false)}
+ cleanup(){this.bar&&this.bar.remove();this.prog&&this.prog.remove();this.reelLabel&&this.reelLabel.remove();if(this._bt)this._bt.remove(false);if(this._prebite)this._prebite.remove(false)}
  layoutReel(){
   const c=this.cameras.main,r=this.game.canvas.getBoundingClientRect(),sx=r.width/c.width,sy=r.height/c.height;
   const x=r.left+(this.hero.x-c.worldView.x)*c.zoom*sx,y=r.top+(this.hero.y-c.worldView.y)*c.zoom*sy;
@@ -57,7 +57,7 @@ class FishingScene extends Phaser.Scene{
   Object.assign(this.reelLabel.style,{left:Math.max(left,Math.min(right-116,bx-30))+'px',top:(top-25)+'px'});
  }
  miss(why){Sfx.miss();this.reset();
-  Game.ui.result({ok:false,why,got:[],taskId:'fish',extra:'歇一歇，再试一竿。浮漂下沉时点「起竿」，按住或松开让绿框罩住鱼。'})}
+  Game.ui.result({ok:false,why,got:[],taskId:'fish',extra:'歇一歇，再试一竿。浮漂下沉后 6 秒内点「起竿」，按住或松开让绿框罩住鱼。'})}
  drawLine(){this.line.clear();if(!this.bob.visible)return;this.line.lineStyle(1,0xf3ecdf,.8);this.line.beginPath();this.line.moveTo(this.tipX,this.tipY);
   const mx=(this.tipX+this.bob.x)/2,my=Math.max(this.tipY,this.bob.y)+6;const c=new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(this.tipX,this.tipY),new Phaser.Math.Vector2(mx,my),new Phaser.Math.Vector2(this.bob.x,this.bob.y));
   this.line.strokePoints(c.getPoints(10));
@@ -70,19 +70,20 @@ class FishingScene extends Phaser.Scene{
  ripple(x,y,n=1){for(let i=0;i<n;i++){const r=this.add.ellipse(x,y+1,4,2).setStrokeStyle(1,0xd8ecec,.9).setDepth(699);this.tweens.add({targets:r,scaleX:4,scaleY:3,alpha:0,delay:i*180,duration:900,onComplete:()=>r.destroy()})}}
  wait(){this.state='wait';this.hero.setFrame(10);const t=1500+Math.random()*3000;
   this.nibble=this.time.addEvent({delay:700,loop:true,callback:()=>{if(Math.random()<.5){this.tweens.add({targets:this.bob,y:this.bob.y+1,yoyo:true,duration:120});this.ripple(this.bob.x,this.bob.y)}}});
+  this._prebite=this.time.delayedCall(t-800,()=>{if(this.state!=='wait')return;Game.ui.mgInfo('浮漂轻轻晃了，留意下沉再起竿');this.tweens.add({targets:this.bob,y:this.bob.y+1,yoyo:true,repeat:2,duration:100});this.ripple(this.bob.x,this.bob.y)});
   this._bt=this.time.delayedCall(t,()=>this.bite())}
  bite(){if(this.state!=='wait')return;this.nibble.remove();this.state='bite';Sfx.bite();
   this.tweens.add({targets:this.bob,y:this.bob.y+3,duration:90,yoyo:true,repeat:3});this.ripple(this.bob.x,this.bob.y,2);
   const ex=this.add.text(this.bob.x,this.bob.y-14,'!',{fontSize:'14px',color:'#ffd896',fontStyle:'bold',stroke:'#2b1d16',strokeThickness:3}).setOrigin(.5).setDepth(800);this.tweens.add({targets:ex,y:ex.y-4,yoyo:true,repeat:3,duration:120,onComplete:()=>ex.destroy()});
   Game.ui.mgInfo('浮漂下沉了！马上点「起竿」，按住或松开让绿框罩住鱼');Game.ui.mgBtns([{id:'hook',label:'起竿！'}]);
-  this._bt=this.time.delayedCall(3000,()=>{if(this.state==='bite'){this.miss('这次没赶上起竿，鱼儿游走了')}})}
+  this._bt=this.time.delayedCall(6000,()=>{if(this.state==='bite'){this.miss('这次没赶上起竿，鱼儿游走了')}})}
  hook(){if(this.state!=='bite')return;if(this._bt)this._bt.remove(false);this.state='reel';Sfx.splash();
   // 选鱼（按权重）
   const pool=FISH.flatMap(f=>Array(f.w).fill(f));this.fish=pool[Math.floor(Math.random()*pool.length)];
   this.zone={y:.32,h:.36,v:0};this.fishPos={y:.5,t:.5,v:0};this.progress=.3;this.bar.style.display='block';this.prog.style.display='block';this.reelLabel.style.display='block';this.layoutReel();
   Game.ui.mgInfo('按住屏幕让绿框上浮，松开下沉——罩住鱼');Game.ui.mgBtns([])}
- reset(){this.state='idle';this.bob.setVisible(false);this.line.clear();this.hero.setFrame(10);this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';if(this._bt)this._bt.remove(false);if(this.nibble)this.nibble.remove();
-  Game.ui.mgInfo('规则：浮漂下沉时点「起竿」，按住或松开让绿框罩住鱼');Game.ui.mgBtns([{id:'cast',label:'抛竿'}])}
+ reset(){this.state='idle';this.bob.setVisible(false);this.line.clear();this.hero.setFrame(10);this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';if(this._bt)this._bt.remove(false);if(this.nibble)this.nibble.remove();if(this._prebite)this._prebite.remove(false);
+  Game.ui.mgInfo('规则：浮漂下沉后 6 秒内点「起竿」，按住或松开让绿框罩住鱼');Game.ui.mgBtns([{id:'cast',label:'抛竿'}])}
  land(){this.state='done';this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';Sfx.catchJingle();
   const f=this.fish,size=Math.round(f.min+Math.random()*(f.max-f.min));const book=Store.get('fishbook',{});const e=book[f.id]||{n:0,max:0};const isNew=!e.n;e.n++;e.max=Math.max(e.max,size);book[f.id]=e;Store.set('fishbook',book);Tasks.trackActivity('fish',1);
   this.bob.setVisible(false);this.line.clear();

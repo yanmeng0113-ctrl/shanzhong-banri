@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=name=>fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8');
 function setup(days=7,visited=['foot']){
- const els={};function element(id){return els[id]||(els[id]={children:[],dataset:{},classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false}},replaceChildren(){this.children=[]},append(x){this.children.push(x)},appendChild(x){this.children.push(x)},setAttribute(){}})}
+ const els={};function element(id){return els[id]||(els[id]={children:[],dataset:{},classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false},toggle(k,on){this.hidden=on}},replaceChildren(){this.children=[]},append(x){this.children.push(x)},appendChild(x){this.children.push(x)},setAttribute(){}})}
  const document={getElementById:element,createElement:()=>({dataset:{}}),createTextNode:text=>({textContent:text})};
  const c={window:{},document,Phaser:{Scene:class{}},Store:{get:(k,d)=>k==='visited'?visited:k==='coach_done'?1:d,set:(k,v)=>{if(k==='visited')visited=v}},Robe:{days},Tasks:{today:()=> '2026-11-12'},Sfx:{ui(){}},setTimeout(){},console};
  vm.createContext(c);vm.runInContext(source('maps'),c);c.MAPS=c.window.MAPS;c.HomeAccess=c.window.HomeAccess;vm.runInContext(source('minimap'),c);c.Mini=c.window.Mini;c.MiniNextHop=c.window.MiniNextHop;

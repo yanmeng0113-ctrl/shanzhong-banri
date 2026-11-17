@@ -9,7 +9,7 @@
 <div id="stage"><div id="game"></div></div>
 <!-- 顶栏 -->
 <div id="hud" class="hidden">
-  <div id="who"><span id="nickname"></span><span id="place"></span></div>
+  <div id="who"><span id="nickname"></span><span id="place"></span><small id="musicStatus" class="hidden" role="status" aria-live="polite"></small></div>
   <div class="btns">
     <button id="btnMap" type="button" aria-label="打开地图">地图</button>
     <button id="btnBag" aria-label="山中记">山中记</button>
@@ -97,7 +97,9 @@
 <!-- 小游戏界面（DOM 叠层） -->
 <div id="mg" class="hidden">
   <div id="mgTop"><span id="mgTitle"></span><div id="mgControls"><button id="mgMap" type="button">地图</button><button id="mgMute" type="button">静音</button><button id="mgExit">结束活动</button><button id="mgLeave" type="button">离开山中</button></div></div>
+  <div id="mgMusicStatus" class="hidden" role="status" aria-live="polite"></div>
   <div id="mgInfo"></div>
+  <div id="activityTip" class="hidden" role="note"></div>
   <div id="subtitle"></div>
   <div id="mgBtnRow"></div>
 </div>

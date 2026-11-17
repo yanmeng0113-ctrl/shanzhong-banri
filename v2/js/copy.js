@@ -30,7 +30,7 @@ class CopyScene extends Phaser.Scene{
  }
  cleanup(){this._dataClosed=true;this._dataLoadVersion=(this._dataLoadVersion||0)+1;if(this._dataController)this._dataController.abort();this.paper&&this.paper.remove()}
  loadLine(step){const L=this.data.lines;const C=this.cfg;let i=Store.get(C.idx,0)%L.length;if(step)i=(i+1)%L.length;Store.set(C.idx,i);
-  this.paper.classList.remove('fin');this.line=L[i];this.k=0;const chars=[...this.line.text];
+  this.paper.classList.remove('fin');this.line=L[i];this.k=0;this._lineFinished=false;const chars=[...this.line.text];
   const pool=[...new Set(L.flatMap(l=>[...l.text]).filter(c=>!chars.includes(c)))];
   const extra=[];while(extra.length<Math.min(3,pool.length)){const c=pool[Math.floor(Math.random()*pool.length)];if(!extra.includes(c))extra.push(c)}
   const tiles=[...chars.map((c,j)=>({c,j})),...extra.map(c=>({c,j:-1}))].sort(()=>Math.random()-.5);
@@ -43,7 +43,8 @@ class CopyScene extends Phaser.Scene{
    this.k++;const nx=this.paper.querySelector('.cell[data-j="'+this.k+'"]');if(nx)nx.classList.add('next');
    if(this.k>=chars.length)this.finish()}
   else{Sfx.soft();b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');Game.ui.mgInfo('这一格是「'+chars[this.k]+'」，照着淡红的底字找找看')}}
- finish(){const C=this.cfg,n=Store.get(C.count,0)+1;Store.set(C.count,n);Journal.recordCopy(this.line.text,C.task);this.onFinish?this.onFinish():Sfx.chime();Tasks.hit(C.task,{quiet:true});this.paper.classList.add('fin');
-  Game.ui.mgInfo('抄成一句：「'+this.line.text+'」 · 累计抄了 '+n+' 句');Game.ui.mgBtns([{id:'next',label:'再抄一句'},...(this.btns?this.btns():[])]);this.lastDone=this.line.text;
-  Game.ui.result({ok:true,why:'抄成一句：「'+this.line.text+'」',got:['累计抄了 '+n+' 句'],taskId:C.task})}
+ finish(){if(this._lineFinished||!this.line)return;this._lineFinished=true;const C=this.cfg,s=window.CopyBook.record(this.line.text,C.task),count=s.verified?'累计抄了 '+s.total+' 句':'累计暂不可核对';
+  this.onFinish?this.onFinish():Sfx.chime();Tasks.hit(C.task,{quiet:true});this.paper.classList.add('fin');
+  Game.ui.mgInfo('抄成一句：「'+this.line.text+'」 · '+count);Game.ui.mgBtns([{id:'next',label:'再抄一句'},...(this.btns?this.btns():[])]);this.lastDone=this.line.text;
+  Game.ui.result({ok:true,why:'抄成一句：「'+this.line.text+'」',got:[count,...(s.pending?['本次抄句暂存于当前页面，存档待恢复']:[])],taskId:C.task})}
 }
