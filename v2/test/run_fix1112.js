@@ -11,7 +11,7 @@ const fs=require('fs');
 fs.mkdirSync(OUT,{recursive:true});
 const REPORT=path.join(OUT,PRE+'report.json');
 console.log('REPORT',REPORT);
-const report={ok:false,contractVersion:'p0-map-fixtures-v2',okMeaning:'ok 仅表示合法地图前置下的新 P0 测试契约；不表示原 P0 通过或活动提速。',priorOriginalP0Ok:false,priorFailureReference:'request-timeout-live-p0-1794926542366-report.json',base:BASE,at:new Date().toISOString(),completedViewports:[]};
+const report={ok:false,contractVersion:'p0-map-fixtures-v4',okMeaning:'ok 仅表示合法地图及相机坐标前置下的新 P0 测试契约；不表示原 P0 通过或活动提速。',priorOriginalP0Ok:false,priorFailureReference:'request-timeout-live-p0-1794926542366-report.json',base:BASE,at:new Date().toISOString(),completedViewports:[]};
 let activeBrowser=null,activeContext=null,activePage=null,activeResult=null;
 const writeReport=()=>fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
 
@@ -76,7 +76,7 @@ const writeReport=()=>fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
   const tapWorld=async(scene,x,y)=>{
    const p=await pg.evaluate(([s,x,y])=>{
     const sc=Game.game.scene.getScene(s),c=sc.cameras.main,r=document.querySelector('#game canvas').getBoundingClientRect();
-    return{x:r.left+(x-c.worldView.x)*c.zoom,y:r.top+(y-c.worldView.y)*c.zoom};
+    return{x:r.left+(c.x+(x-c.worldView.x)*c.zoom)*r.width/Game.game.scale.width,y:r.top+(c.y+(y-c.worldView.y)*c.zoom)*r.height/Game.game.scale.height};
    },[scene,x,y]);
    if(mob)await pg.touchscreen.tap(p.x,p.y);else await pg.mouse.click(p.x,p.y);
    return p;
@@ -210,7 +210,7 @@ const writeReport=()=>fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
    return{sub,body,hasQiuqian:(body||'').includes('求签')||(sub||'').includes('求签')};
   })};
   R.shots.slipMap=await shot('slip-map');
-  await pg.evaluate(()=>{$('map').classList.add('hidden');Game._mapOpen=false});
+  await pg.evaluate(()=>{Game.cancelAssetWait();Game.closeMap()});
   await sleep(200);
   // 走到热点出按钮
   await pg.evaluate(()=>{__world.hero.body.reset(241,375);__world.face='up';__world.target=null});

@@ -12,11 +12,11 @@ node v2/test/run_slip_stamp.js http://127.0.0.1:18940/
 
 排查 P0 某个尺寸时可设置 `VIEWPORT=desktop`、`VIEWPORT=short375x667` 或 `VIEWPORT=mobile`。完整验收应不设置该变量，依次覆盖三个尺寸。
 
-P0 的 `contractVersion=p0-map-fixtures-v2` 明确修复测试场景前置：四处直接 World 重启只准备目标 `mapAssets(map)`，再使用原 Dao/Court 出生点。新增地图资源阶段的预算为 25 秒；World 阶段仍为原 15 秒，须同时有本次 `ready` 事件、新 hero、active 场景和实际地图背景纹理。`ready` 事件可能早于新 hero，不能单独当作就绪证明。扫叶前原有的条件性 `endMinigame` 保留，其他位置不额外结束活动。
+P0 的 `contractVersion=p0-map-fixtures-v4` 明确修复测试场景前置：四处直接 World 重启只准备目标 `mapAssets(map)`，再使用原 Dao/Court 出生点。新增地图资源阶段的预算为 25 秒；World 阶段仍为原 15 秒，须同时有本次 `ready` 事件、新 hero、active 场景和实际地图背景纹理。`ready` 事件可能早于新 hero，不能单独当作就绪证明。扫叶前原有的条件性 `endMinigame` 保留，其他位置不额外结束活动。v3 微调 Z3 的 QA 前置：关闭地图时先取消未完成的资源等待，再调用 `Game.closeMap()`，以清理等待并恢复活动暂停状态。v4 修正测试助手的世界坐标到屏幕坐标转换，计入相机视口偏移及 canvas 的 CSS 缩放，覆盖横屏场景；可用 `node --test v2/test/test_p0_world_coordinates.js` 单独验证该转换。原 400ms 的 `mapActs` 仍只是当时快照，不等待地图显示或预载地图。原 400/200/400/800ms 间隔、8 秒点击限制、所有活动时限、种子、世界坐标、输入和全部 `R.ok` 表达式保持不变；该调整不冲销历史失败，也不证明产品药圃已修复。
 
 每个视口的 `mapFixtures` 分列地图资源等待、World 重启等待和缓存前后状态；不把这段前置计成活动加载提速。只调用地图描述符，不提前调用活动描述符；但 Herb 的活动描述符本来就是 `map_dao`，所以合法地图准备与它的资源有重叠，报告不能声称药圃活动仍是冷资源。原 Herb 10000ms 等待、其他活动时限、日期、种子、出生点、鼠标/触摸操作和 `R.ok` 检查表达式保持不变。
 
-新 P0 报告始终保留 `priorOriginalP0Ok=false`，并引用已冻结的正式失败 `request-timeout-live-p0-1794926542366-report.json`。`ok` 只表示新地图前置契约；不表示历史原 P0 通过，也不证明旧 `map_dao` 请求未响应的根因。每个视口保留原 `R.ok` 对象，另列 `checksPassed`；原值任一不满足即停止后续视口。发生异常时保留已完成数据、当前阶段、console、`requestfailed`、地图/加载现场和截图，并在 `finally` 关闭 context/browser。`strictNetworkClear` 只表示没有观察到 `requestfailed`，功能通过不代表所有媒体已完整传输。
+新 P0 报告始终保留 `priorOriginalP0Ok=false`，并引用已冻结的正式失败 `request-timeout-live-p0-1794926542366-report.json`。`ok` 只表示新地图和坐标前置契约；不表示历史原 P0 通过，也不证明旧 `map_dao` 请求未响应的根因。每个视口保留原 `R.ok` 对象，另列 `checksPassed`；原值任一不满足即停止后续视口。发生异常时保留已完成数据、当前阶段、console、`requestfailed`、地图/加载现场和截图，并在 `finally` 关闭 context/browser。`strictNetworkClear` 只表示没有观察到 `requestfailed`，功能通过不代表所有媒体已完整传输。
 
 P1 默认同样依次覆盖 1280×800、375×667、390×844；只有显式设置 `VIEWPORT=landscape1024x572` 才单独运行 1024×572 模拟触摸横屏。汇总按本次实际选择的全部视口检查，单视口结果不能代表默认三视口验收。
 
