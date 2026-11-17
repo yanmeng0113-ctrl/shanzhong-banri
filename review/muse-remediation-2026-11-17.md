@@ -230,3 +230,29 @@ QA 的 **288 张截图**已逐文件 SHA-256 核对复制至 `shots/muse-remedia
 所测 console／pageerror、资源侧 CDP loadingFailed、captureErrors 和 cleanupErrors 均为空。网络结果单列：D5 P1 每尺寸 7 条、音乐专项每尺寸 1 条《空山归》media ERR_ABORTED，共 **24 条**仍未归因，相关 strictNetworkClear=false，不能称网络零失败。独立 Zen 样本 console／requestfailed 均为空。本次 D5 的 legacyTimingOk／legacyOriginalAssertionOk 均 true，但 priorOriginalP1Ok 仍 false；新增等待影响后续缓存和时序，不能改写原 P1 或旧自然超时的失败记录。
 
 正式地址 QA 副本已在 `browser/request-timeout-final/live-20261117-01/` 准备并独立复核八份实际 diff／SHA：仅将本地地址守卫改为严格的原 production HTTPS 根地址和环境说明，断言、等待、输入与默认视口不变；D5 另有既有横屏参数。准备副本不等于线上执行。接下来固定产品提交、独立导出构建并校验，未完成新生产验收前保留稳定回滚点 BEi7／a1d。
+
+### d6621a3 固定构建与原 v2 上线
+
+产品提交 `d6621a388de4dd50aa2989a4b6490e0d0561368f` 已精确提交四份本轮源／测试／文档并推送 wip，ls-remote 回读一致；main 仍 `44e4e76`，四份原 dirty 未暂存。另通过 GitHub CLI 实时核对仓库 isPrivate=true。
+
+从该完整 SHA 以 `core.autocrlf=false git archive --output` 只导出 v2 和构建脚本，在独立 `release-d6621a3/` 构建 **128 文件、21,587,562 字节**。698 个 Git 输入、113 个资源引用、site／dist／base64、完整清单与逐项大小／SHA 全通过，运行时差异唯一 asset-gate；27 份源音字节不变，发布 16 份音频。HTML 为 398,661 字节，SHA-256 `a1ad17d211d71ff019ec5486d56376821b10b838a19fc198112ee6a08af51441`。
+
+严格正例、13 项篡改负例、干净 reference 均通过，负例只操作已限制路径的 QA 临时副本；原构建指纹不变。clean reference 与原发布 128 行逐项一致，manifest 仅本机 b64 路径不同。证据为 `release-verification/build-readback.d6621a3.json`、`negative-readback.d6621a3.json`、`clean-reference-equivalence.d6621a3.json` 及完整 reference 报告。
+
+重新 link 后核对项目 `prj_KEIjU18KtfYlpQdnOdnGh2jctrbv`、团队 `team_hpWoSvs7Thk3khk7L8MGaVK8`，仅向 `yunqi-shanzhong-v2` production 部署为 **`dpl_FXKwzmfMPLEJdCJrVE8mpw2tcJdK`**。API 回读 READY、项目／团队及 meta.githubCommitSha 均正确，独立部署 HTML 匿名 200 且 SHA 匹配。CLI READY 后正式别名仍为 BEi7，因此只执行一次 promote；北京时间 22:35 别名 API 已解析至 FXK。
+
+随后正式站匿名完整 GET **20/20** 单次通过：HTML＋16 音频为 200，完整大小／SHA 一致，三份退役心经为 404，无自动重试。原始报告 `release-verification/live-readback.20261117T143458341Z.63feaa84-1e8a-4f30-b8dd-fa3eacf798cd.json`，同字节副本 `live-readback.d6621a3.json` 便于本轮差量索引。API 回执在 QA 根 `production-request-timeout-*.json`。
+
+link 自动生成的本机 `.env.local` 未读取、未尝试删除或绕过此前拒绝；`.env*`、`.vercel` 和 CLI 忽略文件明确排除发布与备份。线上三尺寸正在串行复测，不能由 READY、别名或字节一致提前宣称交互通过。正式 P0／印章另存已审 production-sizes 副本，仅把第三尺寸换成 1024×572，印章汇总跟随实际 vps；D5 使用原有 VIEWPORT 参数，三个原活动预算及断言不变。关键失败即保留现场、停止并回滚 BEi7。
+
+### 正式 P0 再次失败，稳定部署已恢复
+
+正式 gate／fallback 三尺寸通过后，唯一 P0 production-sizes 运行在 desktop 等待 `window.__herb` 的原 10000 ms 处失败，退出 2；completedViewports 为空，P0 的 375／1024 以及后续 D5／印章／音乐／Zen 均未执行。原报告 `browser/request-timeout-final/live-20261117-01/request-timeout-live-p0-1794926542366-report.json`、截图、终端及执行元数据保留，源码始末 SHA 不变，没有重试、扩大时限或修改冻结脚本。
+
+失败时为 yq2t_／dao，mg=null、assetWait=true，assetErrors／console／采证和清理错误为空。assets sidecar 共 61 请求、60 response／finished；唯一失败边界仍 pending 的 `map_dao.webp` 从 request 到 failure boundary 为 10021 ms，未收到 response、data 或终止事件。这只能定位本次未完成的请求阶段，不能据此确定 CDN、浏览器或历史自然超时的根因。原截图显示地图背景未建立，不能当作正常已进图的药圃状态。
+
+收到首次失败后立即恢复稳定版本。CLI rollback 返回 **402，要求升级 Pro**，未付费、未改套餐；改用标准 promote 将既有 BEi7 重新设为生产并成功。北京时间 **22:44:51** 从正式别名 API 回读为 `dpl_BEi7K6BuLUYHc2qbLQQrS4G26ZS6`、指定项目／团队、production / READY，回执 `production-request-timeout-restored.json`。FXK／d662 候选仅保留独立 URL，不称已正式交付。
+
+静态核查确认另一项 QA 前置缺口：P0 第一次直接 World.restart dao 仅等待 mapId／hero，第二次仅等 mapId，缺地图资源、新 hero／active／真实背景 barrier。herb 的活动资源恰好是 mapAssets('dao')[0]，因此本次入口承担了本应在进图阶段完成的 map_dao 载入；该带 fallback 的地图使用 HTMLImageElement，不受本轮 XHR 30 秒限制。按需加载始于 913c7ad，不能将 0a 或后续版本称为全预载。上述缺口不等于请求无 response 的原因；下一步只安排一次候选独立地址、正常 UI 带路到 Dao 药圃的对照，地图／步行单列，保留首次 herb 调用 10 秒，不用成功覆盖本次红。
+
+北京时间 22:50 已在原 Notion 交接页顶部追加本轮 XHR 实修、本地结果、FXK 发布／正式失败和 BEi7 恢复、下一项正常 UI 对照，写入成功无 warnings，并打开同页展示面板。原历史未删除。新差量备份尚未执行，旧 414 份归档保持；此文档检查点同步 GitHub，不表示产品验收已完成。
