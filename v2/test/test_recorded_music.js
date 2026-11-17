@@ -1,110 +1,37 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const music=fs.readFileSync(path.join(__dirname,'../js/music.js'),'utf8');
 function boot({unlocked=true,deferred=false}={}){
- const media=[],timers=[],events={},notices=[],master={name:'master',gain:{value:1}},nodes=[],qin=[];let timerId=0;
+ const media=[],timers=[],events={},notices=[],master={name:'master'},nodes=[],qin=[];let timerId=0;
  const param=()=>({value:1,setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v},cancelScheduledValues(){}});
  const node=()=>{const n={links:[],gain:param(),frequency:param(),Q:param(),connect(x){delete this.disconnected;this.links.push(x);return x},disconnect(){this.disconnected=true;this.links=[]},start(){this.started=true},stop(){this.stopped=true}};nodes.push(n);return n};
  const ac={currentTime:0,sampleRate:100,state:'running',createGain:node,createOscillator:node,createBiquadFilter:node,createConvolver:node,createBufferSource:node,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)}),createMediaElementSource(a){const n=node();a.source=n;return n}};
  let suspended=0;
- class Audio {constructor(){this.paused=true;this.playCount=0;this.srcSetCount=0;this.listeners={};media.push(this)}set src(v){this._src=v;this.srcSetCount++}get src(){return this._src}play(){this.playCount++;const starting=this.paused;this.paused=false;if(deferred)return new Promise((resolve,reject)=>{this.reject=reject;this.resolve=resolve});if(starting)this.onplaying&&this.onplaying();return Promise.resolve()}pause(){this.paused=true}getAttribute(k){return this[k]===undefined?null:this[k]}removeAttribute(k){if(k==='src')delete this._src;else delete this[k]}load(){this.loaded=true;this.loadCount=(this.loadCount||0)+1}}
+ class Audio {constructor(){this.paused=true;this.playCount=0;this.srcSetCount=0;this.loadCount=0;this.listeners={};media.push(this)}set src(v){this._src=v;this.srcSetCount++}get src(){return this._src}play(){this.playCount++;const starting=this.paused;this.paused=false;if(deferred)return new Promise((resolve,reject)=>{this.reject=reject;this.resolve=resolve});if(starting)this.onplaying&&this.onplaying();return Promise.resolve()}pause(){this.paused=true}removeAttribute(k){if(k==='src')delete this._src;else delete this[k]}load(){this.loaded=true;this.loadCount++}}
  const controls={children:[],appendChild(el){el.parent=this;this.children.push(el)}};
  const hud={children:[],appendChild(el){el.parent=this;this.children.push(el)},querySelector(selector){return selector==='.btns'?controls:null}};
  const makeElement=()=>({style:{},listeners:{},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this.listeners[k]=fn},remove(){if(this.parent)this.parent.children=this.parent.children.filter(el=>el!==this);this.parent=null},click(){this.onclick?.({stopPropagation(){}})}});
- const warmRequests=[],created=[],revoked=[];let blobId=0;
  const context={Audio,console,Set,Float32Array,Math,setTimeout(fn,delay){const t={fn,delay,id:++timerId,cancelled:false};timers.push(t);return t.id},clearTimeout(id){const t=timers.find(x=>x.id===id);if(t)t.cancelled=true},document:{hidden:false,addEventListener:(k,fn)=>{events[k]=fn},getElementById:id=>id==='hud'?hud:null,createElement:makeElement},Game:{started:true,ui:{toast:t=>notices.push(t)}}};
- context.AbortController=AbortController;context.fetch=(src,options)=>{warmRequests.push({src,options});return Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})})};context.URL={createObjectURL(){const u='blob:test/'+(++blobId);created.push(u);return u},revokeObjectURL(u){revoked.push(u)}};
  context.window=context;context.addEventListener=(k,fn)=>{events[k]=fn};context.Sfx={ctx:()=>unlocked?ac:null,out:()=>unlocked?master:null,suspend(){suspended++},qin(f,opts){qin.push({f,opts})}};
  vm.createContext(context);vm.runInContext(music,context);
- return {A:context.Sfx,context,warmRequests,created,revoked,settle:()=>new Promise(resolve=>setImmediate(resolve)),media,timers,events,notices,master,ac,nodes,qin,hud,controls,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
+ return {A:context.Sfx,context,media,timers,events,notices,master,ac,nodes,qin,hud,controls,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
 }
-test('三处新曲互相独立并保留其他录音映射',()=>{
- const b=boot(),expected={home:'home-loop-v1.mp3',copy:'copy-loop-v1.mp3',outer:'outer-loop-v1.mp3',east:'xinjing-trim40-loop-v2.mp3',court:'dabei-loop.mp3',muyu:'dabei-loop.mp3',dao:'kongshan-gui.mp3',jingshi:'kongshan-gui.mp3'};
+test('东院和抄经堂共享媒体，往返切换保持播放进度',()=>{
+ const b=boot();b.A.music('east');const a=b.media[0];assert.equal(a.src,'audio/bgm/copy-loop-v1.mp3');a.currentTime=73;
+ const counts=[a.srcSetCount,a.loadCount,a.playCount];for(const id of ['copy','east']){b.A.music(id);assert.equal(b.media.length,1);assert.equal(b.media[0],a);assert.equal(a.currentTime,73);assert.equal(a.paused,false);assert.equal(b.A.recordedMusic.id,id);assert.deepEqual([a.srcSetCount,a.loadCount,a.playCount],counts)}
+});
+test('共享曲目失败后保留原有回退提示并不重复请求',()=>{
+ const b=boot();b.A.music('east');const a=b.media[0];a.onerror();assert.equal(b.A.recordedMusic,null);assert.match(b.A.musicError,/程序配乐/);b.A.music('copy');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'copy');
+});
+test('三处新曲及东院共享曲保留其他录音映射',()=>{
+ const b=boot(),expected={home:'home-loop-v1.mp3',copy:'copy-loop-v1.mp3',outer:'outer-loop-v1.mp3',east:'copy-loop-v1.mp3',court:'dabei-loop.mp3',muyu:'dabei-loop.mp3',dao:'kongshan-gui.mp3',jingshi:'kongshan-gui.mp3'};
  for(const [scene,file] of Object.entries(expected)){b.A.music(scene);assert.equal(b.A.recordedMusic?.src,'audio/bgm/'+file);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1,'切换返回后只能有一条背景录音')}
- assert.equal(b.media.length,6);assert.deepEqual(Array.from(b.A.RECORDED_TRACKS.xinjing.scenes),['east']);
+ assert.equal(b.media.length,5);assert.deepEqual(Array.from(b.A.RECORDED_TRACKS.xinjing.scenes),[]);
 });
 test('新曲媒体在首次手势内预解锁并在重入时复用',async()=>{
  const b=boot();b.A.primeMusic();assert.equal(b.media.length,6);await Promise.resolve();
  b.A.music('home');const home=b.media.find(a=>a.src==='audio/bgm/home-loop-v1.mp3');assert(home);
  b.A.music('copy');assert.equal(home.paused,true);b.A.music('outer');b.A.music('home');assert.equal(b.media.length,6);assert.equal(home.paused,false);assert.equal(b.media.filter(a=>a.src&&!a.paused).length,1);
 });
-
-test('首输入后仅完整预取大悲咒，不在预取期间播放或连总线',async()=>{
- const b=boot();b.A.primeMusic();await b.settle();assert.equal(b.warmRequests.length,1);assert.equal(b.warmRequests[0].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.created.length,1);
- assert(b.media.every(m=>m.paused&&m.getAttribute('src')===null&&m.playCount===1&&m.source.links.length===0));assert.equal(b.A.recordedMusic,undefined);assert.equal(b.A.audioState().players[2].warmState,'ready');
-});
-
-test('完整预取交由原播放器，逻辑曲目不变且小院佛堂共享Blob进度',async()=>{
- const b=boot();b.A.primeMusic();await b.settle();const hall=b.media[2],url=b.created[0];b.A.music('court');assert.equal(hall.src,url);assert.equal(b.A.recordedMusic.src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.audioState().players[2].mediaSrc,url);
- hall.currentTime=31;const assignments=hall.srcSetCount;b.A.music('muyu');assert.equal(hall.currentTime,31);assert.equal(hall.srcSetCount,assignments);assert.equal(b.media.length,6);assert.equal(hall.source.links.length,1);
- b.A.music('dao');assert.deepEqual(b.revoked,[url]);assert.equal(hall.getAttribute('src'),null);
-});
-
-test('预取未完成就进院时取消预取并走原生，不因迟到成功重新播放',async()=>{
- const b=boot();let resolveFetch,signal;b.context.fetch=(_,o)=>{signal=o.signal;return new Promise(r=>resolveFetch=r)};b.A.primeMusic();await b.settle();b.A.music('court');assert(signal.aborted);const hall=b.media[2],count=hall.playCount;assert.equal(hall.src,'audio/bgm/dabei-loop.mp3');
- resolveFetch({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});await b.settle();assert.equal(b.created.length,0);assert.equal(hall.playCount,count);assert.equal(b.A.recordedMusic.status,'playing');
-});
-
-test('读取Blob期间进院同样隔离迟到结果',async()=>{
- const b=boot();let resolveBody,signal;b.context.fetch=(_,o)=>{signal=o.signal;return Promise.resolve({ok:true,status:200,type:'basic',blob:()=>new Promise(r=>resolveBody=r)})};b.A.primeMusic();await b.settle();b.A.music('court');assert(signal.aborted);const count=b.media[2].playCount;
- resolveBody({type:'audio/mpeg',size:3144825});await b.settle();assert.equal(b.created.length,0);assert.equal(b.media[2].playCount,count);assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');
-});
-
-test('离开及pagehide取消未完成预取并释放未采用URL',async()=>{
- for(const action of ['suspend','pagehide']){
-  const b=boot();b.A.primeMusic();await b.settle();const url=b.created[0];if(action==='suspend')b.A.suspend();else b.events.pagehide();assert.deepEqual(b.revoked,[url]);assert(b.media.every(m=>m.getAttribute('src')===null));
-  const c=boot();let resolveFetch,signal;c.context.fetch=(_,o)=>{signal=o.signal;return new Promise(r=>resolveFetch=r)};c.A.primeMusic();await c.settle();if(action==='suspend')c.A.suspend();else c.events.pagehide();assert(signal.aborted);resolveFetch({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});await c.settle();assert.equal(c.created.length,0);
- }
-});
-
-test('旧预取迟到不得覆盖重新授权后的新URL',async()=>{
- const b=boot();let oldResolve;b.context.fetch=()=>new Promise(r=>oldResolve=r);b.A.primeMusic();await b.settle();b.A.suspend();b.context.fetch=()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});b.A.primeMusic();await b.settle();const newest=b.created[0];
- oldResolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:3144825})});await b.settle();assert.equal(b.created.length,1);b.A.music('court');assert.equal(b.media[2].src,newest);
-});
-
-test('URL创建重入取消时立即释放，不能在离开后安装',async()=>{
- const b=boot(),create=b.context.URL.createObjectURL;b.context.URL.createObjectURL=function(){const u=create();b.A.suspend();return u};b.A.primeMusic();await b.settle();assert.equal(b.created.length,1);assert.deepEqual(b.revoked,b.created);assert(b.media.every(m=>m.getAttribute('src')===null));
-});
-
-test('预取各失败不禁用原曲，仍按原生按需播放',async()=>{
- const responses=[()=>Promise.reject(Error('network')),()=>Promise.resolve({ok:false,status:503}),()=>Promise.resolve({ok:true,status:200,type:'opaque'}),()=>Promise.resolve({ok:true,status:206,blob:()=>Promise.resolve({type:'audio/mpeg',size:2})}),()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'audio/mpeg',size:0})}),()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.resolve({type:'text/html',size:100})}),()=>Promise.resolve({ok:true,status:200,type:'basic',blob:()=>Promise.reject(Error('body'))})];
- for(const fetch of responses){const b=boot();b.context.fetch=fetch;b.A.primeMusic();await b.settle();assert.equal(b.created.length,0);b.A.music('court');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing')}
- const b=boot();b.context.URL.createObjectURL=()=>{throw Error('url')};b.A.primeMusic();await b.settle();b.A.music('court');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing');
-});
-
-test('Blob播放失败只退回原曲一次，不无限重试或永久禁用',async()=>{
- const b=boot();b.A.primeMusic();await b.settle();b.A.music('court');const hall=b.media[2],url=b.created[0];hall.onerror();assert.equal(hall.src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing');assert.deepEqual(b.revoked,[url]);const count=hall.playCount;
- hall.onerror();assert.equal(b.A.recordedMusic.status,'error');assert.equal(hall.playCount,count);b.A.retryMusic(true);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media.length,6);
-});
-
-test('Blob手势限制保留URL给重试，并遵守用户静音',async()=>{
- const b=boot();b.A.primeMusic();await b.settle();const hall=b.media[2],play=hall.play;hall.play=function(){this.paused=true;return Promise.reject(Object.assign(Error('gesture'),{name:'NotAllowedError'}))};b.A.music('court');await b.settle();assert.equal(b.A.recordedMusic.status,'awaiting-gesture');assert.equal(hall.src,b.created[0]);assert.equal(b.revoked.length,0);
- b.A.muted=true;b.A.retryMusic(true);assert.equal(b.revoked.length,0);b.A.muted=false;hall.play=play;b.A.retryMusic(true);assert.equal(b.A.recordedMusic.status,'playing');
-});
-
-test('重复解锁、暂停和页面恢复遵守Blob所有权',async()=>{
- const b=boot();b.A.primeMusic();await b.settle();b.A.primeMusic();await b.settle();assert.equal(b.warmRequests.length,1);b.A.music('court');const url=b.created[0];b.A.primeMusic();await b.settle();assert.equal(b.warmRequests.length,1);b.A.pauseMusicRecording(true);assert.equal(b.revoked.length,0);
- b.events.pagehide();assert.deepEqual(b.revoked,[url]);b.events.pageshow({persisted:true});assert.equal(b.A.recordedMusic.status,'paused-for-practice');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');b.A.pauseMusicRecording(false);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media.length,6);
-});
-
-test('上下文未解锁、隐藏或不支持Blob时不预取',async()=>{
- const locked=boot({unlocked:false});locked.A.primeMusic();await locked.settle();assert.equal(locked.media.length,0);assert.equal(locked.warmRequests.length,0);
- const hidden=boot();hidden.context.document.hidden=true;hidden.A.primeMusic();await hidden.settle();assert.equal(hidden.warmRequests.length,0);
- const unsupported=boot();delete unsupported.context.URL;unsupported.A.primeMusic();await unsupported.settle();assert.equal(unsupported.warmRequests.length,0);unsupported.A.music('court');assert.equal(unsupported.A.recordedMusic.status,'playing');
-});
-
-test('缓存页保留已采用URL并交回同一播放器，显式离开释放缓存所有权',async()=>{
- const b=boot();b.A.primeMusic();await b.settle();b.A.music('court');const url=b.created[0];b.A.pauseMusicRecording(true);b.events.pagehide({persisted:true});assert.equal(b.revoked.length,0);assert.equal(b.media[2].getAttribute('src'),null);
- b.events.pageshow({persisted:true});assert.equal(b.media[2].src,url);assert.equal(b.A.recordedMusic.status,'paused-for-practice');b.A.pauseMusicRecording(false);assert.equal(b.A.recordedMusic.status,'playing');b.A.musicOff(0);assert.deepEqual(b.revoked,[url]);
- const c=boot();c.A.primeMusic();await c.settle();c.A.music('court');c.events.pagehide({persisted:true});c.A.suspend();c.events.pageshow({persisted:true});assert.deepEqual(c.revoked,c.created);assert.equal(c.media[2].getAttribute('src'),null);
-});
-
-test('完整预取体积不符及同步异常安全回原生，预取超时可取消',async()=>{
- for(const fetch of [()=>{throw Error('sync')},()=>Promise.resolve({ok:true,status:200,type:'basic',headers:{get:()=>100},blob:()=>Promise.resolve({type:'audio/mpeg',size:99})})]){
-  const b=boot();b.context.fetch=fetch;b.A.primeMusic();await b.settle();b.A.music('court');assert.equal(b.media[2].src,'audio/bgm/dabei-loop.mp3');assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.created.length,0);
- }
- const b=boot();let signal;b.context.fetch=(_,o)=>{signal=o.signal;return new Promise(()=>{})};b.A.primeMusic();await b.settle();b.expire(20000);assert(signal.aborted);assert.equal(b.A.audioState().players[2].warmState,null);b.A.music('court');assert.equal(b.A.recordedMusic.status,'playing');
-});
-
 test('抄经堂仅播放配乐并停止原合成环境层，其他抄写场景沿用原环境',()=>{
  const calls=[],c={Phaser:{Scene:class{}},Sfx:{ambient:id=>calls.push(['ambient',id]),stopAmbient:()=>calls.push(['stopAmbient']),music:id=>calls.push(['music',id])},Game:{ui:{mgOpen(){}}},document:{createElement:()=>({}),getElementById:()=>({appendChild(){}})}};
  c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/copy.js'),'utf8')+'\nthis.CopyScene=CopyScene;',c);
@@ -136,15 +63,15 @@ test('沿用未剪辑心经的原有增益与历史整曲响度匹配',()=>{
 });
 test('首个玩家解锁前不创建媒体，录音经总音量总线且按地图复用',()=>{
  const locked=boot({unlocked:false});locked.A.music('home');assert.equal(locked.media.length,0);
- const b=boot();b.A.music('east');assert.equal(b.media.length,1);const a=b.media[0];assert.equal(a.preload,'none');assert.equal(a.loop,true);assert.equal(a.src,'audio/bgm/xinjing-trim40-loop-v2.mp3');
- assert.equal(a.source.links.length,1);assert(a.source.links[0].links.includes(b.master));assert.equal(b.A.recordedMusic.status,'playing');assert.match(b.notices[0],/背景唱诵.*心经.*非同步跟唱/);
- b.A.music('east');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'east');assert.equal(b.notices.length,1);
+ const b=boot();b.A.music('east');assert.equal(b.media.length,1);const a=b.media[0];assert.equal(a.preload,'none');assert.equal(a.loop,true);assert.equal(a.src,'audio/bgm/copy-loop-v1.mp3');
+ assert.equal(a.source.links.length,1);assert(a.source.links[0].links.includes(b.master));assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.notices.length,0);
+ b.A.music('east');assert.equal(b.media.length,1);assert.equal(b.A.musicId,'east');assert.equal(b.notices.length,0);
  b.A.music('fishing');assert.equal(b.A.musicId,'east');assert.equal(a.paused,false);
 });
-test('家园抄经堂与东院各用独立曲目，界面暂停后可恢复',()=>{
+test('家园使用独立曲目，东院与抄经堂共享并可暂停恢复',()=>{
  const b=boot();b.A.music('home');const home=b.media[0];b.A.music('copy');const copy=b.media[1];assert.equal(b.media.length,2);assert.equal(b.A.recordedMusic.id,'copy');assert.equal(home.paused,true);assert.equal(copy.paused,false);
- b.A.music('east');const east=b.media[2];assert.equal(copy.paused,true);assert.equal(b.media.length,3);assert.equal(b.A.recordedMusic.id,'east');
- b.A.pauseMusicRecording(true);assert.equal(east.paused,true);b.A.pauseMusicRecording(false);assert.equal(east.paused,false);b.A.music('home');assert.equal(b.media.length,3);assert.equal(home.paused,false);assert.equal(east.paused,true);
+ b.A.music('east');const east=b.media[1];assert.equal(copy.paused,false);assert.equal(b.media.length,2);assert.equal(b.A.recordedMusic.id,'east');
+ b.A.pauseMusicRecording(true);assert.equal(east.paused,true);b.A.pauseMusicRecording(false);assert.equal(east.paused,false);b.A.music('home');assert.equal(b.media.length,2);assert.equal(home.paused,false);assert.equal(east.paused,true);
 });
 test('进入佛堂时同时停止此前正在淡出的录音与合成音乐',()=>{
  const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);const playing=b.nodes.filter(n=>n.started&&!n.stopped);assert(playing.length>0);
@@ -155,7 +82,7 @@ test('小院与道观之间切换立即关闭旧配乐而不交叠',()=>{
  b.A.music('home');assert.equal(dao.paused,true);assert.equal(dao.src,undefined);assert.equal(b.media.length,2);assert.equal(b.media[0],recording);assert.equal(recording.paused,false);
 });
 test('进入本批场景时也停止早先仍在淡出的无关配乐',()=>{
- const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);b.A.music('copy');assert.equal(oldBus.disconnected,true);assert.equal(a.paused,true);assert.equal(b.media.length,2);assert.equal(b.media[1].source.links.length,1);assert.equal(b.A.recordedMusic.id,'copy');
+ const b=boot();b.A.music('east');const a=b.media[0],oldBus=a.source.links[0];b.A.music('zen');assert.equal(a.paused,false);b.A.music('home');assert.equal(oldBus.disconnected,true);assert.equal(a.paused,true);assert.equal(b.media.length,2);assert.equal(b.media[1].source.links.length,1);assert.equal(b.A.recordedMusic.id,'home');
 });
 test('佛堂无声练习后旧播放拒绝不得禁用背景录音',async()=>{
  const b=boot({deferred:true});b.A.music('home');const reject=b.media[0].reject;b.A.music('muyu');b.A.pauseMusicRecording(true);reject(new Error('AbortError'));await Promise.resolve();assert.equal(b.A.musicId,'muyu');assert.equal(b.A.recordedMusic.status,'paused-for-practice');assert.equal(b.A.musicError,null);b.A.music('home');assert.equal(b.media.length,2);

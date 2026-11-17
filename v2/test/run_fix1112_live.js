@@ -43,7 +43,7 @@ const report={base:BASE,at:new Date().toISOString(),fixture:'沿用原回归的�
    const p=await pg.evaluate(([s,x,y])=>{
     const sc=Game.game.scene.getScene(s),c=sc.cameras.main,canvas=Game.game.canvas,r=canvas.getBoundingClientRect();
     const sx=r.width/sc.scale.width,sy=r.height/sc.scale.height;
-    const logical={x:c.x+(x-c.worldView.x)*c.zoom,y:c.y+(y-c.worldView.y)*c.zoom};
+    const logical=c.matrix.transformPoint(x-c.scrollX,y-c.scrollY);
     const screen={x:r.left+logical.x*sx,y:r.top+logical.y*sy};
     const back=c.getWorldPoint(logical.x,logical.y),error=Math.hypot(back.x-x,back.y-y);
     if(!Number.isFinite(error)||error>.75||document.elementFromPoint(screen.x,screen.y)!==canvas)throw Error('真实画布点击点校验失败');
