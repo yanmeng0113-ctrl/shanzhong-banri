@@ -11,10 +11,13 @@ const fs=require('fs');
 fs.mkdirSync(OUT,{recursive:true});
 const REPORT=path.join(OUT,PRE+'report.json');
 console.log('REPORT',REPORT);
+const report={ok:false,contractVersion:'p0-map-fixtures-v2',okMeaning:'ok 仅表示合法地图前置下的新 P0 测试契约；不表示原 P0 通过或活动提速。',priorOriginalP0Ok:false,priorFailureReference:'request-timeout-live-p0-1794926542366-report.json',base:BASE,at:new Date().toISOString(),completedViewports:[]};
+let activeBrowser=null,activeContext=null,activePage=null,activeResult=null;
+const writeReport=()=>fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
 
 (async()=>{
- const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
- const report={base:BASE,at:new Date().toISOString()};
+ try{
+ const b=activeBrowser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
  const vps=[
   ['desktop',{width:1280,height:800},false],
   ['short375x667',{width:375,height:667},true],
@@ -25,12 +28,45 @@ console.log('REPORT',REPORT);
   if(!chosen.length)throw new Error('未知测试尺寸：'+process.env.VIEWPORT);
   vps.splice(0,vps.length,...chosen);
  }
+ report.selectedViewports=vps.map(([name])=>name);
 
  for(const [name,vp,mob] of vps){
-  const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
-  const pg=await ctx.newPage();ctx.setDefaultTimeout(25000);
+  report.current={viewport:name,stage:'context-create'};writeReport();
+  const ctx=activeContext=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
+  const pg=activePage=await ctx.newPage();ctx.setDefaultTimeout(25000);
   const errs=[];pg.on('console',m=>{if(m.type()==='error')errs.push(`${m.text()} [${m.location().url||'unknown'}]`)});pg.on('pageerror',e=>errs.push(String(e)));
-  const R=report[name]={errs:[]};
+  const R=activeResult=report[name]={errs,requestfailed:[],mapFixtures:[]};
+  pg.on('requestfailed',request=>R.requestfailed.push({url:request.url(),type:request.resourceType(),error:request.failure()?.errorText,wall:Date.now()}));
+  const stage=label=>{report.current.stage=label;delete report.current.phase;writeReport()};
+  // Map resources are an explicit fixture, separate from original activity waits.
+  // Herb's activity descriptor is map_dao itself: this overlap is intentional.
+  const restartWorld=async(map,spawn,readyTimeout=15000,requireNoMinigame=false)=>{
+   const fixture={stage:report.current.stage,map,spawn,requireNoMinigame,resourceTimeoutMs:25000,readyTimeoutMs:readyTimeout,startedAtUtc:new Date().toISOString()};
+   R.mapFixtures.push(fixture);report.current.phase='map-assets';writeReport();
+   try{
+    await pg.evaluate(map=>{
+     if(Store.NS!=='yq2t_')throw Error('拒绝操作正式存档');
+     const w=window.__world,files=mapAssets(map),record={map,status:'preparing-map',startedAt:performance.now(),files:files.map(file=>({key:file.key,cachedBefore:Game.game.textures.exists(file.key)}))};
+     window.__p0MapFixture={world:w,oldHero:w.hero,record};
+     if(!Game.assetsReady(files)){w.target=null;w._navProgress=null;w.hero.setVelocity(0,0)}
+     Game.waitForAssets(files,()=>Game.started&&window.__world===w,()=>{record.status='map-ready';record.mapReadyAt=performance.now();record.mapReadyMs=record.mapReadyAt-record.startedAt;record.files.forEach(file=>file.cachedAfter=Game.game.textures.exists(file.key))},{world:w,cancel:()=>{record.status='cancelled'},fail:()=>{record.status='load-failed'}});
+    },map);
+    await pg.waitForFunction(()=>__p0MapFixture.record.status!=='preparing-map',null,{timeout:25000});
+    Object.assign(fixture,await pg.evaluate(()=>__p0MapFixture.record));writeReport();
+    if(fixture.status!=='map-ready')throw Error('地图 fixture 未完成：'+fixture.status);
+    report.current.phase='world-restart';writeReport();
+    await pg.evaluate(({map,spawn})=>{
+     const f=__p0MapFixture,w=f.world;f.record.restartAt=performance.now();f.record.status='world-restarting';
+     w.events.once('ready',()=>{f.record.readyEventAt=performance.now();f.record.newHeroAtReadyEvent=w.hero!==f.oldHero});
+     w.scene.restart({map,spawn});
+    },{map,spawn});
+    await pg.waitForFunction(({map,requireNoMinigame})=>{const f=__p0MapFixture,w=window.__world,key=MAPS[map].key;return f.record.readyEventAt!==undefined&&w===f.world&&w.mapId===map&&!!w.hero&&w.hero!==f.oldHero&&w.scene.isActive()&&(!requireNoMinigame||!Game.mg)&&w.children.list.some(object=>object.type==='Image'&&object.x===0&&object.y===0&&object.texture?.key===key)},{map,requireNoMinigame},{timeout:readyTimeout});
+    Object.assign(fixture,await pg.evaluate(()=>{const f=__p0MapFixture,w=window.__world;Object.assign(f.record,{status:'world-ready',worldReadyAt:performance.now(),restartReadyMs:performance.now()-f.record.restartAt,newHero:w.hero!==f.oldHero,active:w.scene.isActive(),backgrounds:w.children.list.filter(object=>object.type==='Image'&&object.x===0&&object.y===0).map(object=>object.texture.key)});return f.record}));
+   }finally{
+    const latest=await pg.evaluate(()=>{const r=__p0MapFixture.record,now=performance.now();return{...r,mapPhaseObservedMs:(r.mapReadyAt??now)-r.startedAt,worldPhaseObservedMs:r.restartAt===undefined?null:(r.worldReadyAt??now)-r.restartAt}}).catch(error=>({captureError:String(error)}));
+    Object.assign(fixture,latest);if(fixture.status==='world-ready')delete report.current.phase;writeReport();
+   }
+  };
   const shot=async n=>{const p=OUT+PRE+n+'-'+name+'.png';await pg.screenshot({path:p,fullPage:false});return p};
   const click=async sel=>{const l=pg.locator(sel).first();await l.waitFor({state:'visible',timeout:8000});if(mob)await l.tap({force:true});else await l.click({force:true})};
   const btn=id=>click('#mgBtnRow button[data-id="'+id+'"]');
@@ -56,6 +92,8 @@ console.log('REPORT',REPORT);
   const login=async(q)=>{
    await pg.goto(BASE+q,{waitUntil:'domcontentloaded'});
    await pg.waitForFunction(()=>window.__booted,null,{timeout:20000});
+   const namespace=await pg.evaluate(()=>({ns:Store.NS,formal:Object.keys(localStorage).filter(key=>key.startsWith('yq2_'))}));
+   if(namespace.ns!=='yq2t_'||namespace.formal.length)throw Error('拒绝操作正式存档');
    await pg.fill('#nick','山中客');await click('#enter');
    if(await pg.locator('#lookPicker').isVisible()){
     if(await pg.locator('#lookSkip').isVisible())await click('#lookSkip');
@@ -67,6 +105,7 @@ console.log('REPORT',REPORT);
   };
 
   // —— Z4 日期 ——
+  stage('Z4-date');
   await login('?dev&reset&days=1&date=2026-11-12&hour=10');
   R.date=await pg.evaluate(()=>{
    const a=Store.localDate(new Date('2026-11-12T15:59:00.000Z'));
@@ -88,8 +127,8 @@ console.log('REPORT',REPORT);
   // 另开评估不破坏当前存档：只测函数
 
   // —— Z1 药圃 ——
-  await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='dao'&&__world.hero,null,{timeout:15000});
+  stage('Z1-herb-day1');
+  await restartWorld('dao',{x:80,y:430,face:'up'});
   await sleep(700);await dismiss();
   await pg.evaluate(()=>Game.startMinigame('herb'));
   await pg.waitForFunction(()=>window.__herb,null,{timeout:10000});
@@ -117,9 +156,9 @@ console.log('REPORT',REPORT);
   await click('#mgExit');await sleep(400);
 
   // 次日收获 + 丹房（同一测试前缀，不 reset）
+  stage('Z1-herb-day2');
   await login('?dev&days=1&date=2026-11-13&hour=10');
-  await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
+  await restartWorld('dao',{x:80,y:430,face:'up'});
   await sleep(600);await dismiss();
   await pg.evaluate(()=>Game.startMinigame('herb'));
   await pg.waitForFunction(()=>window.__herb,null,{timeout:10000});
@@ -134,6 +173,7 @@ console.log('REPORT',REPORT);
   await closeResult();
   await click('#mgExit');await sleep(400);
   // 丹房：薄荷茶 need mint:2
+  stage('Z1-dan');
   await pg.evaluate(()=>Game.startMinigame('dan'));
   await pg.waitForFunction(()=>window.__dan||document.querySelector('#mgPick .pk'),null,{timeout:10000}).catch(()=>{});
   await sleep(500);
@@ -157,8 +197,8 @@ console.log('REPORT',REPORT);
   await sleep(300);
 
   // —— Z3 求签（新的一天 11-13，可求一次；再求应拒绝）——
-  await pg.evaluate(()=>{__world.scene.restart({map:'court',spawn:{x:240,y:400,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='court',null,{timeout:15000});
+  stage('Z3-slip');
+  await restartWorld('court',{x:240,y:400,face:'up'});
   await sleep(600);
   // 大地图活动列表是否有求签
   await pg.evaluate(()=>Game.openMap());
@@ -214,8 +254,9 @@ console.log('REPORT',REPORT);
   await pg.locator('#bag .x').click({force:true});await sleep(200);
 
   // —— Z2 扫落叶：真实拖动 ——
-  await pg.evaluate(()=>{if(Game.mg)Game.endMinigame();__world.scene.restart({map:'court',spawn:{x:200,y:500,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='court'&&!Game.mg,null,{timeout:15000});
+  stage('Z2-sweep');
+  await pg.evaluate(()=>{if(Game.mg)Game.endMinigame()});
+  await restartWorld('court',{x:200,y:500,face:'up'},15000,true);
   await sleep(500);
   await pg.evaluate(()=>{Tasks.state();const s=Tasks.state();if(!s.ids.includes('sweep')){s.ids[0]='sweep';Store.set('daily',s)}Game.startMinigame('sweep')});
   await pg.waitForFunction(()=>window.__sweep,null,{timeout:10000});
@@ -268,12 +309,33 @@ console.log('REPORT',REPORT);
    sweep:R.sweep.end&&R.sweep.end.got&&R.sweep.end.got.done&&R.sweep.end.got.got>=16,
    console:errs.length===0
   };
-  await ctx.close();
+  R.checksPassed=Object.values(R.ok).every(Boolean);writeReport();
+  if(!R.checksPassed)throw Error('视口新地图前置契约检查失败：'+name);
+  await ctx.close();activeContext=null;activePage=null;activeResult=null;
+  report.completedViewports.push(name);writeReport();
  }
- await b.close();
- fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
+ report.ok=report.selectedViewports.every(name=>report[name]?.checksPassed===true);report.current=null;writeReport();
  console.log(JSON.stringify(report,null,2));
- const all=vps.every(([n])=>report[n]&&Object.values(report[n].ok||{}).every(Boolean));
- console.log('ALL_OK',all);
- process.exit(all?0:1);
-})().catch(e=>{fs.writeFileSync(REPORT,JSON.stringify({ok:false,error:String(e)},null,2));console.error(e);process.exit(2)});
+ process.exitCode=report.ok?0:1;
+ }catch(error){
+  report.ok=false;report.error=String(error.stack||error);report.failedAt={...report.current,wall:Date.now()};
+  if(activePage){
+   report.failureState=await activePage.evaluate(()=>{
+    const g=window.Game,w=window.__world,loader=g?.game?.scene?.getScene('Boot')?.load;
+    const files=set=>Array.isArray(set?.entries)?set.entries.map(file=>({key:file.key,state:file.state,url:file.url})):[];
+    return{wall:Date.now(),t:performance.now(),ns:typeof Store!=='undefined'?Store.NS:null,mg:g?.mg,map:w?.mapId,worldActive:w?.scene?.isActive(),hero:w?.hero?{x:w.hero.x,y:w.hero.y,active:w.hero.active}:null,assetWait:!!g?._assetWait,assetStatus:document.querySelector('#assetStatus')?.textContent,assetErrors:window.__assetErrors,cache:g?.game?.textures?.getTextureKeys(),images:(w?.children?.list||[]).filter(object=>object.type==='Image').map(object=>object.texture?.key),mapFixture:window.__p0MapFixture?.record,loader:loader?{state:loader.state,progress:loader.progress,list:files(loader.list),inflight:files(loader.inflight),queue:files(loader.queue)}:null};
+   }).catch(captureError=>({captureError:String(captureError)}));
+   report.failureScreenshot=OUT+PRE+(report.current?.viewport||'startup')+'-failure.png';
+   await activePage.screenshot({path:report.failureScreenshot,fullPage:false}).catch(captureError=>{report.failureScreenshotError=String(captureError)});
+  }
+  console.error(error);process.exitCode=2;
+ }finally{
+  report.cleanupErrors=[];
+  if(activeContext)await activeContext.close().catch(error=>report.cleanupErrors.push(String(error)));
+  if(activeBrowser)await activeBrowser.close().catch(error=>report.cleanupErrors.push(String(error)));
+  for(const name of report.selectedViewports||[])if(report[name])report[name].strictNetworkClear=report[name].requestfailed.length===0;
+  if(report.cleanupErrors.length){report.ok=false;process.exitCode=2}writeReport();
+  console.log('ALL_OK',report.ok);
+  console.log(JSON.stringify({contractVersion:report.contractVersion,ok:report.ok,priorOriginalP0Ok:report.priorOriginalP0Ok,report:REPORT}));
+ }
+})();

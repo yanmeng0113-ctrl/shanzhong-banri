@@ -256,3 +256,25 @@ link 自动生成的本机 `.env.local` 未读取、未尝试删除或绕过此�
 静态核查确认另一项 QA 前置缺口：P0 第一次直接 World.restart dao 仅等待 mapId／hero，第二次仅等 mapId，缺地图资源、新 hero／active／真实背景 barrier。herb 的活动资源恰好是 mapAssets('dao')[0]，因此本次入口承担了本应在进图阶段完成的 map_dao 载入；该带 fallback 的地图使用 HTMLImageElement，不受本轮 XHR 30 秒限制。按需加载始于 913c7ad，不能将 0a 或后续版本称为全预载。上述缺口不等于请求无 response 的原因；下一步只安排一次候选独立地址、正常 UI 带路到 Dao 药圃的对照，地图／步行单列，保留首次 herb 调用 10 秒，不用成功覆盖本次红。
 
 北京时间 22:50 已在原 Notion 交接页顶部追加本轮 XHR 实修、本地结果、FXK 发布／正式失败和 BEi7 恢复、下一项正常 UI 对照，写入成功无 warnings，并打开同页展示面板。原历史未删除。新差量备份尚未执行，旧 414 份归档保持；此文档检查点同步 GitHub，不表示产品验收已完成。
+
+### 正常 UI 地图前置对照：通过但不冲销原红
+
+唯一正常 UI 对照已一次通过，报告 `browser/request-timeout-final/p0-ui-control-01/normal-ui-herb-1794927679311-report.json`。先匿名核实固定 FXK HTML 的 398,661 字节及指定 SHA，再新鲜非持久化 yq2t_ 测试档从 Foot 真正点击地图带路至 Dao、跳过引导、再由地图选择药圃；没有 seed、World.restart、teleport、手工预载、route、音频或渲染器改写。首次实际 Herb 调用至本次 create／active／当前实例／面板／beds 就绪为 **62.1 ms**，create 一次，console／requestfailed／采证／清理错误为空、源码始末一致、runner 为 0。
+
+前置单列：登录至 Foot 7598 ms，首地图打开 4032 ms，Foot→Dao 步行 23091 ms，引导关闭稳定 1288 ms，再打开地图 1379 ms，选择药圃至实际调用 9580 ms。这些不是活动入口提速。正常 Map UI 已在首次 Herb 调用前取得真实 map_dao 缓存和 World 背景；map 请求为 200/h2，request→response 1746.6 ms、→finished 2147.7 ms，早于首次活动约 36.9 秒。
+
+本次网络 66 请求／66 response／65 finished，无 failed；唯一尚无终止的是仍在播放的 206/h2《空山归》流，Herb ready 时 currentTime 约 11.46 秒、readyState 4、error=null。raw strictNetworkClear=true 仅代表没有 requestfailed，不表示全部媒体已经传完。旧正式失败缺 socket/send 证据，本次新安全字段不能补造旧因。13 份产物已冻结，`final-control-summary.json` 和 `final-artifact-manifest.json` 保存完整关联。
+
+该对照支持修正 P0 的地图前置，不能称原 P0 已通过或旧请求无响应原因已解决。接下来 QA-only 修补源 P0 四处跳图：只准备目标地图，地图 25 秒阶段明示单列，World 使用原 15 秒并检查新 hero／active／真实背景；原活动时限、spawn、种子、点击及 R.ok 原表达式保留，历史原 P0 红单列。生产继续 BEi7，未再次 promote FXK。
+
+### P0 地图 fixture 已修，候选仍在次日导航失败
+
+源 `v2/test/run_fix1112.js` 和测试 README 已实施上述 QA 修正，contractVersion 为 `p0-map-fixtures-v2`。四处地图准备单列 25 秒；四个 World barrier 保留原 15 秒并检查本次 ready、新 hero、active、真实背景，仅原扫叶位置在同一 predicate 保留 `!Game.mg`。原活动 wait、全部 sleep、spawn、seed、点击和整个 R.ok 表达式均保持；新增逐视口原检查失败即停、完整现场及可靠 finally，并在最终采集和清理结果确定后保留 `ALL_OK` 标记。priorOriginalP0Ok=false 和原失败引用显著保留。
+
+实际提取 helper 的聚焦 VM 经过旧缺失 fixture 红→新绿，拒绝资源前重启、旧／空 hero、缺背景及扫叶 mg 非空；语法和 diff 检查通过，独立 reviewer 核 revision03 全部字节／SHA、源／候选和正式适配均通过。源 SHA `c3f4cdd962ac9eb4c41fdf6778925cba5268c14eeb512a290c596394bbd7bbd1`，候选 `5adb6f6e683bb6bc1570a8bfc14ddf2d2b641c889e81575cebb7075cb2e9b089`。未改产品 JS、音源或活动时限，未重复全 Node／构建；产品仍 d662，生产仍 BEi7。
+
+唯一修正候选首跑 `browser/request-timeout-final/p0-map-fixture-v2/candidate-p0-map-v2-1794929109990-report.json` 仍为失败，exit 2，desktop 在第二天 login 的 `page.goto(...date=2026-11-13...)` 等 DOMContentLoaded 超过原 **25000 ms**。completedViewports 为空，375／1024 未执行，R.ok 尚未汇总。此前 day1 地图准备 793.4 ms、World 234.8 ms，cold→cached、新 hero／active／真实背景均成立，种植／浇水操作已推进；这些部分结果不能充作完整 P0 通过。
+
+11 项审查输入及 34 份运行时文件始末 SHA 完全相同，console／采证／清理错误为空、runner 为 0；63 assets/audio 请求均收到 response，62 finished，map_dao 为 200/h2 且完成。Playwright 一条 Kong ERR_ABORTED 与 CDP 未捕终止的记录分别保留，未强行关联或归因。失败图为新登录面板，Store／World／Loader 尚无；当前 sidecar 未覆盖 Document／lib，因此无法判断导航卡在 HTML 接收、Phaser 加载还是解析执行。
+
+11 份新执行产物、`candidate-final-summary.json` 与 `candidate-artifact-manifest.json` 已冻结；source/候选/正式副本未因失败修改。下一步只准备 desktop 同操作前缀的 Document／lib 安全被动诊断，原 25 秒 deadline 保留，成功只说明该独立前缀实验，不是整 P0 通过；没有重试循环或再次推广 FXK。

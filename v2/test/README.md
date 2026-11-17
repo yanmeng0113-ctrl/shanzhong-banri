@@ -12,6 +12,12 @@ node v2/test/run_slip_stamp.js http://127.0.0.1:18940/
 
 排查 P0 某个尺寸时可设置 `VIEWPORT=desktop`、`VIEWPORT=short375x667` 或 `VIEWPORT=mobile`。完整验收应不设置该变量，依次覆盖三个尺寸。
 
+P0 的 `contractVersion=p0-map-fixtures-v2` 明确修复测试场景前置：四处直接 World 重启只准备目标 `mapAssets(map)`，再使用原 Dao/Court 出生点。新增地图资源阶段的预算为 25 秒；World 阶段仍为原 15 秒，须同时有本次 `ready` 事件、新 hero、active 场景和实际地图背景纹理。`ready` 事件可能早于新 hero，不能单独当作就绪证明。扫叶前原有的条件性 `endMinigame` 保留，其他位置不额外结束活动。
+
+每个视口的 `mapFixtures` 分列地图资源等待、World 重启等待和缓存前后状态；不把这段前置计成活动加载提速。只调用地图描述符，不提前调用活动描述符；但 Herb 的活动描述符本来就是 `map_dao`，所以合法地图准备与它的资源有重叠，报告不能声称药圃活动仍是冷资源。原 Herb 10000ms 等待、其他活动时限、日期、种子、出生点、鼠标/触摸操作和 `R.ok` 检查表达式保持不变。
+
+新 P0 报告始终保留 `priorOriginalP0Ok=false`，并引用已冻结的正式失败 `request-timeout-live-p0-1794926542366-report.json`。`ok` 只表示新地图前置契约；不表示历史原 P0 通过，也不证明旧 `map_dao` 请求未响应的根因。每个视口保留原 `R.ok` 对象，另列 `checksPassed`；原值任一不满足即停止后续视口。发生异常时保留已完成数据、当前阶段、console、`requestfailed`、地图/加载现场和截图，并在 `finally` 关闭 context/browser。`strictNetworkClear` 只表示没有观察到 `requestfailed`，功能通过不代表所有媒体已完整传输。
+
 P1 默认同样依次覆盖 1280×800、375×667、390×844；只有显式设置 `VIEWPORT=landscape1024x572` 才单独运行 1024×572 模拟触摸横屏。汇总按本次实际选择的全部视口检查，单视口结果不能代表默认三视口验收。
 
 P1 的直接 World 重启是测试场景前置：先通过现有 `Game.waitForAssets(mapAssets(map))` 准备目标地图，再使用原测试出生点。`ready` 事件可能早于新 hero，仅记录其时点；最终仍须同时确认新 hero、场景 active 和背景绑定真实地图纹理。每次只准备该地图资源，不预载活动或鱼纹理。报告的 `mapFixtures` 单列地图资源等待（25 秒预算）与原场景准备等待（15 秒或 12 秒），不混入活动时间；Fishing 的原 10 秒预算从首次 `Game.startMinigame('fishing')` 调用前立即起算，包含活动按需资源等待。
