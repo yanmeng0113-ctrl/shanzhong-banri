@@ -186,3 +186,47 @@ QA 的 **288 张截图**已逐文件 SHA-256 核对复制至 `shots/muse-remedia
 北京时间 **19:38**，已在[原 Notion 交接页](https://www.notion.so/41605e0e0c4681f9a746ef1e13cb01e1)顶部插入本批部署／回滚、QA 修复及两次失败、私有归档和剩余门槛，保留全部历史；写入返回成功且无 warnings，已调用该页展示面板工具。QA 源码 `09557c1f5b62d2fc80521c6b26863fb178825116` 已推 wip 并以 ls-remote 回读一致，main 仍 44e；本提交只收尾最终文档，不再部署运行时。
 
 当前仍未完成的产品工作是：定位 Zen 七项资源未完成的真实请求／加载阶段、解释可复现的新故障并最小修复，随后重新取得完整关键回归；更早正式 Fishing／音乐失败不可因缺失旧现场而补造原因。三秒性能、真实 iOS／微信、人工听感及后台恢复仍待验。本轮文档／QA 的完成不能替代这些产品门槛。
+
+## 继续禅堂实际修复：网络与 Loader 分层取证
+
+按原授权继续实际修复，f7c1ed3 的归档是上一检查点，不作为本任务完成。20:04 重新核对 vendored Phaser：state 11 为 FILE_LOADING，七项 inflight／空 list 不支持“尚未分配并发槽”的直接解释；progress=0 不等于 HTTP 零字节。对七精确候选 URL 及东院前景各一次独立 Node GET，全为 200 且完整字节／SHA 与源码一致，约 1.0–1.9 秒；七张合计 53,757 字节，只证明当前文件可访问。结果在 QA 根目录 zen-http-readback-1794916389817.json。
+
+另确认条件性恢复缺陷：普通 XHR 单文件 timeout 默认为 0，原生 error／timeout 默认重试 2 次；UI 取消只清意图、不终止共享 pending，因此永久不返回时同 key 重入仍等待原请求。architect 核定 image 的第三参数、spritesheet 的第四参数才是单文件 xhrSettings，不能仅设置 Loader 全局 timeout；ImageFile 未转发 maxRetries 对象字段。尚未据此选择生产 deadline 或修改产品，既有 8.309 秒成功样本仍受保护；这一风险不等于旧七请求的网络根因。
+
+唯一 browser owner 以冻结 D5 构建被动诊断；revision01 在运行前审查发现 File／XHR 身份关联不足、失败主报告未先于尾窗落盘，故从未执行且保留原字节。revision02 修正两项后获独立审查，runner SHA a3c6e072017f19ecfe9bd6fea26939ac82a4f7bab16b8e6aa060259a61ae8850，未加 route／额外 fetch／活动预载／超时或渲染器改写。
+
+20:25 唯一运行在 **Z5-fishing 原 10 秒先决步骤失败**，按约定停止，未到 Zen。五鱼仍 FILE_LOADING／progress0，World court active、等待未取消；没有采到七个 Zen 请求，不能解释其旧失败。自然 map_court.webp control 为 200／loadingFinished／81,005 encoded bytes。Boot active5、未 sleep/pause，update 209 次、最大 0.1ms，heartbeat 最大间隔 537.2ms。Fishing 窗口有 170 个 longtask、重叠约 9861.9ms，最大 62ms；Zen D5 sample／observer 调用均 0。它说明本次主线程繁忙，但缺鱼请求网络阶段，尚不构成因果归因。probeErrorCount=0、captureErrors=[]、console／requestfailed 为空；原 deadline JSON 先落盘，无 Zen 5 秒尾窗，源码始末 SHA 相同、清理无错，13 文件只读冻结于 browser/zen-lifecycle/revision-02/。
+
+现转向一次有目的的禅堂隔离对照：新鲜测试档，真实地图带路到 East，再真实 Zen 入口，单列 UI 行走前置，保留首次调用 10 秒；同时采七请求／XHR／File 身份与 JS CPU profile、实际 renderer 信息。该路径隔离 Fishing／多次页面导航前置，不当作原 P1 复跑或冲销原红。已有 g1-cold-trace 的结构审计未见 Profile／ProfileChunk，仅为旧生产 Trace；不同线程 Commit／GPU 聚合时长不能相加归因，记录在 zen-earlier-trace-audit.json。新实验仍先静态审查、后唯一运行，不循环刷绿；生产保持 BEi7／a1d，暂无运行时修改。
+
+### 隔离入口与永久挂起恢复：实测红绿
+
+隔离正常 UI 样本已完成：首次 Zen 调用后 923.8 ms 就绪，七请求均为 200，body 在 +239.6–527 ms 完成，本次 create 为 +915.5 ms。观察窗口 console／requestfailed／probe／cleanup 错误为空。实际 renderer 是 WebGL SwiftShader；CPU 采样上限为 15 秒，前置步行用了 17.874 秒，未覆盖 Zen 窗口，因此不能拿该 profile 解释加载。该成功不冲销之前自然 Zen／Fishing 超时，其具体网络原因仍未确定。原报告保存在 `browser/zen-lifecycle/isolated-ui/revision-02/`。
+
+随后通过独立回环 HTTP 服务器复现恢复缺陷：首次目标 PNG GET 不返回 headers、不结束；取消 UI 等待并重新选择同 key，不替换 XHR 或伪造 Loader 事件。旧 gate 的 baseline 在首次调用后 35.13 秒仍只有 GET 1，两个 ensure 都 pending、没有 Zen create；其 XHR timeout 为 0。报告 `browser/zen-recovery-control/native-control-baseline-hang-1794922204373-report.json` 正确判红，退出 1。
+
+生产补丁仅在 `v2/js/asset-gate.js` 设置单文件 XHR `timeout=30000`，并在同步构造 File 时临时置 `loader.maxRetries=0`，finally 恢复；image 第三参数、spritesheet 第四参数按真实 Phaser 3.90 契约传入。不提前清 pending，不用 Promise.race，不因 UI 取消终止共享请求，也不手改 Loader 集合。30 秒只限制 XHR 网络阶段，不覆盖排队、HTMLImageElement 地图加载或解码；它是失败恢复策略，**没有改变首次活动入口的 10 秒验收**。
+
+同条件 patch 样本在 +30113.0 ms 收到一次原生 timeout，+30113.2 ms loaderror，两个共享 ensure 在 +30113.3 ms 同时 false；恢复服务并真实重新选择后，出现 GET 2、新 File／XHR，随后约 612.6 ms 就绪、仅 create 一次。Loader.maxRetries 已恢复 2。该报告保留首次入口 10 秒失败及一条受控请求 ERR_ABORTED；它证明本条件下终止、结算和重新请求成功，不凭旧 File 的 state 字段宣称对象已销毁。报告为 `native-control-patch-hang-1794922588811-report.json`。
+
+另外两项各执行一次且串行：`native-control-patch-slow8500-1794922987060-report.json` 的真实服务器延迟为 8516 ms，首次调用至 ready 为 9001.9 ms，原 10 秒成立，只有 GET 1／create 1、无 timeout；`native-control-patch-independent-1794923160118-report.json` 的 B 在调用后 467.7 ms 可用，比慢 A filecomplete 早 3698.5 ms，A 当时仍 pending、后来缓存但没有复活旧意图或夺回 Bell。两项 console／requestfailed／cleanupErrors 均为空。四次实验的源码始末 SHA 一致、自有端口和进程均已关闭，报告及元数据只读冻结。
+
+新增 Node 红测 24 项中 4 项按预期失败，补丁后 gate 24/24、相关三模块 56/56；独立代码及控制服务器安全审查通过。北京时间 21:52 最终全 Node **566/566**、构建隔离测试 **16/16** 通过，原始日志为 `gate/request-timeout-final-node.log` 和 `gate/request-timeout-final-build.log`。完整本地与正式回归、提交和发布仍待下文实际结果；当前生产继续保持 BEi7／a1d。
+
+### 请求恢复补丁：完整本地功能回归通过
+
+北京时间 22:26，本轮七阶段各只执行一次且单浏览器顺序完成，所有功能断言通过；原报告、终端、逐次元数据及被动资源请求记录均保存在 `browser/request-timeout-final/batch-20261117-01/`，以七份 `*-stage-summary.json` 关联原始报告。每阶段前后均核对已审九份执行文件及运行时的十项 SHA，未改变活动时限、原业务断言或生产素材。
+
+| 检查 | 实际覆盖 | 本次结果 |
+| --- | --- | --- |
+| 加载取消与独立 B | 1280×800／375×667／1024×572 | 三项 independent=true，A 后来缓存，当前仍 Bell、无等待 |
+| 地图 PNG 回退 | 同上三尺寸 | 注入 WebP 404 后 PNG 200，纹理存在，地图关闭重开成功；注入错误单列 |
+| P0 原功能检查 | 1280×800／375×667／390×844 | 日期、药圃、丹房联动、求签、扫叶原始检查全成立 |
+| D5 P1 按需契约 | 同上三尺寸 | Fishing、药圃、道观、昼夜观星、Z8 及五项 reg 功能通过；原时限不变 |
+| 求签印章 | 同上三尺寸 | 各视口原印章检查通过 |
+| 音乐专项 | 1280×800／375×667／1024×572 | 共享进度、静音恢复、切换、受控 seek 回绕及退出检查通过；未运行旧 local 的第四尺寸或完整自然长循环 |
+| 独立 Zen 入口 | 同上三尺寸 | 首次调用至 ready 为 554.7／270.1／308.4 ms，各仅 create 一次，均满足原 10 秒 |
+
+所测 console／pageerror、资源侧 CDP loadingFailed、captureErrors 和 cleanupErrors 均为空。网络结果单列：D5 P1 每尺寸 7 条、音乐专项每尺寸 1 条《空山归》media ERR_ABORTED，共 **24 条**仍未归因，相关 strictNetworkClear=false，不能称网络零失败。独立 Zen 样本 console／requestfailed 均为空。本次 D5 的 legacyTimingOk／legacyOriginalAssertionOk 均 true，但 priorOriginalP1Ok 仍 false；新增等待影响后续缓存和时序，不能改写原 P1 或旧自然超时的失败记录。
+
+正式地址 QA 副本已在 `browser/request-timeout-final/live-20261117-01/` 准备并独立复核八份实际 diff／SHA：仅将本地地址守卫改为严格的原 production HTTPS 根地址和环境说明，断言、等待、输入与默认视口不变；D5 另有既有横屏参数。准备副本不等于线上执行。接下来固定产品提交、独立导出构建并校验，未完成新生产验收前保留稳定回滚点 BEi7／a1d。

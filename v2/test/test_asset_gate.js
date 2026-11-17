@@ -3,8 +3,8 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{Eve
 const sourcePath=path.join(__dirname,'../js/asset-gate.js');
 function setup(outcomes={},options={}){
  const source=fs.readFileSync(sourcePath,'utf8'),window={};vm.runInNewContext(source,{window,Promise,Map,Set,JSON,Array,Object,String,queueMicrotask});
- const textures=new Set(),calls=[],loader=new EventEmitter(),inflight=new Set();let active=false,starts=0;
- loader.imageLoadType='XHR';loader.list=[];
+ const textures=new Set(),calls=[],construction=[],loader=new EventEmitter(),inflight=new Set();let active=false,starts=0;
+ loader.imageLoadType='XHR';loader.maxRetries=2;loader.list=[];
  // Phaser 3.90 accepts files while loading. Cache insertion precedes filecomplete;
  // nextFile removes a failed file from inflight before synchronous loaderror listeners.
  const checkComplete=()=>{if(active&&!loader.list.length&&!inflight.size){active=false;loader.emit('complete')}};
@@ -18,15 +18,32 @@ function setup(outcomes={},options={}){
  })}};
  const tick=()=>{if(active){launch();checkComplete()}};
  const add=item=>{assert(![...loader.list,...inflight].some(file=>file.key===item.key),`duplicate queued key: ${item.key}`);calls.push(item);loader.list.push(item);if(active&&!options.manual)setImmediate(tick)};
- loader.image=(key,url)=>add({key,url,mode:loader.imageLoadType,type:'image'});
- loader.spritesheet=(key,url,config)=>add({key,url,config,type:'spritesheet'});
+ loader.image=(key,url,xhrSettings)=>{construction.push({type:'image',xhrSettings,maxRetries:loader.maxRetries});if(options.throwType==='image')throw Error('image construction failed');add({key,url,mode:loader.imageLoadType,type:'image'})};
+ loader.spritesheet=(key,url,config,xhrSettings)=>{construction.push({type:'spritesheet',xhrSettings,maxRetries:loader.maxRetries});if(options.throwType==='spritesheet')throw Error('spritesheet construction failed');add({key,url,config,type:'spritesheet'})};
  loader.isLoading=()=>active;
  loader.start=()=>{assert.equal(active,false,'不得并发启动同一 Loader');starts++;active=true;launch();checkComplete()};
  const events=new EventEmitter(),scene={load:loader,textures:{exists:key=>textures.has(key)},events};
- return {gate:window.AssetGate.create(scene),textures,calls,loader,events,complete,tick,inflight,starts:()=>starts};
+ return {gate:window.AssetGate.create(scene),textures,calls,construction,loader,events,complete,tick,inflight,starts:()=>starts};
 }
 const image=(key,url,fallback)=>({key,url,type:'image',fallback});
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+for(const type of ['image','spritesheet']){
+ const descriptor=type==='image'?image('bounded','bounded.png'):{key:'bounded',url:'bounded.png',type,frameConfig:{frameWidth:56,frameHeight:56}};
+ test(`${type} 构造时设置单文件 XHR 超时和零重试，随后恢复 Loader 重试设置`,async()=>{
+  const t=setup({}, {manual:true});t.loader.maxRetries=7;
+  const pending=t.gate.ensure([descriptor]);await flush();
+  assert.equal(t.construction[0].xhrSettings?.timeout,30000);
+  assert.equal(t.construction[0].maxRetries,0);
+  assert.equal(t.loader.maxRetries,7);
+  t.complete('bounded.png');assert.equal(await pending,true);
+ });
+ test(`${type} 构造抛错时返回失败并恢复 Loader 重试设置`,async()=>{
+  const t=setup({}, {throwType:type});t.loader.maxRetries=7;
+  assert.equal(await t.gate.ensure([descriptor]),false);
+  assert.equal(t.loader.maxRetries,7);
+  assert.equal(t.construction[0].maxRetries,0);
+ });
+}
 function withGame(t){
  const nodes=new Map(),listeners=new Map(),node=id=>{if(!nodes.has(id)){const classes=new Set(['hidden']);nodes.set(id,{textContent:'',classList:{contains:value=>classes.has(value),add:value=>classes.add(value),remove:value=>classes.delete(value)}})}return nodes.get(id)};
  const document={getElementById:id=>id==='fishRule'?null:node(id),addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}};
@@ -96,6 +113,13 @@ test('真实 gate 与 UI：取消 A 后 B 单独就绪即可进入，A 迟到只
  assert.equal(newEntered,1);assert.equal(oldEntered,0);assert.equal(h.node('assetStatus').classList.contains('hidden'),true);assert.equal(t.loader.isLoading(),true);
  t.complete('a.png');await flush();assert.equal(oldEntered,0);assert.equal(t.textures.has('a'),true);
  h.G.waitForAssets([a],()=>true,()=>newEntered++);assert.equal(newEntered,2);assert.equal(t.calls.filter(file=>file.key==='a').length,1);
+});
+test('真实 gate 与 UI：取消后超时前重入同 key 共享原请求',async()=>{
+ const t=setup({}, {manual:true}),h=withGame(t),a=image('a','a.png');let oldEntered=0,newEntered=0;
+ h.G.waitForAssets([a],()=>true,()=>oldEntered++);await flush();h.listeners.get('keydown')({type:'keydown',repeat:false});
+ h.G.waitForAssets([a],()=>true,()=>newEntered++);await flush();
+ assert.equal(t.calls.filter(file=>file.key==='a').length,1);t.complete('a.png');await flush();
+ assert.equal(oldEntered,0);assert.equal(newEntered,1);assert.equal(t.textures.has('a'),true);
 });
 test('真实 gate 与 UI：同批 A 挂起时 B 缓存结果结束新等待，旧联合意图不恢复',async()=>{
  const t=setup({}, {manual:true}),h=withGame(t),a=image('a','a.png'),b=image('b','b.png');let oldEntered=0,newEntered=0;

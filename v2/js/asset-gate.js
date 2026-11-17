@@ -1,6 +1,8 @@
 // 在常驻场景的 Loader 上按 key 加载纹理；每个 key 的并发请求共享结果。
 // 调用方须在场景初始 preload 完成后创建 gate，且不要同时直接使用同一个 Loader。
 (function(){
+ // 仅限制 XHR 网络阶段；HTMLImageElement 回退和解码不受该时限覆盖。
+ const REQUEST_TIMEOUT_MS=30000;
  function create(scene){
   const loader=scene.load,textures=scene.textures,pending=new Map();
   let scheduled=false,closed=false;
@@ -12,17 +14,19 @@
    pending.delete(e.descriptor.key);e.resolve(!closed&&ok);
   }
   function enqueue(e){
-   const d=e.descriptor,url=e.fallbackStarted?d.fallback:d.url;e.started=true;
+   const d=e.descriptor,url=e.fallbackStarted?d.fallback:d.url,previousRetries=loader.maxRetries;e.started=true;
    try{
-    if((d.type||'image')==='spritesheet')loader.spritesheet(d.key,url,d.frameConfig);
+    // 不叠加 Phaser 默认自动重试；原生终止后由调用方显式重新请求。
+    loader.maxRetries=0;
+    if((d.type||'image')==='spritesheet')loader.spritesheet(d.key,url,d.frameConfig,{timeout:REQUEST_TIMEOUT_MS});
     else{
      const previous=loader.imageLoadType;
      // 地图使用原生图片解码，使不支持 WebP 的浏览器也可触发回退。
      if(d.fallback)loader.imageLoadType='HTMLImageElement';
-     try{loader.image(d.key,url)}finally{loader.imageLoadType=previous}
+     try{loader.image(d.key,url,{timeout:REQUEST_TIMEOUT_MS})}finally{loader.imageLoadType=previous}
     }
     return true;
-   }catch(_){settle(e,false);return false}
+   }catch(_){settle(e,false);return false}finally{loader.maxRetries=previousRetries}
   }
   function pump(){
    if(closed)return;
