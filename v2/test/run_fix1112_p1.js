@@ -11,28 +11,59 @@ const fs=require('fs');
 fs.mkdirSync(OUT,{recursive:true});
 const REPORT=path.join(OUT,PRE+'p1-report.json');
 console.log('REPORT',REPORT);
+const report={ok:false,contractVersion:'p1-lazy-assets-v2',okMeaning:'ok 表示新的按需加载功能契约，绝不表示原固定 800ms P1 通过；既有失败不被覆盖。',priorOriginalP1Ok:false,priorFailureReference:'candidate-map-fixture-1794913077057-1794913303363-p1-report.json',legacyProbeMeaning:'仅为本次迁移序列中的旧 800ms 时点样本及旧 reg 断言；新增等待会改变后续缓存/时序，不能重算历史原 P1。',legacyTimingOk:null,legacyOriginalAssertionOk:null,base:BASE,at:new Date().toISOString(),completedViewports:[],fixture:'隔离 dev 测试档；保留原场景/种子/活动操作。直接重启前仅用 Game.waitForAssets(mapAssets(map)) 准备该地图，单列资源与场景前置耗时；不预载活动或鱼纹理。reg 保留旧 800ms probe，新增首次调用起 10 秒的本次 create/active/当前实例与面板契约；Z8 zen 同样严格等待本次活动。面板就绪仅指当前活动入口标题/信息可见，不证明异步唱诵或文本已加载。原 Chromium autoplay 放宽参数仅用于功能回归，不证明首次点击音频限制、真机或听感。requestfailed 另列，功能通过不代表网络全净。'};
+let activeBrowser=null,activeContext=null,activePage=null,activeResult=null;
+const writeReport=()=>fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
+const refreshLegacySummary=()=>{for(const key of ['legacyTimingOk','legacyOriginalAssertionOk']){const values=(report.selectedViewports||[]).map(name=>report[name]?.[key]);report[key]=values.includes(false)?false:values.length&&values.every(v=>v===true)?true:null}};
 
 (async()=>{
- const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
- const report={base:BASE,at:new Date().toISOString()};
+ try{
+ const b=activeBrowser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
  const vps=[
   ['desktop',{width:1280,height:800},false],
   ['short375x667',{width:375,height:667},true],
  ];
  if(process.env.MOBILE!=='0') vps.push(['mobile',{width:390,height:844},true]);
  if(process.env.VIEWPORT){
-  const chosen=vps.filter(([name])=>name===process.env.VIEWPORT);
+  const chosen=[...vps,['landscape1024x572',{width:1024,height:572},true]].filter(([name])=>name===process.env.VIEWPORT);
   if(!chosen.length)throw new Error('未知测试尺寸：'+process.env.VIEWPORT);
   vps.splice(0,vps.length,...chosen);
  }
+ report.selectedViewports=vps.map(([name])=>name);
 
  for(const [name,vp,mob] of vps){
-  const ctx=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
-  const pg=await ctx.newPage();ctx.setDefaultTimeout(25000);
+  report.current={viewport:name,stage:'context-create'};writeReport();
+  const ctx=activeContext=await b.newContext({viewport:vp,deviceScaleFactor:mob?2:1,isMobile:mob,hasTouch:mob});
+  const pg=activePage=await ctx.newPage();ctx.setDefaultTimeout(25000);
   const errs=[];
+  const R=activeResult=report[name]={errs,mapFixtures:[],requestfailed:[],activityAttempts:{},activityTimeline:[],legacyTimingOk:null,legacyOriginalAssertionOk:null};
   pg.on('console',m=>{if(m.type()==='error')errs.push(`${m.text()} [${m.location().url||'unknown'}]`)});
   pg.on('pageerror',e=>errs.push(String(e)));
-  const R=report[name]={errs:[]};
+  pg.on('requestfailed',r=>R.requestfailed.push({url:r.url(),type:r.resourceType(),error:r.failure()?.errorText,at:new Date().toISOString()}));
+  const stage=label=>{report.current.stage=label;writeReport()};
+  // The old eager Boot made direct restart safe. With lazy maps, explicitly
+  // establish only the target map contract before using the same test spawn.
+  const restartWorld=async(map,spawn,readyTimeout=15000)=>{
+   const fixture={stage:report.current.stage,map,spawn,resourceTimeoutMs:25000,readyTimeoutMs:readyTimeout,startedAtUtc:new Date().toISOString()};
+   R.mapFixtures.push(fixture);writeReport();
+   await pg.evaluate(map=>{
+    if(Store.NS!=='yq2t_')throw Error('拒绝操作正式存档');
+    const w=window.__world,files=mapAssets(map),record={map,status:'preparing-map',startedAt:performance.now(),files:files.map(f=>({key:f.key,cachedBefore:Game.game.textures.exists(f.key)}))};
+    window.__p1MapFixture={world:w,oldHero:w.hero,record};
+    if(!Game.assetsReady(files)){w.target=null;w._navProgress=null;w.hero.setVelocity(0,0)}
+    Game.waitForAssets(files,()=>Game.started&&window.__world===w,()=>{record.status='map-ready';record.mapReadyAt=performance.now();record.mapReadyMs=record.mapReadyAt-record.startedAt;record.files.forEach(f=>f.cachedAfter=Game.game.textures.exists(f.key))},{world:w,cancel:()=>{record.status='cancelled'},fail:()=>{record.status='load-failed'}});
+   },map);
+   await pg.waitForFunction(()=>__p1MapFixture.record.status!=='preparing-map',null,{timeout:25000});
+   Object.assign(fixture,await pg.evaluate(()=>__p1MapFixture.record));writeReport();
+   if(fixture.status!=='map-ready')throw Error('地图 fixture 未完成：'+fixture.status);
+   await pg.evaluate(({map,spawn})=>{
+    const f=__p1MapFixture,w=f.world;f.record.restartAt=performance.now();
+    w.events.once('ready',()=>{f.record.readyEventAt=performance.now();f.record.newHeroAtReadyEvent=w.hero!==f.oldHero});
+    w.scene.restart({map,spawn});
+   },{map,spawn});
+   await pg.waitForFunction(map=>{const f=__p1MapFixture,w=window.__world,key=MAPS[map].key;return f.record.readyEventAt!==undefined&&w===f.world&&w.mapId===map&&w.hero!==f.oldHero&&w.scene.isActive()&&w.children.list.some(o=>o.type==='Image'&&o.x===0&&o.y===0&&o.texture?.key===key)},map,{timeout:readyTimeout});
+   Object.assign(fixture,await pg.evaluate(()=>{const f=__p1MapFixture,w=window.__world;return{...f.record,status:'world-ready',worldReadyAt:performance.now(),restartReadyMs:performance.now()-f.record.restartAt,newHero:w.hero!==f.oldHero,active:w.scene.isActive(),backgrounds:w.children.list.filter(o=>o.type==='Image'&&o.x===0&&o.y===0).map(o=>o.texture.key)}}));writeReport();
+  };
   const shot=async n=>{const p=OUT+PRE+n+'-'+name+'.png';await pg.screenshot({path:p,fullPage:false});return p};
   const click=async sel=>{const l=pg.locator(sel).first();await l.waitFor({state:'visible',timeout:8000});if(mob)await l.tap({force:true});else await l.click({force:true})};
   const visible=sel=>pg.locator(sel).first().isVisible().catch(()=>false);
@@ -48,9 +79,48 @@ console.log('REPORT',REPORT);
    },!!keepDao);
    await sleep(200);
   };
+  const captureActivityEvidence=async()=>{
+   const observation=await pg.evaluate(()=>({documentId:performance.timeOrigin,url:location.href,attempt:window.__p1ActivityAttempt?.record,events:window.__p1ActivityTimeline||[]}));
+   if(observation.attempt)R.activityAttempts[observation.attempt.stage]=observation.attempt;
+   const previous=R.activityTimeline.find(x=>x.documentId===observation.documentId);
+   if(previous)previous.events=observation.events;else R.activityTimeline.push({documentId:observation.documentId,url:observation.url,events:observation.events});
+   writeReport();return observation.attempt;
+  };
+  const startTrackedActivity=async id=>{
+   await pg.evaluate(({id,stage})=>{
+    const titles={bell:'钟亭 · 撞钟',zen:'禅堂 · 打坐听唱诵',taiji:'当院晨练 · 八段锦（简化）',dan:'丹房 · 煮茶缝香囊',qin:'琴亭 · 抄经 / 抚琴'};
+    const scene=Game.game.scene.getScene(Game.MG[id]),originalCreate=scene.create;
+    const record={id,stage,expectedTitle:titles[id],budgetMs:10000,createCompleted:false,outcome:null};
+    window.__p1ActivityAttempt={record};
+    const log=(event,extra)=>__p1ActivityTimeline.push({event,extra,t:performance.now(),wall:Date.now()});
+    const sample=()=>{const panel=document.getElementById('mg'),rect=panel?.getBoundingClientRect(),title=document.getElementById('mgTitle')?.innerText||'',info=document.getElementById('mgInfo')?.innerText||'';
+     const state={elapsedMs:performance.now()-record.startedAt,mg:Game.mg,title,info,hasZhanwei:document.body.innerText.includes('占位'),createCompleted:record.createCompleted,sceneActive:scene.scene.isActive(),instanceCurrent:window['__'+id]===scene,panelVisible:!!panel&&!panel.classList.contains('hidden')&&rect.width>0&&rect.height>0,contentLoadState:scene._dataLoadState||scene._chantLoadState||null};
+     state.ready=state.createCompleted&&state.sceneActive&&state.instanceCurrent&&state.mg===id&&state.panelVisible&&title===record.expectedTitle&&!!info.trim();return state;
+    };
+    window.__p1ActivitySample=sample;
+    const trackedCreate=function(...args){try{const value=Reflect.apply(originalCreate,this,args);record.createCompleted=true;record.createCompletedAt=performance.now();log('activity-create-completed',{id,stage});return value}catch(e){record.createError=String(e);record.outcome='create-error';throw e}finally{if(scene.create===trackedCreate)scene.create=originalCreate}};
+    scene.create=trackedCreate;
+    const observe=()=>{if(record.outcome)return;const state=sample(),elapsed=performance.now()-record.startedAt;if(elapsed>=10000){record.outcome='timeout';record.deadlineState=state;log('activity-deadline',{id,stage,state});return}if(state.ready){record.outcome='ready';record.readyElapsedMs=elapsed;record.readyState=state;log('activity-ready',{id,stage,elapsedMs:elapsed});return}requestAnimationFrame(observe)};
+    record.startedAt=performance.now();record.startedWall=Date.now();requestAnimationFrame(observe);Game.startMinigame(id);
+   },{id,stage:report.current.stage});
+  };
+  const awaitTrackedActivity=async()=>{
+   const remaining=await pg.evaluate(()=>Math.max(1,10000-(performance.now()-__p1ActivityAttempt.record.startedAt)));
+   try{await pg.waitForFunction(()=>{const r=__p1ActivityAttempt.record;if(r.outcome&&r.outcome!=='ready')throw Error('新活动契约失败：'+r.id+' '+r.outcome);return r.outcome==='ready'},null,{timeout:remaining})}finally{await captureActivityEvidence().catch(e=>{R.activityCaptureError=String(e)})}
+   const current=await pg.evaluate(()=>__p1ActivitySample());
+   if(!current.ready)throw Error('活动入口已就绪后状态又发生变化');
+   return current;
+  };
   const login=async(q,keepDao)=>{
+   if(await pg.evaluate(()=>!!window.__p1ActivityTimeline).catch(()=>false))await captureActivityEvidence();
    await pg.goto(BASE+q,{waitUntil:'domcontentloaded'});
    await pg.waitForFunction(()=>window.__booted,null,{timeout:20000});
+   if(await pg.evaluate(()=>Store.NS)!=='yq2t_')throw Error('拒绝操作正式存档');
+   await pg.evaluate(()=>{
+    window.__p1ActivityTimeline=[];const log=(event,extra)=>__p1ActivityTimeline.push({event,extra,t:performance.now(),wall:Date.now()});
+    for(const name of ['waitForAssets','cancelAssetWait','startMinigame']){const original=Game[name];Game[name]=function(...args){const enteredAt=performance.now(),enteredWall=Date.now();log(name,{enteredAt,enteredWall,args:name==='waitForAssets'?args[0].map(f=>f.key):name==='startMinigame'?args[0]:{active:!!Game._assetWait}});return Reflect.apply(original,this,args)}}
+    Game.game.scene.getScene('Boot').load.on('filecomplete',(key,type)=>log('filecomplete',{key,type}));
+   });
    await pg.fill('#nick','山中客');await click('#enter');
    if(await pg.locator('#lookPicker').isVisible()){
     if(await pg.locator('#lookSkip').isVisible())await click('#lookSkip');
@@ -87,13 +157,15 @@ console.log('REPORT',REPORT);
   };
 
   // ================= Z5 钓鱼反馈 =================
+  stage('Z5-fishing');
   await login('?dev&reset&days=3&date=2026-11-12&hour=10');
   await seed();
-  await pg.evaluate(()=>{__world.scene.restart({map:'court',spawn:{x:140,y:650,face:'left'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='court'&&__world.hero,null,{timeout:15000});
+  await restartWorld('court',{x:140,y:650,face:'left'});
   await sleep(500);await dismiss();
-  await pg.evaluate(()=>Game.startMinigame('fishing'));
-  await pg.waitForFunction(()=>window.__fishing,null,{timeout:10000});
+  // Begin before the FIRST actual call, including all lazy activity resources.
+  await pg.evaluate(()=>{window.__p1FishingTiming={startedAt:performance.now(),startedWall:Date.now()};Game.startMinigame('fishing')});
+  await pg.waitForFunction(()=>{const timing=__p1FishingTiming,elapsed=performance.now()-timing.startedAt;if(elapsed>=10000)throw Error('首次 Fishing 调用后超过原 10000ms 预算');if(!window.__fishing)return false;timing.readyMs=elapsed;return true},null,{timeout:10000});
+  R.fishingTiming=await pg.evaluate(()=>__p1FishingTiming);writeReport();
   await sleep(500);
   R.fish={rule:await pg.evaluate(()=>({info:document.getElementById('mgInfo')&&document.getElementById('mgInfo').innerText,bar:document.getElementById('fishRule')&&document.getElementById('fishRule').innerText}))};
   R.shots={fishRule:await shot('z5-fish-rule')};
@@ -126,8 +198,8 @@ console.log('REPORT',REPORT);
   R.fish.okFlag=!!(R.fish.ok&&R.fish.ok.open&&R.fish.book.n>=1&&(R.fish.bagFish||'').includes('1')&&(R.fish.bagTask||'').includes('钓')&&R.fish.fail.open&&(R.fish.fail.why||'').includes('鱼跑了')&&(R.fish.rule.info||R.fish.rule.bar||'').includes('浮漂'));
 
   // ================= Z5 种植结果 =================
-  await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:80,y:430,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
+  stage('Z5-herb');
+  await restartWorld('dao',{x:80,y:430,face:'up'});
   await sleep(500);await dismiss();
   await pg.evaluate(()=>Game.startMinigame('herb'));
   await pg.waitForFunction(()=>window.__herb,null,{timeout:10000});
@@ -157,11 +229,11 @@ console.log('REPORT',REPORT);
   R.herb.okFlag=!!(R.herb.plant.open&&R.herb.harvest.open&&R.herb.count>=2&&(R.herb.harvest.got||'').includes('药材'));
 
   // ================= Z6 道观引导 + 入口标记 + 地图可点 =================
+  stage('Z6-dao-guide');
   // 新会话，不跳过引导
   await login('?dev&days=3&date=2026-11-12&hour=10',true);
   await pg.evaluate(()=>{Store.set('visited',['dao','foot','outer','court','east']);Store.set('dao_guide',0)});
-  await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:240,y:500,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
+  await restartWorld('dao',{x:240,y:500,face:'up'});
   await sleep(800);
   R.dao={guide:await pg.evaluate(()=>{
     const g=document.getElementById('daoGuide');
@@ -199,6 +271,7 @@ console.log('REPORT',REPORT);
   R.dao.okFlag=!!(R.dao.guide.open&&R.dao.guideAfter&&R.dao.near.bangOn.length&&R.dao.map.hasTaiji&&R.dao.map.hasHerb&&R.dao.map.hasStar&&R.dao.map.hasDan&&R.dao.map.hasQin);
 
   // ================= Z7 观星台白天 =================
+  stage('Z7-star-day');
   await pg.evaluate(()=>Game.startMinigame('star'));
   await pg.waitForFunction(()=>window.__star&&window.__star.X,null,{timeout:12000});
   await sleep(700);
@@ -209,10 +282,10 @@ console.log('REPORT',REPORT);
   await mgExit();
 
   // ================= Z7 夜里点亮 =================
+  stage('Z7-star-night');
   await login('?dev&days=3&date=2026-11-12&hour=20');
   await pg.evaluate(()=>{Store.set('visited',['dao','foot','outer','court','east']);Store.set('dao_guide',1);Store.set('stars',[]);Store.set('coach_done',1)});
-  await pg.evaluate(()=>{__world.scene.restart({map:'dao',spawn:{x:360,y:420,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='dao',null,{timeout:15000});
+  await restartWorld('dao',{x:360,y:420,face:'up'});
   await sleep(400);await dismiss();
   await pg.evaluate(()=>Game.startMinigame('star'));
   await pg.waitForFunction(()=>window.__star&&window.__star.X&&window.__star.night,null,{timeout:12000});
@@ -230,8 +303,8 @@ console.log('REPORT',REPORT);
   await closeRes();await mgExit();
 
   // ================= Z8 占位文案 =================
-  await pg.evaluate(()=>{__world.scene.restart({map:'court',spawn:{x:240,y:300,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='court',null,{timeout:15000});
+  stage('Z8-muyu');
+  await restartWorld('court',{x:240,y:300,face:'up'});
   await sleep(400);
   await pg.evaluate(()=>Game.startMinigame('muyu'));
   await pg.waitForFunction(()=>window.__muyu,null,{timeout:10000});
@@ -245,11 +318,11 @@ console.log('REPORT',REPORT);
   R.shots.muyu=await shot('z8-muyu');
   await mgExit();
   // 禅堂唱诵字幕
-  await pg.evaluate(()=>{__world.scene.restart({map:'east',spawn:{x:200,y:300,face:'up'}})});
-  await pg.waitForFunction(()=>__world&&__world.mapId==='east',null,{timeout:15000});
+  stage('Z8-zen');
+  await restartWorld('east',{x:200,y:300,face:'up'});
   await sleep(400);
-  await pg.evaluate(()=>Game.startMinigame('zen'));
-  await pg.waitForFunction(()=>window.__zen||document.getElementById('mgTitle'),null,{timeout:10000}).catch(()=>{});
+  await startTrackedActivity('zen');
+  R.z8.zenReadiness=await awaitTrackedActivity();
   await sleep(1200);
   R.z8.zen=await pg.evaluate(()=>{
     const body=document.body.innerText;
@@ -261,15 +334,26 @@ console.log('REPORT',REPORT);
   R.z8.okFlag=R.z8.muyu.hasZhanwei===false&&(!R.z8.zen||R.z8.zen.hasZhanwei===false);
 
   // ================= 回归 =================
-  const reg={};
+  const reg=R.reg={};
   const openMg=async(id,shotName,map,spawn)=>{
-   if(map){await pg.evaluate(({m,s})=>__world.scene.restart({map:m,spawn:s}),{m:map,s:spawn});await pg.waitForFunction(m=>__world&&__world.mapId===m,map,{timeout:12000});await sleep(350);await dismiss()}
-   await pg.evaluate(id=>Game.startMinigame(id),id);
+   stage('regression-'+id);
+   if(map){await restartWorld(map,spawn,12000);await sleep(350);await dismiss()}
+   const entry=reg[id]={contractVersion:report.contractVersion};
+   await startTrackedActivity(id);
+   // Preserve the old time-point probe, including its actual elapsed time.
+   // This migrated sequence is not a replay of historical eager-loading P1.
    await sleep(800);
-   const info=await pg.evaluate(()=>({title:document.getElementById('mgTitle')&&document.getElementById('mgTitle').innerText,info:document.getElementById('mgInfo')&&document.getElementById('mgInfo').innerText,mg:Game.mg,hasZhanwei:document.body.innerText.includes('占位')}));
-   const path=await shot(shotName);
+   entry.legacy800ms=await pg.evaluate(()=>__p1ActivitySample());
+   entry.legacy800msReady=entry.legacy800ms.ready;
+   entry.legacyOriginalActivityAssertionOk=entry.legacy800ms.mg===id&&(!['bell','zen'].includes(id)||!entry.legacy800ms.hasZhanwei);
+   if(!entry.legacy800msReady)R.legacyTimingOk=false;
+   if(!entry.legacyOriginalActivityAssertionOk)R.legacyOriginalAssertionOk=false;
+   refreshLegacySummary();await captureActivityEvidence();
+   Object.assign(entry,await awaitTrackedActivity());
+   entry.newContractReadyMs=R.activityAttempts[report.current.stage].readyElapsedMs;
+   entry.shot=await shot(shotName);
    await mgExit();
-   return {...info,shot:path};
+   return entry;
   };
   reg.bell=await openMg('bell','reg-bell','outer',{x:200,y:400,face:'up'});
   reg.zen=await openMg('zen','reg-zen','east',{x:240,y:280,face:'up'});
@@ -277,6 +361,7 @@ console.log('REPORT',REPORT);
   reg.dan=await openMg('dan','reg-dan','dao',{x:80,y:350,face:'up'});
   reg.qin=await openMg('qin','reg-qin','dao',{x:360,y:580,face:'up'});
   // 今日一句
+  stage('regression-qian');
   await pg.evaluate(()=>Dao.showQian());
   await sleep(500);
   reg.qian=await pg.evaluate(()=>{
@@ -286,6 +371,7 @@ console.log('REPORT',REPORT);
   R.shots.qian=await shot('reg-qian');
   await pg.evaluate(()=>$('qian').classList.add('hidden'));
   // 米白袍
+  stage('regression-robe');
   await click('#btnBag');
   await pg.locator('.tabs button[data-tab="robe"]').click({force:true});
   await sleep(300);
@@ -293,17 +379,50 @@ console.log('REPORT',REPORT);
   R.shots.robe=await shot('reg-robe');
   await pg.locator('#bag .x').click({force:true});
   R.reg=reg;
-  R.reg.okFlag=!!(reg.bell.mg==='bell'&&reg.zen.mg==='zen'&&reg.taiji.mg==='taiji'&&reg.dan.mg==='dan'&&reg.qin.mg==='qin'&&reg.qian.open&&reg.qian.text&&(reg.robe.cur&&(reg.robe.cur.id==='cream'||(reg.robe.cur.name||'').includes('米白')||(reg.robe.sub||'').includes('米白')||(reg.robe.list||'').includes('米白')))&&!reg.bell.hasZhanwei&&!reg.zen.hasZhanwei);
+  const regAssertion=r=>!!(r.bell.mg==='bell'&&r.zen.mg==='zen'&&r.taiji.mg==='taiji'&&r.dan.mg==='dan'&&r.qin.mg==='qin'&&r.qian.open&&r.qian.text&&(r.robe.cur&&(r.robe.cur.id==='cream'||(r.robe.cur.name||'').includes('米白')||(r.robe.sub||'').includes('米白')||(r.robe.list||'').includes('米白')))&&!r.bell.hasZhanwei&&!r.zen.hasZhanwei);
+  R.reg.okFlag=regAssertion(reg);
+  const ids=['bell','zen','taiji','dan','qin'];
+  R.legacyTimingOk=ids.every(id=>reg[id].legacy800msReady);
+  R.legacyOriginalAssertionOk=regAssertion({...reg,...Object.fromEntries(ids.map(id=>[id,reg[id].legacy800ms]))});
+  refreshLegacySummary();await captureActivityEvidence();
 
-  R.errs=errs.slice();
+  R.errs=errs;
   R.ok=!!(R.fish.okFlag&&R.herb.okFlag&&R.dao.okFlag&&R.starDay.okFlag&&R.starNight.okFlag&&R.z8.okFlag&&R.reg.okFlag&&errs.length===0);
-  await ctx.close();
+  R.strictNetworkClear=R.requestfailed.length===0;
+  if(!R.ok)throw Error('视口新按需加载功能契约未通过：'+name);
+  await ctx.close();activeContext=null;activePage=null;activeResult=null;
+  report.completedViewports.push(name);writeReport();
  }
- report.ok=['desktop','short375x667','mobile'].every(k=>!report[k]||report[k].ok);
- fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
- console.log(JSON.stringify({ok:report.ok,desktop:report.desktop&&report.desktop.ok,short:report.short375x667&&report.short375x667.ok,mobile:report.mobile&&report.mobile.ok,
+ report.ok=report.selectedViewports.every(k=>report[k]&&report[k].ok);
+ report.current=null;writeReport();
+ console.log(JSON.stringify({contractVersion:report.contractVersion,ok:report.ok,okMeaning:report.okMeaning,priorOriginalP1Ok:report.priorOriginalP1Ok,legacyTimingOk:report.legacyTimingOk,legacyOriginalAssertionOk:report.legacyOriginalAssertionOk,legacyProbeMeaning:report.legacyProbeMeaning,desktop:report.desktop&&report.desktop.ok,short:report.short375x667&&report.short375x667.ok,mobile:report.mobile&&report.mobile.ok,
   d:report.desktop&&{fish:report.desktop.fish&&report.desktop.fish.okFlag,herb:report.desktop.herb&&report.desktop.herb.okFlag,dao:report.desktop.dao&&report.desktop.dao.okFlag,starDay:report.desktop.starDay&&report.desktop.starDay.okFlag,starNight:report.desktop.starNight&&report.desktop.starNight.okFlag,z8:report.desktop.z8&&report.desktop.z8.okFlag,reg:report.desktop.reg&&report.desktop.reg.okFlag,errs:report.desktop.errs},
  },null,2));
- await b.close();
- process.exit(report.ok?0:1);
-})().catch(e=>{fs.writeFileSync(REPORT,JSON.stringify({ok:false,error:String(e)},null,2));console.error(e);process.exit(2)});
+ process.exitCode=report.ok?0:1;
+ }catch(e){
+  report.ok=false;report.error=String(e&&e.stack||e);report.failedAt={...report.current,at:new Date().toISOString()};
+  if(activeResult)activeResult.ok=false;
+  if(activePage){
+   const state=await activePage.evaluate(()=>{
+    const g=window.Game,w=window.__world,load=g?.game?.scene?.getScene('Boot')?.load;
+    const files=s=>Array.isArray(s?.entries)?s.entries.map(f=>({key:f.key,state:f.state,url:f.url})):[];
+    return{wall:Date.now(),t:performance.now(),documentId:performance.timeOrigin,url:location.href,ns:typeof Store!=='undefined'?Store.NS:null,started:g?.started,mg:g?.mg,map:w?.mapId,worldActive:w?.scene?.isActive(),worldStatus:w?.sys?.settings?.status,hero:w?.hero?{x:w.hero.x,y:w.hero.y,active:w.hero.active}:null,assetWait:g?._assetWait?{cancelled:g._assetWait.cancelled,worldSame:g._assetWait.world===w}:null,assetStatus:document.querySelector('#assetStatus')?.textContent,assetErrors:window.__assetErrors,cache:g?.game?.textures?.getTextureKeys(),images:(w?.children?.list||[]).filter(o=>o.type==='Image').map(o=>({key:o.texture?.key,x:o.x,y:o.y})),mapFixture:window.__p1MapFixture?.record,fishingTiming:window.__p1FishingTiming,activityAttempt:window.__p1ActivityAttempt?.record,activityCurrent:window.__p1ActivitySample?.(),activityTimeline:window.__p1ActivityTimeline,loader:load?{state:load.state,progress:load.progress,list:files(load.list),inflight:files(load.inflight),queue:files(load.queue)}:null};
+   }).catch(error=>({captureError:String(error)}));
+   report.failureState=state;
+   if(activeResult&&state.activityAttempt)activeResult.activityAttempts[state.activityAttempt.stage]=state.activityAttempt;
+   if(activeResult&&state.activityTimeline){const previous=activeResult.activityTimeline.find(x=>x.documentId===state.documentId);if(previous)previous.events=state.activityTimeline;else activeResult.activityTimeline.push({documentId:state.documentId,url:state.url,events:state.activityTimeline})}
+   report.failureScreenshot=OUT+PRE+(report.current?.viewport||'startup')+'-failure.png';
+   await activePage.screenshot({path:report.failureScreenshot,fullPage:false}).catch(error=>{report.failureScreenshotError=String(error)});
+  }
+  console.error(e);process.exitCode=2;
+ }finally{
+  report.cleanupErrors=[];
+  if(activeContext)await activeContext.close().catch(e=>report.cleanupErrors.push(String(e)));
+  if(activeBrowser)await activeBrowser.close().catch(e=>report.cleanupErrors.push(String(e)));
+  for(const name of report.selectedViewports||[])if(report[name])report[name].strictNetworkClear=report[name].requestfailed.length===0;
+  refreshLegacySummary();
+  if(report.cleanupErrors.length){report.ok=false;process.exitCode=2}
+  writeReport();
+  console.log(JSON.stringify({contractVersion:report.contractVersion,ok:report.ok,priorOriginalP1Ok:report.priorOriginalP1Ok,legacyTimingOk:report.legacyTimingOk,legacyOriginalAssertionOk:report.legacyOriginalAssertionOk,report:REPORT}));
+ }
+})();
