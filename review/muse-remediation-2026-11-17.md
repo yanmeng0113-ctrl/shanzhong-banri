@@ -1,5 +1,9 @@
 # 线上超时、媒体切换与启动性能：实修记录
 
+## 本轮结果
+
+已找到并修复可稳定复现的产品缺陷：取消慢场景准备后，快场景被资源门的串行批次／整批完成屏障阻塞。固定产品 `0a567ca24c93d5b31201e6e170f2b24f2ac2f003` 已推送 wip-1112，运行时仅改 `asset-gate.js`。它曾于北京时间 17:55 发布，但正式 P1 手机钓鱼等待失败后已于 **18:20 回滚至 BEi7／a1d**。后续 QA 地图前置与禅堂假通过检查修正后，新契约首跑又于 **19:21 在 desktop 禅堂原 10 秒内未就绪而失败**；七项素材尚在 Loader inflight，具体未完成原因未知。候选未恢复生产、不能称完整验收通过。三秒启动目标没有达到；原两次 P0／一次 home 音乐失败因缺少当刻数据，未被回溯解释或抹去。本轮按下文新证据区分修复、未复现和不能确认的部分。
+
 ## 目标、基线与边界
 
 继续执行老板已授权的实际修复；不是以交接记录替代解决问题。开发基线为 `53e5dae8b409d9bed77c220d376ea446b7b7cbce`，分支 `wip-1112`；生产产品为 `a1d2ce6`，部署 `dpl_BEi7K6BuLUYHc2qbLQQrS4G26ZS6`，北京时间 17:00 正式别名、指定 v2 项目／团队及 production / READY 回读一致。main 仍为 `44e4e76`。
@@ -26,7 +30,7 @@
 - [x] 用真实事件顺序的可控 fake 写失败用例；原 gate 已稳定产生 7 个预期失败，其余 12 项通过，相关既有 intent／map 32 项通过。红测在私有 `gate/unit-red.log` 与 `red-evidence.json`。
 - [x] 真实浏览器慢 A → 取消 → 快 B 的红测，保留 A 未释放时 B 是否发请求／缓存／进入的时点。
 - [x] 通过后最小实现：活跃追加、按 key filecomplete 成功结算；loaderror 内同步 PNG fallback；complete 兜底无 loaderror 的解码失败；同 key 合并、签名冲突、缓存、重试及 shutdown 迟到隔离不退化。
-- [ ] 运行 `node --test v2/test/test_asset_gate.js v2/test/test_loading_intent.js v2/test/test_map_loading.js`，独立审查后同条件真实浏览器绿测与三尺寸回归。
+- [x] 运行 `node --test v2/test/test_asset_gate.js v2/test/test_loading_intent.js v2/test/test_map_loading.js`，独立审查后同条件真实浏览器绿测与三尺寸回归。
 
 ## 性能与发布检查点
 
@@ -72,3 +76,113 @@ Navigation Timing 显示三次冷连接约 566–2337 ms，HTML 首响应到完�
 ## 集成状态
 
 最终运行时已冻结为仅 gate 修改：全 Node **561/561**、构建隔离测试 **16/16**，根代理实际运行日志为 `node-final.log`、`build-final.log`；没有因实验而改 index、音乐、源音或缓存策略。三尺寸加载取消／PNG fallback、既有 P0／P1／签章与完整音乐回归正在串行执行；这些关键门槛未通过前保持当前生产不覆盖。
+
+后续本地关键门槛已全部通过：
+
+- `browser/gate-matrix-{desktop,mobile375,landscape}.json`：1280／375／1024 的取消 A 后 B 提前进入、A 最终缓存和旧意图不复活。
+- `browser/fallback-*.json`：各注入 map_dao WebP 404 后 PNG 200、贴图存在、地图关闭重开成功；唯一 console 错误为预期注入 404，不混入正常路径零错误统计。
+- `browser/legacy/candidate-p0-1794908614009-report.json`、`candidate-p1-1794908775722-p1-report.json`、`candidate-stamp-1794909001362-slip-stamp-report.json`：保持原 1280／375／390 三尺寸及断言，均 exit 0，P0/P1/印章整体通过；旧脚本的 autoplay 放宽仅用于玩法回归。
+- `browser/legacy/new-bgm-local-1794909088133-report.json`：默认 autoplay、1280／375／1024 的原音乐功能断言通过，包括共享进度、静音恢复及受控 seek 回绕。每尺寸一条《空山归》媒体 ERR_ABORTED 原样保留，strictNetworkClear=false；不称自然完整周期、人耳或真机通过。
+
+## 固定构建与发布
+
+从产品 `0a567ca` 的 `core.autocrlf=false git archive` 独立构建 128 文件、21,587,186 字节；698 个 Git 输入、完整唯一发布集合、site/dist/base64、逐项 size／SHA1／SHA256、精确 HTML 装配、113 资源引用均核对。运行时差异唯一 gate，index 未变化；27 份源音频与回滚产品 a1d 字节相同，发布 16 份音频，19 非空／9 pending 练习段保留，无 Blob。
+
+严格正例、13 项篡改负例、独立 clean reference 均首跑通过，无初失败。Reviewer 独立严格验证 clean root，并与原 128 行及除 b64 路径外的 manifest 完全比对一致。HTML SHA-256 为 `bb61c554fef69db0c6ac7abf9f304da08943a7b057d82ed34b1ae385984941b3`。
+
+新部署 `dpl_FWdzKuJBHvpzviiHv5n31uDBhhKM`，项目／团队为指定 v2，production / READY；17:55 从正式别名 API 回读指向一致。回滚点保持 `dpl_BEi7K6BuLUYHc2qbLQQrS4G26ZS6`／a1d。link 生成的本机环境文件未读取，也未尝试清理，`.env*` 与 CLI 元文件明确排除部署和备份；未重试上一轮拒绝，不改变权限。
+
+17:56 匿名完整 GET 一次 **20/20**：HTML＋16 发布音频均 200、大小／SHA256 匹配固定产物，三份退役文件均 404。无自动重试或超时放宽；唯一原始报告为 `release-verification/live-readback.20261117T095521028Z.f3c40823-61f0-456d-97c0-a62bfa4cd31b.json`。该次响应成功不改写上一轮两个未完成读取或任何历史媒体失败。
+
+正式站 1280／375／1024 的本批加载行为、相关旧回归及完整音乐正在串行复测。下面的最终线上结果只按实际报告补写，READY 和字节一致不先充作交互通过。
+
+## 正式回归中断与回滚
+
+Terra 浏览器代理在正式测试执行前遭遇模型容量错误；核无本轮 live Node 或结果文件后，明确改由 Sol/high 接续单浏览器，未并行启动。
+
+正式 gate／fallback 三尺寸已通过。P0 执行前发现派生脚本把原 herb 准备 10 秒写成 60 秒，此前审查漏核；未执行版本保存在 `live/script-versions/p0-initial-60000.js`。实际只恢复 herb 10000、新增 map 前置 25000（原 UI 默认），与固定 archive 来源及 diff 经独立复审；没有将未执行的放宽版计为通过。
+
+`live/live-p0-1794910305493-report.json` 已在原契约下三尺寸 ALL_OK，herb 准备约 95／33／50 ms；console 为 0。每视口 CDP 各一条《空山归》Media ERR_ABORTED／canceled:true 保留，未据此回溯历史故障或宣称网络无失败。
+
+后续 `live/fix-1112-1794910509360-p1-report.json` 首轮在 `run_fix1112_p1.js:96` 等待 `window.__fishing` 10000 ms 超时。最后截图及执行顺序指向第二视口的首项钓鱼，但旧 catch 只写全局 error、没有当刻 viewport／页面／场景状态，此定位仍为推断。不得说全部 P1／签章／音乐通过；后两套尚未启动。原报告／已有桌面截图保留，没有盲重跑或放宽原 10 秒。
+
+18:20 执行 rollback 并从正式别名 API 读回 `dpl_BEi7K6BuLUYHc2qbLQQrS4G26ZS6`、a1d、production / READY、指定项目／团队。候选只保留独立 URL https://yunqi-shanzhong-v2-nezfct4g1-yanmeng0113-1576.vercel.app/ 用于只读隔离诊断。
+
+静态追踪发现原脚本直接 scene.restart 后只等待 mapId／hero，既不保证新 hero，也绕过正常进图的纹理预加载；但 World init/create 同步，现有缺失现场不足以直接认定这就是根因。接下来仅加被动失败截图／状态／网络记录做一次原手机复现与有证据对照，保留原 10 秒。未确认原因或关键回归未通过，不再覆盖当前生产。
+
+## 有现场的受限诊断与测试契约核查
+
+候选独立 URL HTML 已再次匿名核实为 200／398285 字节／固定 `bb61c554…` SHA，未把回滚后的正式 a1d 当成候选。一次候选 phone 原序初钓鱼在 6143 ms 满足原 10 秒，新 hero／World active 均真，六项资源原先缺失、随后真实完成；没有观察到等待被取消。随后预注册最多 3 个独立冷上下文、遇首个失败立即停的有上限采证，脚本 SHA 始末一致，无修改前置、路由或时限；三次分别 8196／6390／7300 ms 成功，console/requestfailed 为空。它们都未复现正式 P1 红，不等于整份 P1 或根因通过，也未继续重复到刷绿。
+
+静态与历史证据另确认了独立 QA 缺陷：旧 P1 首见于 `56c3bb4`，当时 Boot 预载全部地图与鱼素材；现 Boot 只加载 foot 和存档地图。World.create 直接创建背景，Phaser TextureManager 在 key 缺失时返回 `__MISSING`，Image 保存当时纹理对象，World 没有后续替换背景的逻辑。P1 的 direct restart 因此没有保证当前架构所需资源前置。四次采证均显示 startFishing 前 map_court 缺失；它证明前置未受保证，但仍不是原特定超时的唯一原因证明。
+
+在修改 P1 fixture 前，安排一次独立正常 UI 对照：真实地图／带路至 Court→Pond，不预载鱼、不修改产品、不放宽 10 秒；记录地图与行走、World 背景是否占位、资源缓存、第一 startFishing 调用至就绪和五鱼请求时点。只按该对照决定是否修正旧测试前置，不能用它取消原红或直接覆盖当前生产。
+
+### 正常 UI 对照结果与测试修复边界
+
+唯一一次候选手机正常 UI 对照 `p1-phone-ui-control-1794912334775-report.json` 已通过，并由独立 reviewer 只读核对报告和两张截图。首次真实 `startMinigame('fishing')` 入口至观察到 `__fishing` 为 **1637 ms**，保留原 10000 ms 预算，采样开销计入其中。登录就绪快照至地图可见快照为 1.9611 秒；`goGuidedHot` 至 Court World ready 为 23.6055 秒；Pond 点击动作开始至首次 Fishing 调用为 3.2036 秒。这些地图／步行前置分别记录，不计作钓鱼提速。
+
+Court 背景实际绑定 `map_court`、门框前景纹理存在，所记 World Image 无 `__MISSING`。World ready 边界是 Phaser status 4／active false，首次 Fishing 调用时已为 status 5／active true；后续测试不能只等 ready 事件就假定场景已可操作。首次调用时地图已缓存、五张真正鱼纹理均未缓存，鱼请求于调用后约 1–2 ms 才发出，filecomplete 于 +1608–1628 ms；早期 `*_sil.png` 是图鉴剪影，不混同真鱼预载。该观察窗口 console／requestfailed／CDP loadingFailed 为空。
+
+这支持修正旧 P1 的地图资源与新一轮 World 创建前置，但仍不能证明原正式 10 秒超时的具体原因。测试修复限于仅地图资源准备、新 hero／active／真实背景检查及保全失败现场；不预载活动素材、不放宽原活动时限、不改运行时。北京时间 18:53 正式别名仍回读为 BEi7／a1d、指定 v2 项目和团队、production / READY；完整候选 P1 及后续签章／音乐门槛尚未完成，生产继续保持回滚版本。
+
+### 地图 fixture 完整候选首跑：仍为失败
+
+地图 fixture 补丁源码 SHA-256 `41955274946d86e624255f9fab3963fa7b8439fd76f3b15584d52bed97c98100` 经独立 code-reviewer 核对实际 API 契约、精确 diff 与语法后，只执行一次默认完整候选 P1。原始报告 `browser/p1-corrected/candidate-map-fixture-1794913077057-1794913303363-p1-report.json` 在 desktop 最终汇总断言失败，退出 2；**未进入 375／390、未重试**。源码始末 SHA 相同、cleanupErrors 为空，浏览器和本轮 Node 均已关闭。27 份原报告／终端／截图／元数据已冻结只读。
+
+fish／herb／dao／starDay／starNight 的原功能 flags 为 true，Fishing 为 **8309.2 ms**，满足原 10 秒；地图准备 1519.3 ms 和重建最终 barrier 362.2 ms 单列。`reg.okFlag=false`，其中 bell／taiji 的 `Game.mg` 在原固定 800 ms 后采样为 null；两张截图均为 World 与“正在准备场景，请稍等片刻”。最终失败时素材已缓存、Loader 为空，但没有这两项当刻逐请求／取消时序，不能判定何时完成或是否被后续步骤取消，不能直接将原失败归因于网络或产品缺陷。console 为空，8 条 ERR_ABORTED（7 media、1 唱诵 manifest fetch）原样保留，strictNetworkClear=false。
+
+静态历史另证实旧 Boot 曾预载 bell／zen／taiji 的活动素材；现 `startMinigame` 在冷资源时先异步 `waitForAssets`，成功且意图有效后才设 mg、运行场景。固定 800 ms 取样没有等待这个契约；后续地图 fixture 再次调用全局 wait 时存在取消旧等待的可能性，但本轮没有证实其实际发生。另有确定假通过风险：Z8 禅堂等待中的 `getElementById('mgTitle')` 永远存在，catch 会吞错，原 flag 只检查没有“占位”；本次禅堂内容仍是旧木鱼却 flag=true，不能采用该 flag 声称禅堂通过。
+
+后续 QA 修复将明确迁移活动就绪契约：保留原 800 ms 状态与旧断言结果，另以首次调用至本次 create 完成／scene active／当前活动正确作有界功能检查，新增预算必须明示，不能把它称为原 800 ms 通过；Z8 保留原首次调用 10 秒，去掉恒真等待和吞错。该项仅修改测试，不改变产品、源素材或生产；原正式 Fishing 超时仍 unknown。
+
+### 按需活动测试契约迁移（已实施，本次实跑失败）
+
+第二版 QA 源码 SHA-256 `d5e692c5206c7a01c8ec246d70880421cef2311bc2569ff6d22fa6a82aea65f3`，`contractVersion=p1-lazy-assets-v2`。改动仅在 P1 脚本及测试 README：地图 fixture、失败保全沿用上版；新增单次 `create` 包装，在原 create 返回后登记本次完成并恢复原函数，联合当前实例、active、Game.mg、当前入口标题和可见信息判断就绪。入口面板就绪不证明异步经文、唱诵或文本已经载入。
+
+| 检查 | 迁移后的真实含义 | 保留的限制 |
+| --- | --- | --- |
+| Z8 禅堂 | 去掉常驻 mgTitle 的恒真 OR 与吞错；从首次调用起 10 秒内本次活动真正进入 | 仍保留原无“占位”断言；不是唱诵完整加载或听感验收 |
+| 五项 openMg | 新增首次调用起 10 秒的按需入口功能预算，不预载活动素材 | 这是**新增测试预算**，不称原固定 800 ms 已通过 |
+| 800 ms 探针 | 保留本次迁移序列中的实际 elapsed、mg、标题、信息及旧 reg 断言，单列 legacyTimingOk／legacyOriginalAssertionOk | 新增等待改变后续缓存与时序，不能据此重算历史原 P1 |
+| 总结果 | 新 ok 仅表示新的按需功能契约，并显著保留 priorOriginalP1Ok=false 与历史失败引用 | 不抹去 19:03 原完整失败或更早正式 Fishing 超时，不称原 P1 全通过 |
+
+新增少量 wait／cancel／start 和 filecomplete 被动时间线，异常仍立即停止并保存现场、finally 关浏览器。Fishing、种药、观星等其他已有 10／12 秒等待及原种子、出生点、操作保留。语法与 diff 检查、独立 code-reviewer 复审通过；README 一处 LOW 已收窄为“历史失败引用只在 JSON，终端保留历史 false 状态”，JS 哈希不变。一次新契约实跑的失败如下；生产继续保持 BEi7／a1d。
+
+### 新契约首跑：禅堂原 10 秒真实未进入
+
+`browser/p1-lazy-v2/candidate-lazy-v2-1794914214351-1794914422021-p1-report.json` 于北京时间 19:21 在 desktop Z8-zen 失败、退出 2，按首次失败停止；无完整通过视口，**没有执行 reg 800 ms probe、375／390、横屏或后续签章／音乐**，未重试。19 份原报告／终端／截图／元数据共 2,500,814 字节已冻结只读，执行前后源码均为上述 D5 SHA，cleanupErrors 为空，浏览器及本轮测试 Node 已关闭。
+
+首次 Zen 调用后 10034.4 ms 的 deadline 样本为 createCompleted=false、scene inactive、当前实例不匹配、面板不可见、Game.mg=null；约 10205 ms 的失败现场仍相同。World east active，assetWait.cancelled=false；七项素材（bg_zen、sit_src、sit_mask、四套 sit look）均在 Loader inflight（state 11），progress=0，首次调用后的时间线没有这些 filecomplete，也没有活跃 wait 被取消事件，只有开始准备时 cancel active=false。该证据支持“本次未进入，资源尚未完成”，不能证明网络、解码或其它具体根因；没有为此猜测修改产品或延长 10 秒。
+
+desktop Fishing 5987.2 ms，fish／herb／dao／starDay／starNight 原专项 flags 为 true；Z8 不再采用旧木鱼标题假通过，reg 尚未到，legacyTimingOk／legacyOriginalAssertionOk 均 null，priorOriginalP1Ok=false 与历史引用保留。console 为空，三条空山归媒体 ERR_ABORTED 保留。功能、网络、性能和历史根因分别报告，不能用部分通过或修好的测试去宣称游戏交付完成。
+
+Claude 指出的音频文档本身已在 beefafd 修复并存在远端；本轮再次核对 README 与远端 blob 相同，五份现用录音及三首成功原件的 SHA-256 均与记录匹配，证据为 QA 根目录 readme-audit.json 与 readme-originals-audit.json。本轮没有改源音频、生成素材或改变授权／分享状态。
+
+### 本轮停止点与收尾
+
+独立 code-reviewer 最后复核了新契约原 JSON／终端／元数据／失败截图，未发现证据矛盾或归因越界；结论为测试真实判红、完整 P1 未过，不支持恢复生产。QA 改动已提交为 `09557c1`，不包含运行时或源音变更；与最终文档一并推送 wip-1112。北京时间 **19:27** 正式别名再次回读为 BEi7／a1d、指定 v2 项目和团队、production / READY，未再次部署或 promote。
+
+QA 的 **288 张截图**已逐文件 SHA-256 核对复制至 `shots/muse-remediation-20261117/`，不进入 Git。所有本轮浏览器已关闭；自建源服务／性能服务按前述回执关闭，既有 18961 未动。四份原 dirty SHA 仍与基线一致、不暂存；没有读取环境文件或重试被拒清理。私有备份与 Notion 的实际写入回执随后追加，包内文档按回执前快照说明，不能把准备上传写成上传完成。
+
+### 私有归档与 Notion 实际回执
+
+本轮 **414 份证据，含 288 张截图**，分六个 ZIP，共 **51,976,011 字节**；MASTER-INDEX 为 **94,861 字节**。打包完成后，以标准 Python zipfile 独立验证 CRC、唯一完整条目集、分包大小与 SHA-256、逐条目大小与 SHA-256、复制快照及冻结源字节，全通过。验证输出在 QA 根目录 evidence-verification.json。没有因后来测试失败而丢弃先前成功、原始失败或脚本版本。
+
+七个文件已顺序上传至原交接目录，逐个回读文件名、大小、父目录、shared=false、唯一 owner 权限；未改变分享。本次未核远端 SHA，不将本地哈希校验写成远端哈希已核。实际回执在 QA 根目录 drive-receipt.json：
+
+| 文件 | 字节数 | 私有文件 |
+| --- | ---: | --- |
+| muse-remediation-20261117-part-01.zip | 4,444,884 | [Drive](https://drive.google.com/file/d/1zYHgcW-yWD9ACaucttoEdoz8KALiwkhe/view?usp=drivesdk) |
+| muse-remediation-20261117-part-02.zip | 2,110,428 | [Drive](https://drive.google.com/file/d/15T1E4osDTzFliqxbJ0rTEKxz3hz3HXZA/view?usp=drivesdk) |
+| muse-remediation-20261117-part-03.zip | 8,581,199 | [Drive](https://drive.google.com/file/d/1221CyfVOltPNz9EnreEXTZzC9GfO5Y2j/view?usp=drivesdk) |
+| muse-remediation-20261117-part-04.zip | 21,836,581 | [Drive](https://drive.google.com/file/d/1MwCGlFncJ25EMmq2a_NICWUysjnFcUj8/view?usp=drivesdk) |
+| muse-remediation-20261117-part-05.zip | 13,828,568 | [Drive](https://drive.google.com/file/d/1WC4g5mUKv99Wunz_36KXwD5nUZVCXIdL/view?usp=drivesdk) |
+| muse-remediation-20261117-part-06.zip | 1,174,351 | [Drive](https://drive.google.com/file/d/1t3oZwGcXQiI3ZGq5LScrQE_oJFwrtlkM/view?usp=drivesdk) |
+| muse-remediation-20261117-MASTER-INDEX.json | 94,861 | [Drive](https://drive.google.com/file/d/1ICwl6vCOMW_YiN7CnjO_OLyioabfcyxo/view?usp=drivesdk) |
+
+包内仅包含按白名单选取的 QA 证据与三份仓库文档快照，排除源音、release／clean-reference、环境文件、浏览器档及真实存档；文档是本节备份回执追加前快照。该快照时点不表示最终 Notion／push 未执行。
+
+北京时间 **19:38**，已在[原 Notion 交接页](https://www.notion.so/41605e0e0c4681f9a746ef1e13cb01e1)顶部插入本批部署／回滚、QA 修复及两次失败、私有归档和剩余门槛，保留全部历史；写入返回成功且无 warnings，已调用该页展示面板工具。QA 源码 `09557c1f5b62d2fc80521c6b26863fb178825116` 已推 wip 并以 ls-remote 回读一致，main 仍 44e；本提交只收尾最终文档，不再部署运行时。
+
+当前仍未完成的产品工作是：定位 Zen 七项资源未完成的真实请求／加载阶段、解释可复现的新故障并最小修复，随后重新取得完整关键回归；更早正式 Fishing／音乐失败不可因缺失旧现场而补造原因。三秒性能、真实 iOS／微信、人工听感及后台恢复仍待验。本轮文档／QA 的完成不能替代这些产品门槛。
