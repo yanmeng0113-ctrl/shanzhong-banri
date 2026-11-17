@@ -278,3 +278,49 @@ link 自动生成的本机 `.env.local` 未读取、未尝试删除或绕过此�
 11 项审查输入及 34 份运行时文件始末 SHA 完全相同，console／采证／清理错误为空、runner 为 0；63 assets/audio 请求均收到 response，62 finished，map_dao 为 200/h2 且完成。Playwright 一条 Kong ERR_ABORTED 与 CDP 未捕终止的记录分别保留，未强行关联或归因。失败图为新登录面板，Store／World／Loader 尚无；当前 sidecar 未覆盖 Document／lib，因此无法判断导航卡在 HTML 接收、Phaser 加载还是解析执行。
 
 11 份新执行产物、`candidate-final-summary.json` 与 `candidate-artifact-manifest.json` 已冻结；source/候选/正式副本未因失败修改。下一步只准备 desktop 同操作前缀的 Document／lib 安全被动诊断，原 25 秒 deadline 保留，成功只说明该独立前缀实验，不是整 P0 通过；没有重试循环或再次推广 FXK。
+
+### 次日导航诊断及媒体对照：未支持新增音频补丁
+
+后续唯一 desktop 前缀诊断在 `browser/request-timeout-final/p0-navigation-diagnostic-01/` 保留原预算，只增加 Document／Phaser 库的被动网络观察。第二次 goto 为 9618 ms，Boot 为 1524 ms；第二个 Document 的 sendEnd 为 0.579 ms、headersStart 为 9038.739 ms、完成为 9393.405 ms，DOMContentLoaded 为 9602.6 ms，Phaser 为 304/h2、约 244.5 ms。报告明确 completeP0=false，未进入第二天活动；本次成功不能追溯解释此前 25 秒失败。独立 Node 公共读取随后命中 CDN 缓存、HTML 字节匹配，也不能代替原浏览器失败时的网络证据。
+
+已审媒体导航对照仅执行一轮预注册的六对 AB／BA，共 12 个 fresh desktop。A 为同步 noop，B 仅 `Sfx.musicOff(0)`，均在 200 ms 后沿用原 goto 25 秒／Boot 20 秒。每例先验证一份正在播放的《空山归》，干预前后 16 个测试存档键哈希及选定 Game／World 同步状态保持一致。12 例均成功到达第二天 Boot，A／B 各 6/6，无超时、未运行或删失样本；completeP0=false、priorOriginalP0Ok=false 仍保留。
+
+B 的六例均捕获到目标请求真实 CDP ERR_ABORTED／canceled=true，发生在 goto 前约 123–128 ms；A 的六例没有匹配 CDP 终止，仍记 unknown，六条未配对 Playwright abort 不作推断。只在各 run 内记录媒体与 Document 的同一 h2 连接，不跨 fresh browser 比较数字连接 ID。六对 B−A 的 goto 耗时为 −8153、+6751、+8、−827、+107、−748 ms，三快三慢；两组都出现慢例。样本不支持清流稳定改善导航、共享 h2 是旧失败根因，或历史问题已消失。没有据此向生产添加 beforeunload、Navigation API 或音乐清理改动。
+
+对照的 81 份执行产物已冻结于 `browser/request-timeout-final/media-navigation-ab-01/`。`final-study-summary.json` SHA-256 为 `0a1d44acc9ad0d233983f2763d34162096320c8f4652b05be0936694780d34ab`，`final-artifact-manifest.json` 为 `462d81a22f631c7819f0aabe728ff431617febc63e6004796adae268ffa9d258`；五项 study 输入、八项来源及 34 份运行时始末哈希一致，console／capture／snapshot／cleanup 错误数组为空，study Node 和 debugging-pipe browser 残留为 0。独立审查核对了原始报告和上述结论。
+
+### README 遗漏与新一轮完整验证的边界
+
+Claude 指出的音频 README 遗漏已在 `beefafd` 修复并推送。北京时间 2026-11-18 01:15 再读当前文件及 GitHub 分支，三首新曲的真实生成来源、老板授权依据、原件与派生哈希、当前五组场景映射均在；未把 AI 生成写成 CC0。历史《心经》安排明确标为历史。此前正式站 `/audio/bgm/README.md` 完整 GET 为 200、14226 字节，SHA-256 `ef5a57c8541ac185b0022583b014aefe009d020567e7b6914860cd5dee5b5ebe`，与固定 Git 构建一致。工作树 CRLF 文件为 14327 字节，应使用构建 LF 字节比较线上。最初一次失败缺 HTTP 明细，只记录泛化失败，不倒填原因；原读回见 `production-request-timeout-readme.json`。
+
+01:16 正式别名 API 再次确认 BEi7／指定 v2 项目与团队／production READY，回执 `production-request-timeout-restored-pre-final-20261118-0116.json`。wip-1112 为 `9c3899044cdcc7f30fefb183f7c8f9f2d2e60ce3`，main 仍 `44e4e76`，仓库实时 isPrivate=true；四份原 dirty 的 SHA 与交接基线一致。
+
+已审新观察适配位于 `browser/request-timeout-final/final-delivery-verification-01/`：十份 JS 的 SHA／语法和调用接口均通过独立审查，八份来源差分中七份为空，唯一差异为正式观察器的固定 ORIGIN。它们没有音乐干预，也未改变原等待、断言、输入和视口。只放行一次完整候选 P0 三尺寸；候选通过后才按既有上线授权恢复同字节 FXK，并执行尚缺的正式回归。该静态放行不代表已运行或已交付，原失败记录继续保留。
+
+### 完整候选本轮结果：桌面通过，375 求签未完成
+
+上述唯一一次完整候选 P0 已结束，退出码 2，整体未通过。1280×800 desktop 完整通过新地图前置契约，375×667 在 Z3-slip 失败，1024×572 未启动；没有重跑或提高预算。原报告 `final-delivery-verification-01/candidate/final-candidate-p0-1794935795893-report.json` 的 completedViewports 仅 desktop，priorOriginalP0Ok=false 仍保留，不能改写历史原红。
+
+375 在原 `#slipClose` 可见等待 **8000 ms** 失败，19 次解析均 hidden。此前 `slip.first.shown=false`、签文为空、签册为空；失败截图显示「山中地图」覆盖层仍打开，未显示纸签。现场为 yq2t_／court、World active、assetWait=false、assetErrors=[]，Loader 无待处理项。这些记录仅定位失败状态，尚不能确定地图为何仍打开，也不能把本次求签失败归因于音频或资源超时。后续应先定位地图异步打开与测试关闭、实际输入的先后关系，再决定是否需修正 QA 前置或产品；本轮不追加猜测补丁或新实验。
+
+两已启动视口 console 错误均为 0，各有两次《空山归》Playwright ERR_ABORTED，strictNetworkClear=false；各 CDP network 另有一次 canceled abort，原始记录分别保留、不强行配对。HTTP 状态为 200／206／304，采证错误为空，cleanupErrors=[]；本次 Node／browser 与测试 profile 均无残留。十份 JS、准备 manifest、四份原 dirty 始末 SHA 及 HEAD 未变。主 agent 独立读回原 JSON、关键脚本段和失败图确认上述边界。
+
+北京时间 **2026-11-18 01:18** 另一次正式 README 完整 GET 返回 200，14226 字节，与 `origin/wip-1112:v2/audio/bgm/README.md` 原 Git blob 逐字节相等，SHA 同为 `ef5a57c8541ac185b0022583b014aefe009d020567e7b6914860cd5dee5b5ebe`；证据 `production-request-timeout-readme-final-20261118.json`。Claude 指出的文档修复已交付；它与完整游戏候选尚未通过是两项状态。正式站继续 BEi7，没有再次推广 FXK，也没有为文档重新部署同字节产物。
+
+收尾只同步本轮真实结论和新差量证据。真实 iOS／微信、人工听感、后台恢复、三秒启动目标，以及未完成的完整候选／正式回归均保留待办；不能称全部游戏交付完成。
+
+### 11 月 18 日私有差量备份与交接
+
+新差量共 **609 份证据，含 225 张 PNG**，未重复旧 baseline 的相同路径＋SHA 条目；三 ZIP 共 **43,630,704 字节**。独立核对各分卷 INDEX／总索引、ZIP CRC、唯一完整条目集、逐项大小与 SHA-256、暂存及临时解压与当时实际源字节一致，回执为 QA `evidence-request-timeout-20261118/LOCAL-VERIFICATION.json`。225 图已逐大小／SHA 复制至 `shots/muse-request-timeout-20261118/`，Git 忽略；未覆盖旧图。包内两份文档为本小节与上传回执写入前快照。
+
+| 远端文件 | 字节 | Drive 私有文件 |
+| --- | ---: | --- |
+| 分卷 1 | 21,593,086 | [ZIP 1](https://drive.google.com/file/d/1dLnQfzRgBNxn9kPk0FiogzmgdkqFr8-p/view?usp=drivesdk) |
+| 分卷 2 | 17,619,772 | [ZIP 2](https://drive.google.com/file/d/1ZZORaS6sIba-a_Y5jxyW1RAOtPcHYJNw/view?usp=drivesdk) |
+| 分卷 3 | 4,417,846 | [ZIP 3](https://drive.google.com/file/d/1CQTro9GJW991uulsKoJvHkqutBmUbsq5/view?usp=drivesdk) |
+| 总索引 | 155,872 | [MASTER-INDEX](https://drive.google.com/file/d/1m3nhekPwpCyr-53ETmH7YCm5lFzO2W-5/view?usp=drivesdk) |
+| 本地核验回执 | 1,636 | [LOCAL-VERIFICATION](https://drive.google.com/file/d/15DXy4aDaXk1vsEQTqCoVcouNKqgL9Nw0/view?usp=drivesdk) |
+
+五份远端回读均确认大小、原交接父目录、shared=false、权限仅 user／owner；总计 43,788,212 字节，没有打开分享或移动旧文件。远端未核 SHA，本地 SHA／CRC 通过不写成远端哈希通过。上传回执 `production-request-timeout-delta-upload-receipt-20261118.json` 保存实际 IDs、URL、大小及权限白名单。总索引 SHA-256 为 `cb7e94f7a0d2f4b2a322420cc9f5208b0f7a8a4a2c698d6ad7234fb29b4dc579`；排除源音、release／clean-reference、环境文件、浏览器档及真实存档。
+
+北京时间 01:28 在原 Notion 交接页前插本轮 README 实时验证、12 例 AB 边界、候选 P0 桌面通过／375 失败／1024 未运行、BEi7 保持和私有归档链接，写入成功、无 warnings，旧历史保留。本轮仅同步相关文档到 wip-1112，不重部署或合并 main；没有对 Zeno、邮件、Slack 或其他来源线程发消息。
