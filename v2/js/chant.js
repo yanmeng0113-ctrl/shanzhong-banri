@@ -35,8 +35,8 @@ class ChantPlayer{
  time(){return this.silent?(this.seg<0?0:Math.max(0,((this._silentPausedAt??performance.now())-this._silentStart)/1000)):(this.audio?this.audio.currentTime:0)}
  pauseClock(){if(!this.silent||this.seg<0||this._silentPausedAt!=null)return false;this._silentPausedAt=performance.now();cancelAnimationFrame(this._raf);return true}
  resumeClock(){if(!this.silent||this.seg<0||this._silentPausedAt==null)return;this._silentStart+=performance.now()-this._silentPausedAt;this._silentPausedAt=null;this._raf=requestAnimationFrame(this._silentLoop)}
- playSeg(i){this.stop(true);this.seg=i;let a=null;if(this.silent){this.audio=null;this._silentStart=performance.now()}else{a=this.audio=this.audios[i];a.currentTime=0;a.muted=Sfx.muted;
-   const p=a.play();if(p&&p.catch)p.catch(e=>console.warn('chant play',e))}
+ playSeg(i){this.stop(true);const playVersion=this._playVersion;this.seg=i;let a=null;if(this.silent){this.audio=null;this._silentStart=performance.now()}else{a=this.audio=this.audios[i];a.currentTime=0;a.muted=Sfx.muted;
+   const p=a.play();if(p&&p.catch)p.catch(e=>{if(this._playVersion===playVersion&&this.audio===a&&this.seg===i)console.warn('chant play',e)})}
    let last=-1;const s=this.man.segments[i];
    const loop=()=>{const t=this.time();let k=-1;for(let j=0;j<s.charTimes.length;j++)if(t>=s.charTimes[j])k=j;
      if(k!==last){last=k;this.onChar&&this.onChar(i,k)}
@@ -44,7 +44,7 @@ class ChantPlayer{
      this._raf=requestAnimationFrame(loop)};
    if(this.silent)this._silentLoop=loop;this._raf=requestAnimationFrame(loop)}
  play(from=0){this._single=false;this.playSeg(from)}
- stop(keep){cancelAnimationFrame(this._raf);this._silentPausedAt=null;this._silentLoop=null;if(this.audio){this.audio.pause()}if(!keep)this.seg=-1}
+ stop(keep){this._playVersion=(this._playVersion||0)+1;cancelAnimationFrame(this._raf);this._silentPausedAt=null;this._silentLoop=null;if(this.audio){this.audio.pause()}if(!keep)this.seg=-1}
  setMuted(m){(this.audios||[]).forEach(a=>a.muted=this.silent||m)}
 }
 // 字幕渲染：每字一个 span，当前字 .on，已唱 .done

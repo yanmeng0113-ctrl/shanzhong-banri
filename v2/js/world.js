@@ -176,6 +176,7 @@ class WorldScene extends Phaser.Scene{
   if(M.plots){this.plotImgs=[];this.drawPlots()}
   if(M.fieldBeds){this.homeFieldImgs=[];this.drawHomeField()}
   const cam=this.cameras.main;cam.setBounds(0,0,M.w,M.h);cam.startFollow(this.hero,true,.12,.12);cam.setRoundPixels(true);
+  if(window.AmbientFX)AmbientFX.mount(this);
   this.fitCamera();this.scale.on('resize',this.fitCamera,this);
   this.events.once('shutdown',()=>this.scale.off('resize',this.fitCamera,this));
   this.keys=this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,SPACE,E,ENTER');
