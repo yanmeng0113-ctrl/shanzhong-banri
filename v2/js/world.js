@@ -17,6 +17,8 @@ function portalCueLabel(hot,near,blocked){
  const name=MAPS[hot.to]&&MAPS[hot.to].name||hot.label,prefix=/^(回|下山|走出)/.test(hot.label)?'返回':'前往';
  return prefix+name+(near?(blocked?' · 离开门口后再靠近':' · 靠近进入'):'');
 }
+// 山脚家园入口改用门楼牌匾，不再叠「前往…」大字和传送光圈。
+function portalUsesHoverCue(mapId,hot){return !(mapId==='foot'&&hot.id==='home')}
 class WorldScene extends Phaser.Scene{
  constructor(){super('World')}
  init(d){this.mapId=d.map||'outer';this.spawn=d.spawn||null}
@@ -67,33 +69,10 @@ class WorldScene extends Phaser.Scene{
    if(safe.recovered)this.hero.body.reset(safe.start.x,safe.start.y);
   }
   if(this.mapId==='foot'){
-   // 家园门楼按原热点定位：地面、柱脚、瓦檐分层绘制，不增加碰撞。
-   const trail=this.add.graphics().setDepth(1);
-   trail.fillStyle(0xbcb58e,.25);trail.fillPoints([{x:251,y:735},{x:273,y:721},{x:297,y:714},{x:319,y:705},{x:329,y:712},{x:306,y:722},{x:280,y:730},{x:256,y:743}],true);
-   [[259,736,8,3],[273,728,10,4],[289,723,8,3],[304,716,9,4],[318,712,8,3]].forEach(([x,y,w,h],i)=>{
-    trail.fillStyle(i%2?0xc2b99a:0xd0c6a1,.78);trail.fillEllipse(x,y,w,h);
-    trail.fillStyle(0x777e65,.6);trail.fillRect(x-w/2+1,y+h/2-1,w-2,1)});
-   const gateGround=this.add.graphics().setDepth(2);
-   gateGround.fillStyle(0x364438,.28);gateGround.fillEllipse(324,709,55,11);
-   gateGround.fillStyle(0x8f957e,.9);gateGround.fillRoundedRect(300,706,9,6,1);gateGround.fillRoundedRect(339,706,9,6,1);
-   gateGround.fillStyle(0xc8c0a1,.8);gateGround.fillRect(301,706,7,2);gateGround.fillRect(340,706,7,2);
-   const homeGate=this.add.graphics().setDepth(710);
-   homeGate.fillStyle(0x40392e);homeGate.fillRect(303,666,6,41);homeGate.fillRect(339,666,6,41);
-   homeGate.fillStyle(0x806447);homeGate.fillRect(304,667,3,38);homeGate.fillRect(340,667,3,38);
-   homeGate.fillStyle(0xb69a70);homeGate.fillRect(304,668,1,34);homeGate.fillRect(340,668,1,34);
-   const homeRoof=this.add.graphics({x:0,y:-10}).setDepth(711);
-   homeRoof.fillStyle(0x3a352c);homeRoof.fillRect(299,674,50,6);
-   homeRoof.fillStyle(0x81674b);homeRoof.fillRect(301,675,46,2);
-   homeRoof.fillStyle(0x263b34);homeRoof.fillPoints([{x:294,y:674},{x:303,y:661},{x:311,y:655},{x:337,y:655},{x:345,y:661},{x:354,y:674},{x:351,y:678},{x:297,y:678}],true);
-   homeRoof.fillStyle(0x596d5e);homeRoof.fillPoints([{x:299,y:672},{x:307,y:662},{x:312,y:659},{x:336,y:659},{x:341,y:662},{x:349,y:672}],true);
-   homeRoof.lineStyle(1,0x90a08b,.9);homeRoof.lineBetween(311,657,337,657);
-   [663,667,671].forEach((y,i)=>{homeRoof.lineStyle(1,0x354c40,.95);homeRoof.lineBetween(306-i*2,y,342+i*2,y);
-    homeRoof.lineStyle(1,0x8b9a83,.65);for(let x=310-i*2;x<340+i*2;x+=6)homeRoof.lineBetween(x,y+1,x-1,y+2)});
-   homeRoof.lineStyle(3,0x29382f,1);homeRoof.lineBetween(296,675,352,675);
-   homeRoof.lineStyle(1,0xc0ac85,.85);homeRoof.lineBetween(300,677,348,677);
-   homeRoof.fillStyle(0x503c2c);homeRoof.fillRoundedRect(306,668,36,10,1);
-   homeRoof.lineStyle(1,0xc3ab7d);homeRoof.strokeRoundedRect(306,668,36,10,1);
-   this.add.text(324,663,'我的家园',{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'7px',color:'#fff0ca',resolution:8}).setOrigin(.5).setDepth(712);
+   // 家园入口用独立石径与门楼前景，对齐原热点；不增加碰撞，不改底图。
+   this.footHomePath=this.add.image(0,0,'foot_home_path').setOrigin(0).setDepth(1);
+   this.footHomeGateOccluder=this.add.image(0,0,'foot_home_gate_front').setOrigin(0).setDepth(712);
+   this.add.text(324,666,'家园',{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'8px',color:'#fff0ca',stroke:'#352619',strokeThickness:2,resolution:8}).setOrigin(.5).setDepth(713);
   }
   if(this.mapId==='court'){
    // 南门楼原在底图中：仅重绘屋檐和木柱，门洞与周围路面保持透明。
@@ -155,7 +134,9 @@ class WorldScene extends Phaser.Scene{
   }
   // 出口牌使用「前往/返回」区分目的地与 HUD 当前地点。光圈不增加交互按钮或碰撞。
   this.portalMarks=[];
-  this.signs=(M.hotspots||[]).filter(h=>h.to).map(h=>{const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
+  this.signs=(M.hotspots||[]).filter(h=>h.to).flatMap(h=>{
+   const cx=h.x+h.w/2,cy=h.y+h.h/2,right=h.x+h.w>=M.w-12,left=h.x<=12,bottom=h.y+h.h>=M.h-30;
+   if(!portalUsesHoverCue(this.mapId,h))return [];
    const txt=portalCueLabel(h,false,false),labelY=this.mapId==='court'&&h.id==='east'?h.y+h.h+29:bottom?h.y-4:cy-h.h/2-6;
    const t=this.add.text(right?h.x-2:left?h.x+h.w+2:cx,labelY,txt,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'10px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8})
     .setOrigin(right?1:left?0:.5,1).setDepth(9000).setAlpha(.92);
@@ -164,7 +145,7 @@ class WorldScene extends Phaser.Scene{
    if(p){const glow=this.add.ellipse(p.x,p.y,28,10,0xffdf96,.16).setStrokeStyle(1,0xffdfaa,.78).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
     const arrow=this.add.text(p.x,p.y-4,'⌃',{fontSize:'15px',color:'#fff0bc',stroke:'#493722',strokeThickness:2,resolution:4}).setOrigin(.5).setRotation(Math.atan2(cy-p.y,cx-p.x)+Math.PI/2).setDepth(9000);
     this.portalMarks.push({s:h,glow,arrow});}
-   return t});
+   return [t]});
   // 家园锁定提示直接放在入口前；累计登录日与自然经过天数不同。
   if(this.mapId==='home')M.hotspots.filter(h=>h.game==='hut'||h.game==='field').forEach(h=>{
    const t=this.add.text(h.x+h.w/2,h.y+h.h+18,HomeAccess.entryHint(h.game,Robe.days),{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'9px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:2},resolution:8}).setOrigin(.5,0).setDepth(9000);

@@ -21,6 +21,10 @@ test('every cross-map doorway has a cue on a reachable approach within automatic
 });
 test('portal labels identify travel destinations and explain automatic entry without becoming an activity',()=>{
  const c=context();assert.equal(typeof c.portalCueLabel,'function','shared portal label is missing');
+ assert.equal(typeof c.portalUsesHoverCue,'function','home gate must opt out of the hover cue');
+ assert.equal(c.portalUsesHoverCue('foot',{id:'home'}),false);
+ assert.equal(c.portalUsesHoverCue('foot',{id:'up_left'}),true);
+ assert.equal(c.portalUsesHoverCue('home',{id:'out'}),true);
  for(const m of Object.values(c.MAPS))for(const h of m.hotspots.filter(h=>h.to)){
   assert.match(c.portalCueLabel(h,false,false),/^(前往|返回)/);
   assert.match(c.portalCueLabel(h,true,false),/靠近进入/);
@@ -56,7 +60,7 @@ test('scene restart clears old selected hotspot and recreates doorway cues for t
  for(const id of ['outer','court','east','dao','foot','home','outer']){
   w.hot={id:'stale'};w._selectedHot={id:'stale'};w.init({map:id});w.create();
   assert.equal(w.hot,null,`${id} retained old hotspot`);assert.equal(w._selectedHot,null,`${id} retained old selection`);
-  assert.equal(acts.at(-1),null);assert.equal(w.portalMarks.length,c.MAPS[id].hotspots.filter(h=>h.to).length);
+  assert.equal(acts.at(-1),null);assert.equal(w.portalMarks.length,c.MAPS[id].hotspots.filter(h=>h.to&&c.portalUsesHoverCue(id,h)).length);
   assert.ok(w.signs.every(t=>!('portal' in t)||w.hots.includes(t.portal)),'sign refers to old map');
  }
 });

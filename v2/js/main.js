@@ -5,6 +5,7 @@ const mapAssets=id=>{
  const files=[{key,url:'assets/'+key+'.webp',fallback:'assets/'+key+'.png'}];
  if(id==='court')files.push({key:'court_south_gate_front',url:'assets/court_south_gate_front.png'});
  if(id==='east')files.push({key:'east_ginkgo_front',url:'assets/east_ginkgo_front.png'});
+ if(id==='foot')files.push({key:'foot_home_path',url:'assets/foot_home_path.png'},{key:'foot_home_gate_front',url:'assets/foot_home_gate_front.png'});
  return files;
 };
 const activityAssets=id=>{
