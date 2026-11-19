@@ -40,5 +40,19 @@ const D={NPC,open:false,lines:[],i:0,typing:false,shown:0,timer:0,readyAt:0,
   if(D.gift&&D.gift.isNew)setTimeout(()=>Game.ui.toast('赠礼图鉴 +1 · <b>'+n.name+'</b> 收下了'+Dao.GOODS[D.gift.g].name),300);
   const w=window.__world;if(w)w.hot=null}
 };
+function keyTargetBlocked(el){
+ if(!el)return false;
+ const tag=(el.tagName||'').toUpperCase();
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||tag==='BUTTON')return true;
+ return !!el.isContentEditable;
+}
+function onKey(e){
+ if(!D.open||e.repeat||e.defaultPrevented)return;
+ if(e.key!=='Enter'&&e.key!==' '&&e.key!=='e'&&e.key!=='E')return;
+ if(keyTargetBlocked(e.target))return;
+ e.preventDefault();
+ D.next();
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',onKey);
 window.Dialog=D;
 })();
