@@ -7,7 +7,7 @@ class CopyScene extends Phaser.Scene{
   const C=this.cfg;this.W=320;this.H=320;this.add.image(0,0,C.bg).setOrigin(0);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.cameras.main.fadeIn(350,10,8,6);if(C.amb)Sfx.ambient(C.amb);else Sfx.stopAmbient();Sfx.music(C.task);
-  Game.ui.mgOpen(C.title,'按顺序轻触下方的字，把这一句抄到纸上',[]);
+  Game.ui.mgOpen(C.title,'按顺序轻触纸面下方的字块，把这一句抄到纸上',[]);
   this.paper=document.createElement('div');this.paper.id='copyPaper';document.getElementById('mg').appendChild(this.paper);
   Game.ui.onMgBtn=id=>{if(id==='retry')this.loadData();else if(id==='next'&&!this.free)this.loadLine(1);else this.onBtn&&this.onBtn(id)};
   this.loadData();
@@ -37,7 +37,7 @@ class CopyScene extends Phaser.Scene{
   this.paper.innerHTML='<div class="sheet">'+chars.map((c,j)=>'<span class="cell" data-j="'+j+'"><i class="guide">'+c+'</i><b class="ink">'+c+'</b></span>').join('')+'</div>'+
    '<div class="src">'+(this.srcOf?this.srcOf(this.line):this.data.source)+'</div><div class="tiles">'+tiles.map((t,n)=>'<button class="tile" data-n="'+n+'">'+t.c+'</button>').join('')+'</div>';
   this.tiles=tiles;this.paper.querySelectorAll('.tile').forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();this.tap(+b.dataset.n,b)}});
-  Game.ui.mgBtns(this.btns?this.btns():[]);Game.ui.mgInfo('按顺序轻触下方的字（共 '+chars.length+' 字）');this.paper.querySelector('.cell').classList.add('next')}
+  Game.ui.mgBtns(this.btns?this.btns():[]);Game.ui.mgInfo('按顺序轻触纸面下方的字块（共 '+chars.length+' 字）');this.paper.querySelector('.cell').classList.add('next')}
  tap(n,b){const chars=[...this.line.text];if(this.k>=chars.length)return;const t=this.tiles[n];
   if(t.c===chars[this.k]&&!b.disabled){const cell=this.paper.querySelector('.cell[data-j="'+this.k+'"]');cell.classList.remove('next');cell.classList.add('done');b.disabled=true;b.classList.add('used');this.onChar?this.onChar(this.k):Sfx.brush();
    this.k++;const nx=this.paper.querySelector('.cell[data-j="'+this.k+'"]');if(nx)nx.classList.add('next');

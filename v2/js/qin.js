@@ -27,7 +27,7 @@ class QinScene extends CopyScene{
   const up=()=>{down=false;cur=-1};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
   document.getElementById('mgTitle').textContent='琴亭 · 随手抚琴';Game.ui.mgInfo('轻点琴弦弹一声 · 按住左右滑出滑音 · 上下划过连拨 · 怎么弹都好听');Game.ui.mgBtns(this.freeBtns());
   this.events.once('shutdown',()=>this.board&&this.board.remove())}
- exitFree(){this.free=false;this.board&&this.board.remove();this.board=null;this.paper.style.display='';document.getElementById('mgTitle').textContent=this.cfg.title;if(!this.pineOn)Sfx.music('qin');Game.ui.mgBtns(this.btns());Game.ui.mgInfo('按顺序轻触下方的字（共 '+[...this.line.text].length+' 字）')}
+ exitFree(){this.free=false;this.board&&this.board.remove();this.board=null;this.paper.style.display='';document.getElementById('mgTitle').textContent=this.cfg.title;if(!this.pineOn)Sfx.music('qin');Game.ui.mgBtns(this.btns());Game.ui.mgInfo('按顺序轻触纸面下方的字块（共 '+[...this.line.text].length+' 字）')}
  freeNote(i,glide){const f=[146.8,164.8,196,220,246.9,293.7,329.6][i];Sfx.qin(f,{glide,vol:glide?.15:.2});this.ripple()}
  onBtn(id){if(id==='free'){this.enterFree();return}if(id==='back'){this.exitFree();return}
   if(id==='pine'){this.pineOn=!this.pineOn;Store.set('qin_pine',this.pineOn);this.pineOn?Sfx.music('qin'):Sfx.musicOff(1);Game.ui.mgBtns(this.freeBtns());return}
