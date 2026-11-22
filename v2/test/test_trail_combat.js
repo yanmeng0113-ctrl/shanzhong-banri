@@ -4,6 +4,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 function makePageEnv(){
  const document=new EventTarget();
  document.hidden=false;
+ document._focused=true;
+ document.hasFocus=function(){return !!this._focused};
  const window=new EventTarget();
  return {document,window};
 }
@@ -726,4 +728,70 @@ test('失焦与背包重叠时回来只清外部阻塞，关背包后仍需继�
  T.applyCommand(s2,{type:'resume'});
  assert.equal(s2.paused,false);
  scene2._unhookPause();
+});
+
+test('切标签回来后窗口再次 blur（页面已可见）再点继续，战斗应恢复',()=>{
+ const env=makePageEnv();
+ const x=load({env});
+ const T=x.Trail;
+ const s=T.create(0,{});
+ const scene=hookScene(x,s);
+ // 离开标签：先 window.blur（此时 hidden 仍为 false，与 Chromium 常见顺序一致），再 hidden
+ env.document._focused=false;
+ env.window.dispatchEvent(new Event('blur'));
+ fireHidden(env,true);
+ assert.equal(s.paused,true);
+ assert.equal(!!s._overlays.blur,true);
+ // 回来：先 visible 清 blur，随即又收到 window.blur（标签栏抢焦点时 hidden 已是 false）
+ fireHidden(env,false);
+ assert.equal(!!s._overlays.blur,false,'可见性恢复应先清掉 blur');
+ assert.equal(s.paused,true);
+ env.document._focused=false;
+ env.window.dispatchEvent(new Event('blur'));
+ assert.equal(s.paused,true);
+ // 此时若仍把 blur 当作外部阻塞且继续不能清，就会 3/3 卡住
+ T.applyCommand(s,{type:'resume'});
+ assert.equal(!!s._overlays.blur,false,'点继续时应清掉外部 blur 阻塞');
+ assert.equal(s.paused,false,'可见后再被 window.blur 打上的标记，不应挡住继续');
+ scene._unhookPause();
+});
+
+test('第二波应提示沿小路往下并给出方向，不自动接近或取胜',()=>{
+ const x=load();
+ const T=x.Trail;
+ const s=T.create(0,{});
+ assert.equal(s.wave,0);
+ assert.equal(typeof T.waveGuide,'function');
+ T.spawnWave(s,1);
+ assert.equal(s.wave,1);
+ const frog=s.enemies.find(e=>e.kind==='frog');
+ assert.ok(frog);
+ assert.equal(frog.x,228);
+ assert.equal(frog.y,450);
+ const g=T.waveGuide(s);
+ assert.match(g.hint||'',/沿小路往下/);
+ assert.ok((g.dy||0)>0,'应指向更下方的空地');
+ const px=s.player.x,py=s.player.y,hp=s.player.hp,fy=frog.y;
+ T.step(s,16,{});
+ assert.equal(s.player.x,px);
+ assert.equal(s.player.y,py);
+ assert.equal(frog.y,fy);
+ assert.equal(s.phase,'fight');
+ assert.equal(s.player.hp,hp);
+});
+
+test('正式再胜不再写「首次获得」；trailDev 不写入正式首胜',()=>{
+ const official=load({records:{}});
+ const T=official.Trail;
+ const first=T.grantFirstWin(official.Store);
+ assert.equal(first.granted,true);
+ assert.equal(official.records.trail_win,true);
+ const again=T.grantFirstWin(official.Store);
+ assert.equal(again.already,true);
+ assert.equal(again.granted,false);
+ const dev=load({records:{}});
+ const d=dev.Trail.create(0,{dev:true});
+ const r=dev.Trail.grantFirstWin(dev.Store,{official:false});
+ assert.equal(r.granted,false);
+ assert.equal('trail_win' in dev.records,false,'开发参数不应污染正式首胜');
 });

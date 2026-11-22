@@ -292,7 +292,8 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 .stamp-mini.one i{font-size:16px}.stamp-mini.two i{font-size:10px;line-height:1.05}
 
 /* 林下小径：右侧大按钮与底部安全区，不挡住左侧走位 */
-#mg.trail-mg #mgBtnRow{justify-content:flex-end;gap:10px;padding:0 12px max(18px,env(safe-area-inset-bottom,0px));}
+#mg.trail-mg #mgBtnRow{justify-content:flex-end;gap:10px;padding:0 12px max(18px,env(safe-area-inset-bottom,0px));pointer-events:none}
+#mg.trail-mg #mgBtnRow button{pointer-events:auto}
 #mg.trail-mg #mgBtnRow button.trailAtk,#mg.trail-mg #mgBtnRow button.trailDodge{
   min-width:88px;min-height:56px;font-size:18px;padding:14px 22px;border-radius:18px;
 }

@@ -19,6 +19,29 @@ assert.equal(H.place('fish',0,0).ok,true); assert.equal(H.place('star',0,0).ok,f
 assert.equal(H.place('fish',15,9).ok,true); assert.equal(H.place('fish',16,9).ok,false);
 assert.equal(H.read().value.placements.fish.x,15); assert.equal(H.remove('fish').ok,true);
 assert.equal(Object.keys(H.read().value.placements).length,0);
+records.trail_win=true;
+assert.equal(H.place('trail_bell',2,2).ok,true);
+assert.equal(H.read().ok,true);
+assert.equal(H.read().value.placements.trail_bell.x,2);
+assert.equal('trail_bell' in (records.hut_layout&&records.hut_layout.placements||{}),false);
+assert.ok(records.hut_layout_trail&&records.hut_layout_trail.placements&&records.hut_layout_trail.placements.trail_bell);
+function mainLike(layout){
+ const mainKeys=['fish','copy','star','sweep','slip','tea_mint','tea_ju','tea_jyh','sachet_ai','sachet_mix'];
+ if(!layout||layout.v!==1||!layout.placements)return false;
+ for(const id of Object.keys(layout.placements)){if(!mainKeys.includes(id))return false}
+ return true;
+}
+assert.equal(mainLike(records.hut_layout||{v:1,placements:{}}),true);
+records.hut_layout={v:1,placements:{fish:{x:4,y:4},trail_bell:{x:5,y:5}}};
+const migrated=H.read();
+assert.equal(migrated.ok,true);
+assert.equal('trail_bell' in records.hut_layout.placements,false);
+assert.equal(migrated.value.placements.trail_bell.x,5);
+assert.equal(migrated.value.placements.fish.x,4);
+assert.equal(mainLike(records.hut_layout),true);
+assert.equal(H.remove('trail_bell').ok,true);
+assert.equal('trail_bell' in (H.read().value.placements||{}),false);
+assert.equal(H.read().value.placements.fish.x,4);
 assert.equal(H.place('sweep',2,2).ok,false); assert.equal(H.place('tea_ju',2,2).ok,false);
 failWrite=true; assert.equal(H.place('tea_mint',1,1).ok,false); failWrite=false;
 assert.equal(H.reservedGoods('tea_mint'),0); assert.equal(H.freeGoods('tea_mint'),1);

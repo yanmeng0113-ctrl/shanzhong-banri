@@ -96,11 +96,13 @@ function readWin(st){
  const S=st||storeRef();if(!S||!S.read)return false;
  const r=S.read('trail_win');return !!(r&&r.ok&&r.found&&r.value===true);
 }
-function grantFirstWin(st){
+function grantFirstWin(st,opts){
+ opts=opts||{};
+ if(opts.official===false)return {ok:true,granted:false,already:false,official:false};
  const S=st||storeRef();
- if(readWin(S))return {ok:true,granted:false,already:true};
- if(!S||!S.set||!S.set('trail_win',true))return {ok:false,granted:false,already:false};
- return {ok:true,granted:true,already:false};
+ if(readWin(S))return {ok:true,granted:false,already:true,official:true};
+ if(!S||!S.set||!S.set('trail_win',true))return {ok:false,granted:false,already:false,official:true};
+ return {ok:true,granted:true,already:false,official:true};
 }
 function writeBook(st,book){
  const S=st||storeRef();if(!S||!S.set)return false;
@@ -154,6 +156,21 @@ function spawnWave(s,wave){
  const kind=KINDS[i]||'mist';
  s.wave=i;
  s.enemies=[baseEnemy(kind,i)];
+}
+function waveGuide(s){
+ if(!s||(s.phase!=='fight'&&s.phase!=='prep'))return {hint:'',dx:0,dy:0,far:false};
+ const i=s.wave||0;
+ const sp=SPAWN[i]||SPAWN[0];
+ const dx=sp[0]-s.player.x,dy=sp[1]-s.player.y;
+ const far=Math.hypot(dx,dy)>140||dy>80;
+ const names=['雾团兽','岩背蛙','苔石巨兽'];
+ let hint='';
+ if(s.phase==='fight'&&far){
+  if(i===1)hint='沿小路往下，前往岩背蛙的空地。';
+  else if(i===2)hint='沿小路再往下，苔石巨兽在更深处。';
+  else hint='前往'+(names[i]||'下一处')+'的空地。';
+ }
+ return {hint,dx,dy,far,target:{x:sp[0],y:sp[1]}};
 }
 function applyLoadout(player,eq){
  const w=pick(WEAPONS,eq.weapon,'staff');
@@ -219,7 +236,7 @@ function onEnemyDown(s,e){
  e.hp=0;e.state='down';e.stateT=400;
  recordKill(storeRef(),e.kind);
  s.enemies=s.enemies.filter(x=>x!==e);
- if(s.wave>=2){s.phase='victory';grantFirstWin(storeRef());s.events.push('victory')}
+ if(s.wave>=2){s.phase='victory';s.winGrant=grantFirstWin(storeRef(),{official:!s.dev});s.events.push('victory')}
  else{spawnWave(s,s.wave+1);s.events.push('wave')}
 }
 function startDodge(s,input){
@@ -378,6 +395,10 @@ function step(s,dt,input){
 function pause(s){if(s)s.paused=true;return s}
 function resume(s){
  if(!s)return s;
+ // 玩家已点「继续探路」，证明人在页内；清掉外部 blur。
+ // 切标签回来时 Chromium 常见顺序是 visible 后再发一次 window.blur（hidden 已是 false），
+ // 若此时又把 blur 钉住，继续会被挡住；背包/地图/行装等用户面板仍须保持暂停。
+ if(s._overlays)s._overlays.blur=false;
  const open=s._overlays&&Object.keys(s._overlays).some(k=>s._overlays[k]);
  if(open){s.paused=true;return s}
  s.paused=false;s.pauseReason=null;
@@ -479,7 +500,7 @@ const Trail={
  forceTelegraph,forceAct,readBook,readWin,grantFirstWin,
  readLoadout,setLoadout,useRation,isAttackKey,isDodgeKey,
  inputFromCommand,applyCommand,inShape,
- walkable,auditWalk,cameraZoom,pointerWorld,devEnabled
+ walkable,auditWalk,cameraZoom,pointerWorld,devEnabled,waveGuide
 };
 
 class TrailScene extends Phaser.Scene{
@@ -508,9 +529,15 @@ class TrailScene extends Phaser.Scene{
   this._syncFoes(true);
   this._bindInput();
   this._openUi();
-  this.events.on('pause',()=>Trail.pause(this.state));
-  this.events.on('resume',()=>{this._refreshUi()});
-  this.events.on('shutdown',()=>{this.scale.off('resize',this.fit,this);this._unhookPause();this._tear()});
+  this._onScenePause=()=>Trail.pause(this.state);
+  this._onSceneResume=()=>{this._refreshUi()};
+  this._onShutdown=()=>{this.scale.off('resize',this.fit,this);this._unhookPause();this._tear()};
+  this.events.off('pause',this._onScenePause);
+  this.events.off('resume',this._onSceneResume);
+  this.events.off('shutdown',this._onShutdown);
+  this.events.on('pause',this._onScenePause);
+  this.events.on('resume',this._onSceneResume);
+  this.events.on('shutdown',this._onShutdown);
   this._hookPause();
   this._flash=this.add.rectangle(W/2,H/2,W,H,0xffffff,0).setDepth(80).setScrollFactor(0);
  }
@@ -548,28 +575,41 @@ class TrailScene extends Phaser.Scene{
   const z=cameraZoom(this.scale.width,this.scale.height,W,H);
   cam.setZoom(z);
  }
+ _endJoy(p){
+  if(!this.joy||!this.joy.on)return;
+  if(p&&p.id!=null&&this.joy.id!=null&&p.id!==this.joy.id)return;
+  if(p&&this.joy&&Math.hypot((p.x!=null?p.x:this.joy.sx)-this.joy.sx,(p.y!=null?p.y:this.joy.sy)-this.joy.sy)<10){
+   try{this._moveTo=pointerWorld(this,p)}catch(e){}
+  }
+  this.joy={on:false,ax:0,ay:0};
+ }
  _bindInput(){
   this.joy={on:false,ax:0,ay:0};
-  this.input.addPointer(2);
-  this.input.on('pointerdown',p=>{
+  if(!this._extraPointer){this.input.addPointer(2);this._extraPointer=true}
+  if(this._onJoyDown){
+   this.input.off('pointerdown',this._onJoyDown);
+   this.input.off('pointermove',this._onJoyMove);
+   this.input.off('pointerup',this._onJoyUp);
+   if(this.input.off){this.input.off('pointerupoutside',this._onJoyUp);this.input.off('pointercancel',this._onJoyUp)}
+  }
+  this._onJoyDown=p=>{
    if(typeof Game!=='undefined'&&Game.ui&&Game.ui.blocked&&Game.ui.blocked(true)&&document.getElementById('result')&&!document.getElementById('result').classList.contains('hidden'))return;
    if(typeof Game!=='undefined'&&Game.onCanvas&&!Game.onCanvas(p))return;
    this.joy={on:true,sx:p.x,sy:p.y,id:p.id,ax:0,ay:0};
    this._moveTo=null;
-  });
-  this.input.on('pointermove',p=>{
+  };
+  this._onJoyMove=p=>{
    if(!this.joy.on||p.id!==this.joy.id)return;
    const dx=p.x-this.joy.sx,dy=p.y-this.joy.sy,l=Math.hypot(dx,dy);
    if(l>8){this.joy.ax=dx/Math.max(l,1);this.joy.ay=dy/Math.max(l,1);this.joy.on=true}
-  });
-  this.input.on('pointerup',p=>{
-   if(this.joy.on&&p.id===this.joy.id){
-    const dx=p.x-this.joy.sx,dy=p.y-this.joy.sy;
-    if(Math.hypot(dx,dy)<10)this._moveTo=pointerWorld(this,p);
-    this.joy={on:false,ax:0,ay:0};
-   }
-  });
-  if(this.input.keyboard){
+  };
+  this._onJoyUp=p=>this._endJoy(p);
+  this.input.on('pointerdown',this._onJoyDown);
+  this.input.on('pointermove',this._onJoyMove);
+  this.input.on('pointerup',this._onJoyUp);
+  this.input.on('pointerupoutside',this._onJoyUp);
+  this.input.on('pointercancel',this._onJoyUp);
+  if(this.input.keyboard&&!this.keys){
    this.keys=this.input.keyboard.addKeys('W,A,S,D,J,K,UP,DOWN,LEFT,RIGHT,SHIFT');
    // do not capture Space/E/Enter
   }
@@ -613,7 +653,9 @@ _keysAxis(){
  }
  _btns(){
   const s=this.state||{};
-  if(s.phase==='defeat'||s.phase==='victory'||s.phase==='left')return [];
+  if(s.phase==='left')return [];
+  if(s.phase==='victory')return [{id:'retry',label:'再走一遭'},{id:'leave',label:'回到岔路口',ghost:true}];
+  if(s.phase==='defeat')return [{id:'retry',label:'再试一次'},{id:'leave',label:'回到岔路口',ghost:true}];
   if(s.phase==='prep')return [
    {id:'start',label:'开始探险',className:'trailAtk'},
    {id:'kit',label:'行装',ghost:true}
@@ -635,11 +677,12 @@ _keysAxis(){
   if(s.phase==='defeat')return '先歇一歇，没有扣除纪念，可以立刻再走一遭。';
   if(s.phase==='victory')return '山径走通了。山行册已记下这次相遇，岭影风铃会在小屋等你。';
   if(s.phase==='prep')return '先看一眼操作与行装。点「开始探险」后，路上的生灵才会靠近。WASD 或点地移动，J 或「挥杖」普攻（可按住连挥），K / Shift 或「闪避」。出现预警带时先让到带外。失败不扣纪念。';
-  if(s.paused)return '先停在这里。合上行装、图鉴或地图后，点「继续探路」再走。关闭期间不会积算伤害。';
+  if(s.paused)return '先停在这里。合上行装、行囊或地图后，点「继续探路」再走。关闭期间不会积算伤害。';
   const names={mist:'雾团兽',frog:'岩背蛙',boss:'苔石巨兽'};
   const e=s.enemies[0];
-  const load=s.eq?WEAPONS[s.eq.weapon].name+' · '+ARMORS[s.eq.armor].name+' · '+SHOES[s.eq.shoes].name:'';
-  return '体力 '+s.player.hp+' / '+s.player.maxHp+' · 干粮 '+(s.rations||0)+' · '+(e?names[e.kind]:'前行')+' · '+load+'。J 挥杖（可按住），K 或 Shift 闪避。预警带出现时先让开。失败不扣纪念。';
+  const g=waveGuide(s);
+  if(g.hint)return '体力 '+s.player.hp+'/'+s.player.maxHp+' · '+g.hint+' J 挥杖，K 闪避。';
+  return '体力 '+s.player.hp+'/'+s.player.maxHp+' · 干粮 '+(s.rations||0)+' · '+(e?names[e.kind]:'前行')+'。J 挥杖，K 闪避。';
  }
  _drawPad(){
   if(this.pad)this.pad.destroy();
@@ -693,7 +736,8 @@ _keysAxis(){
  }
  _refreshUi(){
   if(typeof Game==='undefined'||!Game.ui)return;
-  if(this._kit){this._showKit();return}
+  const ended=this._ended||(this.state&&(this.state.phase==='victory'||this.state.phase==='defeat'||this.state.phase==='left'));
+  if(this._kit&&!ended){this._showKit();return}
   Game.ui.mgInfo(this._info());
   Game.ui.mgBtns(this._btns());this._bindHold();
  }
@@ -740,7 +784,7 @@ _keysAxis(){
    Trail.applyCommand(this.state,{type:'overlay',id:'blur',open:false});
    this._refreshUi();
   };
-  this._onAtkUp=()=>{this._atkHeld=false};
+  this._onAtkUp=()=>{this._atkHeld=false;this._endJoy&&this._endJoy()};
   if(typeof document!=='undefined')document.addEventListener('visibilitychange',this._onVis);
   if(typeof window!=='undefined'){
    window.addEventListener('blur',this._onBlur);
@@ -806,6 +850,7 @@ _keysAxis(){
  _drawMarks(){
   const g=this.marks;g.clear();
   const reduced=this.reduced;
+  this._drawGuide();
   for(const e of this.state.enemies){
    if(!e.shape||(e.state!=='telegraph'&&e.state!=='act'))continue;
    const warn=e.state==='telegraph';
@@ -823,6 +868,26 @@ _keysAxis(){
    else if(e.atk==='rocks'){(e.shape.rocks||[]).forEach(r=>{g.strokeCircle(r.x,r.y,r.r);g.fillCircle(r.x,r.y,r.r)})}
   }
  }
+
+ _drawGuide(){
+  if(!this.add||!this.state)return;
+  if(!this._guideGx&&this.add.graphics)this._guideGx=this.add.graphics().setDepth(95).setScrollFactor(0);
+  const g=this._guideGx;if(!g||!g.clear)return;
+  g.clear();
+  if(this._ended||!this.state||this.state.paused||this.state.phase!=='fight')return;
+  const guide=waveGuide(this.state);
+  if(!guide.far||!guide.dy&&!guide.dx)return;
+  const vw=(this.scale&&this.scale.width)||480,vh=(this.scale&&this.scale.height)||300;
+  const x=vw/2,y=vh-36;
+  const ang=Math.atan2(guide.dy,guide.dx||0);
+  g.fillStyle(0xe9b36a,0.9);g.lineStyle(2,0xfff3d6,0.9);
+  const L=16;
+  g.beginPath();
+  g.moveTo(x+Math.cos(ang)*L,y+Math.sin(ang)*L);
+  g.lineTo(x+Math.cos(ang+2.5)*10,y+Math.sin(ang+2.5)*10);
+  g.lineTo(x+Math.cos(ang-2.5)*10,y+Math.sin(ang-2.5)*10);
+  g.closePath();g.fillPath();g.strokePath();
+ }
  _sfx(name){
   try{if(typeof Sfx!=='undefined'&&Sfx[name])Sfx[name]()}catch(e){}
  }
@@ -833,9 +898,11 @@ _keysAxis(){
   const ok=this.state.phase==='victory';
   if(typeof Game!=='undefined'&&Game.ui&&Game.ui.result){
    const book=Trail.readBook(storeRef());
+   const grant=this.state.winGrant||{};
+   const first=!!grant.granted&&!grant.already;
    const got=ok?[
     '山行册：雾团兽 '+(book.mist&&book.mist.n||0)+'、岩背蛙 '+(book.frog&&book.frog.n||0)+'、苔石巨兽 '+(book.boss&&book.boss.n||0),
-    Trail.readWin(storeRef())?'小屋摆件「岭影风铃」已就绪（首次获得，不会重复）':'记录已写下'
+    first?'小屋摆件「岭影风铃」已就绪（首次获得，不会重复）':(grant.official===false?'试玩记录未写入正式纪念':'记录已写下')
    ]:[];
    Game.ui.result({ok,title:ok?'走通了林下小径':'先回到岔路口歇一歇',why:ok?'预警后的冲撞、跳砸、横扫和落石都走过去了。':'没有扣除已有纪念，体力会在再进时回满，干粮也会重新带上。',got,leave:false,extra:'可以再走一次，或点结束活动回到山脚。'});
   }
@@ -846,6 +913,12 @@ _keysAxis(){
  }
  _tear(){
   this._unhookPause();
+  this._endJoy&&this._endJoy();
+  if(this.input&&this.input.keyboard){
+   if(this.keys&&this.input.keyboard.removeAllKeys)this.input.keyboard.removeAllKeys(true);
+   if(this.input.keyboard.clearCaptures)this.input.keyboard.clearCaptures();
+  }
+  this.keys=null;
   Trail.cleanup(this.state);
   if(this.state&&(this.state.phase==='fight'||this.state.phase==='prep'))Trail.exit(this.state);
   if(typeof Game!=='undefined'&&Game.ui)Game.ui.onMgBtn=null;

@@ -14,12 +14,33 @@ function available(){
   id==='star'?Array.isArray(stars)&&stars.length>0:id==='sweep'?Number(Store.get('sweep_clean',0))>0:
   Array.isArray(slips)&&slips.length>0);
 }
+const TRAIL_LAYOUT='hut_layout_trail';
+function splitPlacements(placements){
+ const core={},trail={};
+ for(const [id,p] of Object.entries(placements||{})){if(id==='trail_bell')trail[id]=p;else core[id]=p}
+ return {core,trail};
+}
+function migrateTrailBell(placements){
+ const next={...placements};
+ const trailR=readKey(TRAIL_LAYOUT,{v:1,placements:{}});
+ const trailPl=(trailR.ok&&trailR.value&&trailR.value.placements&&typeof trailR.value.placements==='object'&&!Array.isArray(trailR.value.placements))?{...trailR.value.placements}:{};
+ if(!next.trail_bell)return {ok:true,placements:next,trailPl,wrote:false};
+ trailPl.trail_bell=next.trail_bell;
+ delete next.trail_bell;
+ if(!Store.set('hut_layout',{v:1,placements:next}))return {ok:false};
+ if(!Store.set(TRAIL_LAYOUT,{v:1,placements:trailPl}))return {ok:false};
+ return {ok:true,placements:next,trailPl,wrote:true};
+}
 function read(){const r=readKey('hut_layout',{v:1,placements:{}});if(!r.ok)return {ok:false};
  const s=r.value;if(!s||s.v!==1||!s.placements||typeof s.placements!=='object'||Array.isArray(s.placements))return {ok:false};
- const cells=new Set();for(const [id,p] of Object.entries(s.placements)){
+ const mig=migrateTrailBell(s.placements);
+ if(!mig.ok)return {ok:false};
+ const placements={...mig.placements};
+ if(mig.trailPl&&mig.trailPl.trail_bell)placements.trail_bell=mig.trailPl.trail_bell;
+ const cells=new Set();for(const [id,p] of Object.entries(placements)){
   if(!keys.includes(id)||!p||!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.x>=cols||p.y<0||p.y>=rows)return {ok:false};
   const cell=p.x+','+p.y;if(cells.has(cell))return {ok:false};cells.add(cell);
- }return {ok:true,value:s};
+ }return {ok:true,value:{v:1,placements}};
 }
 function change(id,x,y,remove){const r=read();if(!r.ok)return {ok:false,reason:'小屋存档暂时无法读取，请检查浏览器存储'};
  if(!keys.includes(id)||(!remove&&!available().includes(id)))return {ok:false,reason:'还没有这件纪念摆件'};
@@ -28,7 +49,12 @@ function change(id,x,y,remove){const r=read();if(!r.ok)return {ok:false,reason:'
  else{if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=cols||y<0||y>=rows)return {ok:false,reason:'请放在小屋格子里'};
   if(Object.entries(placements).some(([k,p])=>k!==id&&p.x===x&&p.y===y))return {ok:false,reason:'这个格子已经有摆件了'};
   placements[id]={x,y};}
- if(!Store.set('hut_layout',{v:1,placements}))return {ok:false,reason:'保存没有成功，请检查浏览器存储'};
+ const parts=splitPlacements(placements);
+ if(id==='trail_bell'){
+  if(!Store.set(TRAIL_LAYOUT,{v:1,placements:parts.trail}))return {ok:false,reason:'保存没有成功，请检查浏览器存储'};
+ }else{
+  if(!Store.set('hut_layout',{v:1,placements:parts.core}))return {ok:false,reason:'保存没有成功，请检查浏览器存储'};
+ }
  return {ok:true};
 }
 const Hut={items:ITEMS,cols,rows,reservedGoods,freeGoods,canEnter:()=>Number(Robe.days)>=3,available,read,
