@@ -309,7 +309,7 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 .prayer-panel input,.prayer-panel button,.prayer-panel select{box-sizing:border-box;border:1px solid #aa9069;border-radius:7px;background:#49372a;color:#fff2d6;min-height:42px;padding:5px 8px;font:inherit}
 .prayer-panel input{width:100%}.prayer-panel button:disabled{opacity:.55}.prayer-panel :focus-visible{outline:2px solid #ffcf80;outline-offset:2px}
 .prayer-secondary{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.prayer-secondary button{background:#33281f;min-height:36px;font-size:13px}.prayer-panel p{margin:3px 0}.prayer-current{width:100%;overflow-wrap:anywhere}.prayer-status{min-height:1.4em;color:#eec991}.prayer-ledger li{overflow-wrap:anywhere}
-.paper-prayer .prayer-actions button:last-child{touch-action:none;width:100%;background:#785238}.prayer-fire{flex:1;text-align:center;font-size:23px;color:#93806b;min-width:35px;border-radius:50%}
+.prayer-fire{flex:1;text-align:center;font-size:23px;color:#93806b;min-width:35px;border-radius:50%}
 .prayer-lit .prayer-fire{color:#ffd185;box-shadow:0 0 15px #e6884466}.prayer-fire.offered{animation:prayer-paper .65s ease-out both}
 @keyframes prayer-paper{0%{transform:translateY(5px) scale(.65)}40%{transform:translateY(-5px) scale(1.38);text-shadow:0 0 18px #ffbc56}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.prayer-fire.offered{animation:none;outline:2px solid #ffd185}}
@@ -345,7 +345,7 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 .prayer-hearth .prayer-token{z-index:3;left:37px;top:9px;bottom:auto;width:18px;height:24px;box-shadow:0 0 4px #edaf63}
 .prayer-hearth .prayer-fire.offered{animation:none}.prayer-hearth .prayer-fire.offered .prayer-token{animation:paper-into-brazier 1.8s ease-in-out both}
 @keyframes paper-into-brazier{
-  0%{opacity:1;transform:translate(var(--paper-start-x, 0px), var(--paper-start-y, 52px)) rotate(-12deg) scale(1.06);filter:brightness(1)}
+  0%{opacity:1;transform:translate(var(--paper-start-x, 0px), var(--paper-start-y, 52px)) rotate(-12deg) scale(var(--paper-start-scale, 1.06));filter:brightness(1)}
   30%{opacity:1;transform:translateY(2px) rotate(-2deg) scale(.96);filter:brightness(1)}
   47%{opacity:1;transform:translateY(1px) rotate(4deg) scale(.88);filter:brightness(1.5)}
   65%{opacity:.9;transform:translateY(-1px) rotate(9deg) scale(.58);filter:brightness(1.7)}
@@ -374,3 +374,33 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 @media(prefers-reduced-motion:reduce){.prayer-stage-hearth .offered .prayer-flame{animation:none;opacity:.8}}
 
 @media(min-width:740px){.paper-prayer{width:min(34vw,370px);left:auto;right:clamp(12px,4vw,72px);transform:none;bottom:calc(18px + env(safe-area-inset-bottom))}}
+
+
+.paper-prayer .prayer-sheet-control{grid-column:1/-1;width:100%;min-height:94px;padding:2px 3px 3px;display:grid;justify-items:center;align-content:center;gap:4px;border:0;background:none;touch-action:none;cursor:grab}
+.paper-prayer .prayer-sheet-control:active{cursor:grabbing}
+.paper-prayer .prayer-sheet-control:disabled{opacity:1;cursor:default}
+.prayer-sheet-control .prayer-paper-icon{width:60px;height:76px;flex:none;transform:rotate(-5deg);background:repeating-linear-gradient(8deg,#fff0 0 6px,#8f62350d 6px 7px),var(--sheet);box-shadow:inset 0 0 0 2px var(--edge),inset 0 -6px 0 #0002}
+.prayer-sheet-control .prayer-paper-icon:after{content:"";position:absolute;inset:8px 7px 7px;border:1px solid var(--ink);opacity:.55}
+.prayer-sheet-control .prayer-paper-icon i{left:15px;right:15px;height:2px;top:24px}.prayer-sheet-control .prayer-paper-icon i:nth-child(2){top:33px}.prayer-sheet-control .prayer-paper-icon i:nth-child(3){top:43px;width:14px}
+.prayer-sheet-control[data-kind=pine] .prayer-paper-icon{--sheet:#c5d6a5;--ink:#507053;--edge:#6c8965}
+.prayer-sheet-control[data-kind=cloud] .prayer-paper-icon{--sheet:#c7c2e4;--ink:#6a618e;--edge:#7c75a0}
+.prayer-sheet-control[data-kind=pine] .prayer-paper-icon i{left:18px;right:18px;height:11px;top:18px;clip-path:polygon(50% 0,100% 100%,0 100%)}.prayer-sheet-control[data-kind=pine] .prayer-paper-icon i:nth-child(2){top:28px}.prayer-sheet-control[data-kind=pine] .prayer-paper-icon i:nth-child(3){top:39px;width:auto}
+.prayer-sheet-control[data-kind=cloud] .prayer-paper-icon i{left:15px;right:15px;top:21px;height:12px;border:2px solid var(--ink);background:none;border-radius:70% 60% 40% 50%}.prayer-sheet-control[data-kind=cloud] .prayer-paper-icon i:nth-child(2){top:39px;right:20px}.prayer-sheet-control[data-kind=cloud] .prayer-paper-icon i:nth-child(3){display:none}
+.prayer-sheet-control.is-sending .prayer-paper-icon{opacity:0}.prayer-sheet-guide{font-size:12px;color:#e9cba0;line-height:1.15}
+.prayer-papers .prayer-paper{min-height:36px;padding:4px;background:#352921;touch-action:manipulation}.prayer-papers .prayer-paper .prayer-paper-icon{display:none}
+.prayer-papers .prayer-paper-caption{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;align-items:baseline}
+@media(max-height:570px){.paper-prayer .prayer-sheet-control{min-height:74px}.prayer-sheet-control .prayer-paper-icon{width:50px;height:58px}.prayer-sheet-control .prayer-paper-icon i:nth-child(3){top:38px}}
+
+/* Same source art for the held piece and its flight into the brazier. */
+.paper-prayer .prayer-sheet-control{min-height:102px;padding:1px 3px 3px;gap:2px}
+.prayer-sheet-control .prayer-paper-icon,.prayer-stage-hearth .prayer-fire .prayer-token{background-color:transparent!important;background-repeat:no-repeat;background-position:center;background-size:contain;border:0;box-shadow:none;clip-path:none}
+.prayer-sheet-control .prayer-paper-icon{width:111px;height:85px;transform:none;padding:0}
+.prayer-sheet-control .prayer-paper-icon i,.prayer-sheet-control .prayer-paper-icon:after{display:none}
+.prayer-stage-hearth .prayer-fire .prayer-token{width:25px;height:26px;left:32px}
+@media(max-height:570px){.paper-prayer .prayer-sheet-control{min-height:77px}.prayer-sheet-control .prayer-paper-icon{width:85px;height:63px}}
+
+.prayer-sheet-control[data-kind=plain] .prayer-paper-icon,.prayer-stage-hearth .prayer-fire[data-kind=plain] .prayer-token{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%20104%22%3E%3Cpath%20d%3D%22M26%208H72V92H26Z%22%20fill%3D%22%23241912%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M23%206H69V88H23Z%22%20fill%3D%22%23eee1bf%22%20stroke%3D%22%23947b52%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M28%2011H64V83H28Z%22%20fill%3D%22none%22%20stroke%3D%22%23f7eccf%22%2F%3E%3Cpath%20d%3D%22M30%2020h10m8%207h13M31%2043h19m-20%2014h9m11%2014h10M35%2077h8%22%20stroke%3D%22%23c8b791%22%20opacity%3D%22.55%22%20stroke-width%3D%221.3%22%2F%3E%3C%2Fsvg%3E")}
+
+.prayer-sheet-control[data-kind=pine] .prayer-paper-icon,.prayer-stage-hearth .prayer-fire[data-kind=pine] .prayer-token{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%20104%22%3E%3Cpath%20d%3D%22M20%2016H77V84L62%2096H20Z%22%20fill%3D%22%23241912%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M16%2012H73V81L59%2093H16Z%22%20fill%3D%22%23e0bc8d%22%20stroke%3D%22%2396704c%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M17%2013%2044%2043%2072%2013M17%2049%2044%2073%2072%2049%22%20fill%3D%22none%22%20stroke%3D%22%23b38c61%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M58%2092V76H72%22%20fill%3D%22%23c19b71%22%20stroke%3D%22%2398764f%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M32%2044h26v12H32z%22%20fill%3D%22%23efe0bd%22%20stroke%3D%22%23b9986e%22%2F%3E%3Cpath%20d%3D%22M39%2047h12m-12%204h10%22%20stroke%3D%22%23a06450%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M26%2032H63M25%2065h19%22%20stroke%3D%22%23f0d2a8%22%2F%3E%3C%2Fsvg%3E")}
+
+.prayer-sheet-control[data-kind=cloud] .prayer-paper-icon,.prayer-stage-hearth .prayer-fire[data-kind=cloud] .prayer-token{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%20104%22%3E%3Cpath%20d%3D%22M5%2042%2021%2059%2036%2064H61L78%2056%2091%2041%2090%2072%2073%2083%2060%2087H33L16%2080%206%2071Z%22%20fill%3D%22%23241912%22%20opacity%3D%22.55%22%20transform%3D%22translate(0%203)%22%2F%3E%3Cpath%20d%3D%22M7%2043%2025%2051%2033%2039%2043%2034H57L66%2037%2074%2050%2091%2041%2088%2068%2076%2077%2063%2081H33L19%2077%208%2068Z%22%20fill%3D%22%23ceb06a%22%20stroke%3D%22%2386663d%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M7%2043%2023%2048%2033%2061H64L75%2049%2091%2041%2087%2057%2073%2070%2061%2074H35L22%2070%2010%2057Z%22%20fill%3D%22%23e9d18a%22%2F%3E%3Cpath%20d%3D%22M31%2047%2042%2038%2048%2036%2061%2038%2067%2047%2056%2053H40Z%22%20fill%3D%22%23f5e0a4%22%2F%3E%3Cpath%20d%3D%22M24%2068%2035%2074H62L75%2068M35%2059H63M11%2047l13%209m49%202%2013-10%22%20fill%3D%22none%22%20stroke%3D%22%239d7c4d%22%20stroke-width%3D%221.7%22%2F%3E%3Cpath%20d%3D%22M36%2065h24m-20%204h14%22%20stroke%3D%22%23f4e3ae%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M39%2045h17%22%20stroke%3D%22%23fff0c2%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E")}

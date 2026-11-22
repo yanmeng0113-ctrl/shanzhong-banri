@@ -1,6 +1,6 @@
 // One local ledger; each inventory change and its matching count are written together.
 const Prayer=(()=>{
- const key='prayer_v1', kinds={plain:'素纸',pine:'松纹纸',cloud:'云纹纸'};
+ const key='prayer_v1', kinds={plain:'素纸',pine:'折角念笺',cloud:'纸元宝'};
  const limits={pine:2,cloud:1}, rel={self:'自己',family:'家人',friend:'朋友',other:'其他'};
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const norm=s=>String(s??'').normalize('NFC').trim().replace(/\s+/gu,' ');
@@ -63,7 +63,8 @@ const PrayerPanel=(()=>{
   const cards=Object.entries(Prayer.kinds).map(([k,label])=>{const b=btn('',()=>{if(!active()||disposed||busy)return;kind=k;draw()});b.className='prayer-paper';b.dataset.kind=k;b.setAttribute('aria-pressed','false');const icon=make('span','','prayer-paper-icon'),body=make('span','','prayer-paper-caption'),n=make('strong',label),qty=make('small');icon.setAttribute('aria-hidden','true');icon.append(make('i'),make('i'),make('i'));body.append(n,qty);b.append(icon,body);types.append(b);return {k,b,qty}});
   const fire=make('div','','prayer-fire');fire.setAttribute('aria-hidden','true');fire.append(make('span','','prayer-brazier'),make('span','','prayer-flame'),make('span','','prayer-embers'),make('span','','prayer-token'));
   const hearth=make('div','','prayer-hearth prayer-stage-hearth');hearth.setAttribute('aria-hidden','true');hearth.append(make('span','','prayer-stage-candle'),fire);
-  const burn=btn('向上滑入炉 · 或点此送纸',()=>send());
+  const burn=btn('',()=>send());burn.className='prayer-sheet-control';burn.setAttribute('aria-label','向上滑入炉 · 或点此送纸');
+  const sheetArt=make('span','','prayer-paper-icon'),sheetGuide=make('span','','prayer-sheet-guide');sheetArt.setAttribute('aria-hidden','true');sheetArt.append(make('i'),make('i'),make('i'));burn.append(sheetArt,sheetGuide);
   let id=null,lit=false,busy=false,gesture=null,suppress=false,timer=null,disposed=false,kind='plain';
   const canAct=()=>!disposed&&id!==null&&active()&&!ledger.open;
   function disarm(){gesture=null}
@@ -79,7 +80,7 @@ const PrayerPanel=(()=>{
    candle.disabled=lit;candle.textContent=lit?'烛火已点亮':'点一盏烛';root.classList.toggle('prayer-lit',lit);if(paper)hearth.classList.toggle('prayer-lit',lit);
    if(paper){
     const left=Prayer.left();if(!left?.[kind])kind='plain';
-    cards.forEach(({k,b,qty})=>{b.disabled=k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+' 张':'今日用尽')});burn.disabled=!lit||busy;edit.disabled=busy;
+    cards.forEach(({k,b,qty})=>{b.disabled=k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+(k==='cloud'?' 件':' 张'):'今日用尽')});burn.disabled=!lit||busy;burn.dataset.kind=kind;burn.classList.toggle('is-sending',busy);sheetGuide.textContent=busy?'正在入炉…':lit?'↑ 上滑送纸':'先点烛';edit.disabled=busy;
    }
    for(const {b,show} of more){b.hidden=!!show&&!show();b.disabled=busy}
    secondary.hidden=!more.some(({b})=>!b.hidden);
@@ -88,9 +89,9 @@ const PrayerPanel=(()=>{
   function set(next){clearTimeout(timer);timer=null;id=next;lit=false;busy=false;gesture=null;suppress=false;fire.classList.remove('offered');onSelection(id);onCandle(false);draw();tell(next?(paper?'先点烛，再把纸送进炉中。':'可先点一盏烛，再轻敲木鱼。'):'使用称呼即可，记录只在当前浏览器。')}
   function send(sheet=kind,from=null){if(suppress||busy||!lit||!canAct())return;const r=Prayer.record(id,'papers',sheet);if(!r.ok){tell(r.reason);draw();return}
    kind=sheet;busy=true;fire.dataset.kind=sheet;
-   const f=fire.getBoundingClientRect?.(),c=cards.find(x=>x.k===sheet)?.b.children[0]?.getBoundingClientRect?.();
-   if(f&&c){const x=from?.x??c.left+c.width/2,y=from?.y??c.top+c.height/2;fire.style.setProperty('--paper-start-x',(x-f.left-f.width/2)+'px');fire.style.setProperty('--paper-start-y',Math.max(0,y-f.top-21)+'px')}
-   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell('已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered');draw()},1800);
+   const f=fire.getBoundingClientRect?.(),c=sheetArt.getBoundingClientRect?.();
+   if(f&&c){const x=from?.x??c.left+c.width/2,y=from?.y??c.top+c.height/2;fire.style.setProperty('--paper-start-x',(x-f.left-f.width/2)+'px');fire.style.setProperty('--paper-start-y',Math.max(0,y-f.top-21)+'px');fire.style.setProperty('--paper-start-scale',Math.max(1,c.height/24).toFixed(2))}
+   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell(sheet==='cloud'?'已送出一个纸元宝。':'已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered');draw()},1800);
   }
   form.onsubmit=e=>{e.preventDefault();if(!active()||disposed)return;const r=Prayer.choose(name.value,relation.value);if(!r.ok){tell(r.reason);return}set(r.p.id);candle.focus()};
   recent.onchange=()=>{if(!active()||disposed)return;const p=Prayer.list()?.find(x=>String(x.id)===recent.value);if(p){name.value=p.name;relation.value=p.relation;set(p.id);candle.focus()}};
@@ -100,10 +101,10 @@ const PrayerPanel=(()=>{
     target.onpointercancel=disarm;target.onlostpointercapture=disarm;target.onpointerup=e=>{const g=gesture;gesture=null;if(!g||g.id!==e.pointerId||Math.hypot(g.x-e.clientX,g.y-e.clientY)<20)return;
      if(g.y-e.clientY>=36&&Math.abs(g.x-e.clientX)<96)send(chosen(),{x:e.clientX,y:e.clientY});
      suppress=true;setTimeout(()=>{suppress=false},0)};};
-   swipe(burn,()=>kind);cards.forEach(({k,b})=>swipe(b,()=>k));
+   swipe(burn,()=>kind);
    burn.onclick=()=>send();
   }
-  panel.append(current,candle,edit);if(paper)panel.append(types,burn);
+  panel.append(current,candle,edit);if(paper)panel.append(burn,types);
   const tail=make('div','','prayer-tail');tail.append(secondary,ledger);root.append(form,panel,status,tail);const host=document.getElementById('mg');host.append(root);
   let resize=null;
   const align=()=>{const card=root.getBoundingClientRect?.(),screen=host.getBoundingClientRect?.();if(card&&screen){const a=stageAnchor?.(),near=card.left<=screen.left+screen.width/2&&card.right>=screen.left+screen.width/2;hearth.style.left=a?(a.x-screen.left)+'px':'50%';hearth.style.top=(a?Math.max(78,Math.min(a.y-screen.top-48,near?card.top-screen.top-60:screen.height-76)):Math.max(84,card.top-screen.top-76))+'px'}};
