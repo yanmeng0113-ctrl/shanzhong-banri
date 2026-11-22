@@ -64,7 +64,7 @@ const Game={
  game:null,started:false,mg:null,_navVersion:0,_taskGuide:null,
  ACTIVITY_TIPS:{
   fishing:'先抛竿；看到浮漂预告后等咬钩，6 秒内点「起竿」。',
-  muyu:'轻点木鱼或按空格敲一下，随时可以结束活动。',
+  muyu:'先确认祈福对象，可点一盏烛；轻点木鱼或按空格敲一下。',
   bell:'按住画布蓄力，指针到金色区时松开。',
   sweep:'按住画布拖动扫帚，扫过落叶，再送到叶堆。',
   copy:'照着纸上的淡字，按顺序点下方字块。',
@@ -74,7 +74,7 @@ const Game={
   herb:'先选种子再点空地；点「浇水」照料，成熟后点地块收获。',
   dan:'选方子并开始，点炉子扇火或点香囊缝针，共 6 下。',
   star:'夜里按星点的顺序连线；白天可先查看星宿。',
-  qin:'按顺序点纸面下方的字块抄句，或点「随手抚琴」后轻点琴弦。',
+  qin:'选一位对象，点烛后上滑或点击送纸；也可另抄一句《道德经》。',
   jingshi:'点「坐上蒲团」静坐，起身时记录本次秒数。',
   hut:'先选纪念品，再点小屋里的位置摆放。',
   field:'先选种子，再点地块；浇水后到次日收获。',
@@ -207,8 +207,8 @@ const Game={
   if(!detailsOnly){line('今日静坐 '+Sit.fmt(s.sitSeconds));line('钓到 '+s.fish+' 条鱼')}
   line('撞钟 '+s.bell+' 声');
   const book=typeof CopyBook!=='undefined'?CopyBook.snapshot():null;line('今日抄句 '+Math.max(Number.isFinite(s.copiesTotal)?s.copiesTotal:0,s.copies.length)+' 句');
-  if(book)line(book.verified?'累计抄句 '+book.total+' 句（抄经堂与琴亭合计）'+(book.pending?' · 部分记录待保存':''):'累计抄句暂不可核对');
-  if(s.copies.length){line('今日抄句'+(s.copiesTotal>s.copies.length?'（最近 '+s.copies.length+' 条）':'')+'：');s.copies.forEach(c=>line((c.source==='qin'?'琴亭':'抄经堂')+' · 「'+c.text+'」'))}else line('今日还没有记录抄句');
+  if(book)line(book.verified?'累计抄句 '+book.total+' 句（抄经堂与祈愿亭合计）'+(book.pending?' · 部分记录待保存':''):'累计抄句暂不可核对');
+  if(s.copies.length){line('今日抄句'+(s.copiesTotal>s.copies.length?'（最近 '+s.copies.length+' 条）':'')+'：');s.copies.forEach(c=>line((c.source==='qin'?'祈愿亭':'抄经堂')+' · 「'+c.text+'」'))}else line('今日还没有记录抄句');
   if(s.goods.length)line('茶与香囊：'+s.goods.join('、'));else line('今日还没有记录茶或香囊');
   line('仅显示本次更新后记录的内容');
  },
@@ -322,7 +322,7 @@ const Game={
   if(w.mapId==='dao'&&!Store.get('dao_guide'))Game.daoGuide(0)},
  daoGuide(step){
   const steps=[
-   {h:'道观里可以做什么',t:'闪着「！」和脚下光斑的地方都可以互动：跟道长做八段锦、进丹房、去药圃、上观星台、在琴亭抄经或抚琴。'},
+   {h:'道观里可以做什么',t:'闪着「！」和脚下光斑的地方都可以互动：跟道长做八段锦、进丹房、去药圃、上观星台、在祈愿亭送纸祈福或抄一句《道德经》。'},
    {h:'走近就会出现按钮',t:'走到跟前，屏幕上会出现「练八段锦」「进丹房」这样的按钮，点一下就开始。'},
    {h:'也可以用地图带路',t:'打开「山中地图」，点活动名称，会自动带你走过去。'}
   ];

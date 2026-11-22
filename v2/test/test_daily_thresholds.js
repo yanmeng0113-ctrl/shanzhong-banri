@@ -29,7 +29,7 @@ function makeScene(file, className, taskId) {
  Object.assign(scene,{state:'sitting',elapsed:0,saved:0,chant:{stop(){},play(){},setMuted(){}},rings:[],
   ring:{setVisible(){}},ringGlow:{setVisible(){}},breathTxt:{setText(){}},sub:{innerHTML:''},
   tweens:{add(){}},time:{delayedCall(){}},sit:{setScale(){}},motes:[],breathOn:false});
- if(taskId==='muyu'){scene.bonk=()=>{};scene.judge=()=>{}}
+ if(taskId==='muyu'){vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/prayer.js'),'utf8')+'\nthis.testPrayer=Prayer;',c);const p=c.testPrayer.choose('测试亲友','family').p;scene.prayer={subject:p.id,draw(){}};scene.bonk=()=>{};scene.judge=()=>{}}
  return {scene,Store,results,Tasks:c.Tasks,Sit:c.Sit,clock};
 }
 

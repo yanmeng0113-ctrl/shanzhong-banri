@@ -56,10 +56,10 @@ test('完成首次行动引导后再打开待显示的今日小事',()=>{
  assert.equal(x.el('coach').classList.contains('hidden'),true);
  assert.equal(x.el('trip').classList.contains('hidden'),false);
 });
-test('抄经和琴亭操作提示要写明字块或琴弦在哪里',()=>{
+test('抄经和琴亭操作提示要写明字块及祈愿送纸操作',()=>{
  const x=setup({coachDone:1});
  assert.match(x.G.ACTIVITY_TIPS.copy,/下方/);
  assert.match(x.G.ACTIVITY_TIPS.qin,/下方|纸/);
- assert.match(x.G.ACTIVITY_TIPS.qin,/随手抚琴/);
- assert.match(x.G.ACTIVITY_TIPS.qin,/琴弦/);
+ assert.match(x.G.ACTIVITY_TIPS.qin,/点烛/);
+ assert.match(x.G.ACTIVITY_TIPS.qin,/上滑或点击送纸/);
 });

@@ -41,24 +41,26 @@ class MuyuScene extends Phaser.Scene{
   this._closed=false;this._nextCountsRefresh=0;
   this.sub=document.getElementById('subtitle');
   this.makeTong();
-  this.sub.innerHTML='';Game.ui.mgOpen('佛堂 · 自由敲木鱼','',[{id:'slip',label:'求签'}]);
-  Game.ui.onMgBtn=id=>{if(id==='slip')Slips.draw();if(id==='retryBgm'){Sfx.retryMusic(true);this.refreshCounts()}};
+  this.sub.innerHTML='';Game.ui.mgOpen('佛堂 · 敲木鱼祈福','',[]);
+  this.prayer=PrayerPanel.open({active:()=>!this._closed&&!Game.ui.blocked(true),onCandle:lit=>{if(this.candleLight)this.candleLight.setVisible(lit)},extras:[{label:'求签',run:()=>Slips.draw()},{label:'重试背景音乐',run:()=>{Sfx.retryMusic(true);this.refreshCounts()},show:()=>Sfx.musicId==='muyu'&&Sfx.recordedMusic?.status==='error'}]});
+  this.candleLight=this.add.graphics().setDepth(8).setVisible(false);
+  this.candleLight.fillStyle(0xffbb6a,.18).fillCircle(198,151,13).fillStyle(0xffd089,1).fillEllipse(198,150,4,7).fillStyle(0xd6ae7a,1).fillRoundedRect(195,154,6,13,1);
   this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(this.hitTong(w.x,w.y)){Slips.draw();return}if(this.muyu.getBounds().contains(w.x,w.y))this.strike()});
-  this.input.keyboard.on('keydown-SPACE',event=>{if(!event.repeat)this.strike()});
+  this.input.keyboard.on('keydown-SPACE',event=>{if(!event.repeat&&!/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target?.tagName||''))this.strike()});
   window.__muyu=this;this.refreshCounts();
  }
  fit(){const W=this.scale.width,H=this.scale.height;const z=Math.max(W/this.W,H/this.H);const cam=this.cameras.main;cam.setZoom(z);cam.centerOn(this.W/2,H/W>1.3?178:170)}
- cleanup(){this._closed=true;MuyuCounts.snapshot();this.sub.innerHTML='';Sfx.setMuyuOnly(false)}
+ cleanup(){this._closed=true;this.prayer?.close();this.prayer=null;MuyuCounts.snapshot();this.sub.innerHTML='';Sfx.setMuyuOnly(false)}
  refreshCounts(view=MuyuCounts.snapshot()){
   this._countsDate=view.date;
   const failed=Sfx.musicId==='muyu'&&Sfx.recordedMusic?.status==='error';
-  if(this._bgmFailed!==failed){this._bgmFailed=failed;Game.ui.mgBtns([...(failed?[{id:'retryBgm',label:'重试背景音乐'}]:[]),{id:'slip',label:'求签'}])}
+  if(this._bgmFailed!==failed){this._bgmFailed=failed;this.prayer?.draw()}
   const info=view.known?'今日敲击 '+view.today+' 次 · 累计敲击 '+view.total+' 次'+(view.saved?'':' · 本次记录待保存'):'累计记录暂不可读 · 本次 '+view.pending+' 次待保存';
   Game.ui.mgInfo(info+(failed?' · 背景音乐未能载入，请重试':''));
   // 真实当日敲击达到门槛即交给既有每日事务；不要等计数恢复写入才越过午夜。
   if(view.today>=10)Tasks.hit('muyu');
  }
- strike(){if(this._closed||Game.ui.blocked(true))return;Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);this.refreshCounts(MuyuCounts.hit())}
+ strike(){if(this._closed||Game.ui.blocked(true))return;const id=this.prayer?.subject;if(id==null)return;const hit=Prayer.record(id,'hits');if(!hit.ok){this.prayer.tell(hit.reason);return}Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);this.refreshCounts(MuyuCounts.hit());this.prayer.draw()}
  bonk(){this.tweens.killTweensOf(this.muyu);this.muyu.setScale(1.06,.92);this.tweens.add({targets:this.muyu,scaleX:1,scaleY:1,duration:160,ease:'Back.easeOut'});
   this.tweens.killTweensOf(this.mallet);this.mallet.setAngle(this.MAL_UP+10);
   this.tweens.add({targets:this.mallet,angle:10,duration:65,ease:'Quad.easeIn',onComplete:()=>{

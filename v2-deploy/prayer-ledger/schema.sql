@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS prayer_counts (
+  device_digest TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  hits INTEGER NOT NULL CHECK (hits BETWEEN 0 AND 10000000),
+  papers INTEGER NOT NULL CHECK (papers BETWEEN 0 AND 10000000),
+  candles INTEGER NOT NULL CHECK (candles BETWEEN 0 AND 10000000),
+  PRIMARY KEY (device_digest, subject_id)
+) STRICT;

@@ -27,7 +27,7 @@ test('当前曲名按真实播放器状态显示并同时响应静音和失败�
  Sfx.musicId=null;Sfx.musicError=null;game.ui.refreshMusic();assert.match(element('musicStatus').textContent,/未播放/);
 });
 test('札记明确今日抄句、两处合计累计和来源，不改当日事件',()=>{
- const {game,element}=setup();const target=element('journalBody'),s={sitSeconds:0,fish:0,bell:0,copiesTotal:2,copies:[{text:'观自在菩萨',source:'copy'},{text:'道可道',source:'qin'}],goods:[]};game.renderJournal(target,s);const text=target.children.map(n=>n.textContent).join('\n');assert.match(text,/今日抄句 2 句/);assert.match(text,/累计抄句 10 句/);assert.match(text,/抄经堂.*观自在菩萨/);assert.match(text,/琴亭.*道可道/);assert.equal(s.copiesTotal,2);
+ const {game,element}=setup();const target=element('journalBody'),s={sitSeconds:0,fish:0,bell:0,copiesTotal:2,copies:[{text:'观自在菩萨',source:'copy'},{text:'道可道',source:'qin'}],goods:[]};game.renderJournal(target,s);const text=target.children.map(n=>n.textContent).join('\n');assert.match(text,/今日抄句 2 句/);assert.match(text,/累计抄句 10 句/);assert.match(text,/抄经堂.*观自在菩萨/);assert.match(text,/祈愿亭.*道可道/);assert.equal(s.copiesTotal,2);
 });
 test('静坐累计列出静室及未分地点历史差额，不写回存档',()=>{
  const {game,c,element,writes}=setup();game.renderTasks();assert.match(element('sitTotal').innerHTML,/静室 76 秒/);

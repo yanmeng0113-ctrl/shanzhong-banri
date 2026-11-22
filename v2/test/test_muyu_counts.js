@@ -5,7 +5,8 @@ function boot(seed=new Map()){
  const values=seed,events={},effects={sounds:0,bonks:0,judges:[],tasks:[],pauses:0,info:''},state={date:'2026-11-15',failRead:false,failWrite:false,blocked:false};
  const Store={read(k){if(state.failRead)return{ok:false};return values.has(k)?{ok:true,found:true,value:structuredClone(values.get(k))}:{ok:true,found:false}},get(k,d){return values.has(k)?structuredClone(values.get(k)):d},set(k,v){if(state.failWrite)return false;values.set(k,structuredClone(v));return true}};
  const c={console,Store,addEventListener:(name,fn)=>events[name]=fn,Phaser:{Scene:class{}},Sfx:{tok(){effects.sounds++},pauseMusicRecording(){effects.pauses++}},Tasks:{today:()=>state.date,hit:id=>effects.tasks.push(id)},Game:{ui:{blocked:()=>state.blocked,mgBtns(){},mgInfo:t=>effects.info=t}}};c.window=c;vm.createContext(c);vm.runInContext(source+'\nthis.Scene=MuyuScene;',c);
- const scene=new c.Scene();Object.assign(scene,{running:false,sub:{innerHTML:''},bonk(){effects.bonks++},judge:t=>effects.judges.push(t)});
+ c.Prayer={record:()=>({ok:true})};
+ const scene=new c.Scene();Object.assign(scene,{prayer:{subject:1,draw(){},close(){},tell(){}},running:false,sub:{innerHTML:''},bonk(){effects.bonks++},judge:t=>effects.judges.push(t)});
  return{c,scene,state,values,effects,events,refresh(){scene.refreshCounts?.()},counts(){return values.get('muyu_counts')}};
 }
 test('一次自由敲击保存今日和累计，保留旧成绩且不暂停背景',()=>{

@@ -142,7 +142,7 @@ test('隐藏页面暂停录音，恢复页面不抢占暂停的播放器，pageh
 });
 test('真实木鱼敲击保存次数，同时保持背景播放',()=>{
  const calls=[],values=new Map(),c={Phaser:{Scene:class{}},Store:{read:k=>({ok:true,found:values.has(k),value:values.get(k)}),set(k,v){values.set(k,v);return true}},Sfx:{tok:()=>calls.push('tok'),pauseMusicRecording:()=>calls.push('pause')},Tasks:{today:()=> '2026-11-12'},Game:{ui:{blocked:()=>false,mgBtns(){},mgInfo(){}}}};
- vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/muyu.js'),'utf8')+'\nthis.MuyuScene=MuyuScene;',c);const s=new c.MuyuScene();s.bonk=()=>{};s.judge=()=>{};s.strike();assert.deepEqual(calls,['tok']);assert.equal(values.get('muyu_counts').today,1);
+ vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/muyu.js'),'utf8')+'\nthis.MuyuScene=MuyuScene;',c);const s=new c.MuyuScene();vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/prayer.js'),'utf8')+'\nthis.testPrayer=Prayer;',c);s.prayer={subject:c.testPrayer.choose('测试亲友','family').p.id,draw(){}};s.bonk=()=>{};s.judge=()=>{};s.strike();assert.deepEqual(calls,['tok']);assert.equal(values.get('muyu_counts').today,1);
 });
 test('BFCache返回恢复已解锁场景的录音，沿用静音总线',()=>{
  const b=boot();b.A.music('home');const a=b.media[0];b.master.muted=true;b.events.pagehide();assert.equal(a.paused,true);assert.equal(a.src,undefined);

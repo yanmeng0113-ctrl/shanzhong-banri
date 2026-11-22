@@ -68,10 +68,8 @@ test('summary names all three sitting sources and reports unmatched history with
   assert.deepEqual(b.data,{sit_total:total,sit_by:by});
  }
 });
-test('Qin hides unavailable chant and keeps the ready manifest path',()=>{
- const b=boot(),q=new b.c.Qin();for(const m of [null,{pending:true},{pending:false},{ready:true,pending:true}]){q.chantM=m;assert.equal(q.btns().some(x=>x.id==='yunqiang'),false)}
- q.chantM={ready:true,pending:false};assert.equal(q.btns().some(x=>x.id==='yunqiang'),true);
- assert.doesNotMatch(source('qin'),/之后补上|待接入/);
+test('道观保留抄经历史标识与返回祈愿亭的控件，不保留未使用的拨弦入口',()=>{
+ const b=boot(),q=new b.c.Qin();assert.equal(q.cfg.task,'qin');assert.equal(q.cfg.count,'qin_copied');assert.equal(q.cfg.idx,'qin_idx');assert.equal(q.btns().length,1);assert.equal(q.btns()[0].id,'prayer');assert.doesNotMatch(source('qin'),/enterFree|freeNote/);
 });
 test('Zen identifies placeholder material as generated rhythm practice without dropping scripture selection',()=>{
  const b=boot();vm.runInContext(source('zen')+'\nglobalThis.Zen=ZenScene;',b.c);const z=new b.c.Zen();Object.assign(z,{lesson:'morning',sutra:'xinjing',man:{placeholder:true},_chantLoadState:'ready'});
