@@ -25,7 +25,7 @@ function checks(k,x){
  if(counts.has(k)||/^talk_[a-z]+$/.test(k))return typeof x==='number'&&x>=0&&(k==='sit_total'||count(x));
  if(bools.has(k))return typeof x==='boolean';
  if(collections.has(k)&&!Array.isArray(x))return false;
- if(k==='nick')return typeof x==='string'&&x.trim()&&x.length<=12;
+ if(k==='nick')return typeof x==='string'&&x.trim()&&[...x].length<=12;
  if(k==='login_dates')return x.every(date);
  if(k==='visited')return x.every(a=>typeof a==='string'&&own(MAPS,a));
  if(k==='look')return obj(x)&&typeof x.id==='string'&&typeof x.gender==='string'&&typeof x.skin==='string';
@@ -62,22 +62,23 @@ function decode(raw){
  return validate(v);
 }
 const by=id=>document.getElementById(id);
-function init(){
- const panel=by('saveTools'),area=by('saveCode'),status=by('saveStatus'),confirm=by('saveConfirm'),restore=by('saveUndo');
+function setup(prefix,withExport){
+ const panel=by(prefix+'Tools'),area=by(prefix+'Code'),status=by(prefix+'Status'),confirm=by(prefix+'Confirm'),restore=by(prefix+'Undo');
  const tell=s=>{status.textContent=s};
  let prepared=null;
  function clear(){prepared=null;confirm.hidden=true}
- area.addEventListener('input',clear);
+ area.addEventListener('input',()=>{clear();tell('')});
+ if(!withExport)panel.addEventListener('toggle',()=>{if(!panel.open){clear();area.value='';tell('')}});
  const go=()=>location.reload();
  const sync=()=>{restore.hidden=!Store.slotStatus().previous};sync();
- by('saveExport').onclick=()=>{clear();try{Game.saveLocation();MuyuCounts.snapshot();CopyBook.snapshot();Journal.snapshot();area.value=encode(Store.snapshot());area.focus();area.select();tell('已生成存档串。请妥善保存，其中包括本机游戏昵称及祈福记录。')}catch(e){tell(e.message||'暂时无法读取存档。')}};
- by('saveCopy').onclick=async()=>{if(!area.value){tell('请先生成存档串。');return}try{await navigator.clipboard.writeText(area.value);tell('已复制。请勿公开分享存档串。')}catch{area.focus();area.select();tell('已选中存档串，请手动复制。')}};
- by('savePreview').onclick=()=>{clear();try{prepared=decode(area.value);tell('可导入：「'+prepared.nick+'」，已记录 '+new Set(prepared.login_dates).size+' 个登录日。导入需刷新，当前记录仍可恢复。');confirm.hidden=false;confirm.focus()}catch(e){tell(e.message)}};
+ if(withExport)by('saveExport').onclick=()=>{clear();try{Game.saveLocation();MuyuCounts.snapshot();CopyBook.snapshot();Journal.snapshot();area.value=encode(Store.snapshot());area.focus();area.select();tell('已生成存档串。请妥善保存，其中包括本机游戏昵称及祈福记录。')}catch(e){tell(e.message||'暂时无法读取存档。')}};
+ if(withExport)by('saveCopy').onclick=async()=>{if(!area.value){tell('请先生成存档串。');return}try{await navigator.clipboard.writeText(area.value);tell('已复制。请勿公开分享存档串。')}catch{area.focus();area.select();tell('已选中存档串，请手动复制。')}};
+ by(prefix+'Preview').onclick=()=>{clear();try{prepared=decode(area.value);tell('可导入：「'+prepared.nick+'」，已记录 '+new Set(prepared.login_dates).size+' 个登录日。导入需刷新，当前记录仍可恢复。');confirm.hidden=false;confirm.focus()}catch(e){tell(e.message)}};
  confirm.onclick=()=>{if(!prepared)return;try{Store.importSnapshot(prepared);clear();go()}catch(e){tell(e.message)}};
  restore.onclick=()=>{if(!window.confirm('恢复导入前的那份存档？本次存档仍可切回。'))return;try{Store.restoreSnapshot();go()}catch(e){tell(e.message)}};
  window.addEventListener('storage',e=>{if(e.key===Store.slotKey&&!Store.slotStatus().current){clear();tell('另一标签页已切换存档。请刷新此页再继续。')}});
  panel.addEventListener('keydown',e=>{if(e.target===area)e.stopPropagation()});
 }
-window.GameSave={init,encode,decode};
+window.GameSave={init(){setup('save',true);setup('loginSave',false)},encode,decode};
 })();
 

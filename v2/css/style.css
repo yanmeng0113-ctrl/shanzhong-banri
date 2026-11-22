@@ -429,6 +429,14 @@ body{height:100vh;height:100dvh}
 @media(prefers-reduced-motion:reduce){#coachTxt{animation:none}}
 
 /* 本机迁移，不联网。 */
+#login{overflow-y:auto;align-items:safe center;overscroll-behavior:contain}
+#login .login-save{margin-top:12px;text-align:left}
+#login .login-save summary{padding:9px 0;min-height:24px;color:#e4c8a2;cursor:pointer}
+#login .login-save p{margin:5px 0}
+#login .login-save textarea{font-size:16px}
+#login .login-save [role=status]:empty{display:none}
+#loginSaveConfirm{background:var(--gold);color:#2b1d16}
+#act.optional-route{animation:none;background:#29251eeb;color:#f2d7ac;border:1px solid #ad8d60;padding:8px 14px;min-height:44px;font-size:14px;box-shadow:0 2px 9px #0006}
 .save-panel{font-size:14px;line-height:1.5;color:#fff3d6}
 .save-panel label{display:block;margin:10px 0 3px}
 .save-panel textarea{box-sizing:border-box;width:100%;resize:vertical;background:#1f211a;color:#fff3d6;border:1px solid #917653;border-radius:8px;padding:8px;font:14px ui-monospace,monospace;user-select:text;-webkit-user-select:text;touch-action:pan-y}

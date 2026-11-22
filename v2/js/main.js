@@ -143,6 +143,7 @@ const Game={
     }
     ids.forEach(id=>{const el=$(id);if(!el)return;if(el.textContent!==text)el.textContent=text;el.classList.toggle('hidden',!text);el.setAttribute('aria-label',text)})},
   setAct(s){const b=$('act'),p=Game.ui._actPress,g=Game._taskGuide,goal=$('guideDestination');if(p&&(p.guide?p.guide!==g:!!g||p.hot!==s))Game.ui._actPress=null;
+    if(!g&&s?.game==='trail')b.classList.add('optional-route');else b.classList.remove('optional-route');
     if(g){$('toast').classList.add('underGuide');const map=MAPS[g.map],key=g.key||'',npc=key.startsWith('npc:')?key.slice(4):null,hot=map&&(map.hotspots||[]).find(h=>h.id===key),person=npc&&typeof Dialog!=='undefined'&&Dialog.NPC&&Dialog.NPC[npc];
      goal.textContent='正前往：'+(map?map.name:'目的地')+(hot?' · '+hot.label:person?' · '+person.name:'');goal.classList.remove('hidden');b.textContent='取消带路';b.classList.remove('hidden');b.classList.remove('info');return}
     $('toast').classList.remove('underGuide');goal.textContent='';goal.classList.add('hidden');
@@ -177,7 +178,8 @@ const Game={
   if(!window.__booted){$('nickErr').textContent='正在准备山中风景，请稍等片刻';return}
   if(window.__assetErrors&&window.__assetErrors.length){$('nickErr').textContent='资源未能载入，请检查网络后刷新页面';return}
   if(mode)Game._entryMode=mode;
-  const n=$('nick').value.trim();if(!n){$('nickErr').textContent='先写个昵称吧（1–12 个字）';return}
+  $('loginSaveTools').open=false;
+   const n=$('nick').value.trim();if(!n){$('nickErr').textContent='先写个昵称吧（1–12 个字）';return}
   if([...n].length>12){$('nickErr').textContent='昵称最多 12 个字';return}
   // 这些记录会在进入后立即作为数组使用；异常时保留原值，避免半进入或覆盖旧档。
   for(const key of ['robe_seen','visited']){const r=Store.read(key);if(!r.ok||(r.found&&(!Array.isArray(r.value)||r.value.some(v=>typeof v!=='string')))){$('nickErr').textContent='游戏记录暂时无法读取，请检查浏览器存储；原有数据不会清除。';return}}

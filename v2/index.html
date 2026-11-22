@@ -117,6 +117,14 @@
     <div class="err" id="nickErr" role="status" aria-live="polite"></div>
     <button id="enter">进入</button>
     <button id="startFresh" class="hidden" type="button">从岔路口开始</button>
+    <details id="loginSaveTools" class="save-panel login-save">
+      <summary>已有存档？恢复上次记录</summary>
+      <p>换过设备或网址？把之前复制的存档串粘贴到这里，不需要先取昵称。</p>
+      <label for="loginSaveCode">存档串</label>
+      <textarea id="loginSaveCode" spellcheck="false" autocomplete="off" maxlength="512000" rows="3" placeholder="粘贴完整存档串"></textarea>
+      <div class="save-actions"><button type="button" id="loginSavePreview">检查存档</button><button type="button" id="loginSaveConfirm" hidden>确认导入</button><button type="button" id="loginSaveUndo" hidden>恢复上一份</button></div>
+      <p id="loginSaveStatus" role="status" aria-live="polite"></p>
+    </details>
     <div class="small">只存在这台设备的浏览器里，不需要手机号和密码。<br>进入后才会播放声音，可随时静音。</div>
   </div>
 </div>
