@@ -59,10 +59,12 @@ const PrayerPanel=(()=>{
   const edit=btn('换一位',()=>{if(!active()||busy)return;set(null);name.focus()});
   const secondary=make('div','','prayer-secondary'),more=extras.map(({label,run,show})=>{const b=btn(label,()=>{if(active()&&!disposed)run()});secondary.append(b);return {b,show}});
   const ledger=make('details','','prayer-ledger'), sum=make('summary','本机祈福记录'), list=make('ul');ledger.append(sum,list);
-  const types=make('select');types.setAttribute('aria-label','选择纸张');
-  const fire=make('div','','prayer-fire');fire.setAttribute('aria-hidden','true');fire.append(make('span','','prayer-flame'),make('span','','prayer-token'));
+  const types=make('div','','prayer-papers');types.setAttribute('role','group');types.setAttribute('aria-label','选择纸张');
+  const cards=Object.entries(Prayer.kinds).map(([k,label])=>{const b=btn('',()=>{if(!active()||disposed||busy)return;kind=k;draw()});b.className='prayer-paper';b.dataset.kind=k;b.setAttribute('aria-pressed','false');const icon=make('span','','prayer-paper-icon'),body=make('span','','prayer-paper-caption'),n=make('strong',label),qty=make('small');icon.setAttribute('aria-hidden','true');icon.append(make('i'),make('i'),make('i'));body.append(n,qty);b.append(icon,body);types.append(b);return {k,b,qty}});
+  const fire=make('div','','prayer-fire');fire.setAttribute('aria-hidden','true');fire.append(make('span','','prayer-brazier'),make('span','','prayer-flame'),make('span','','prayer-embers'),make('span','','prayer-token'));
+  const hearth=make('div','','prayer-hearth');hearth.append(fire);
   const burn=btn('向上滑入炉 · 或点此送纸',()=>send());
-  let id=null,lit=false,busy=false,gesture=null,suppress=false,timer=null,disposed=false;
+  let id=null,lit=false,busy=false,gesture=null,suppress=false,timer=null,disposed=false,kind='plain';
   const canAct=()=>!disposed&&id!==null&&active()&&!ledger.open;
   function disarm(){gesture=null}
  window.addEventListener('blur',disarm);document.addEventListener('visibilitychange',disarm);
@@ -76,32 +78,30 @@ const PrayerPanel=(()=>{
    if(p)current.textContent='为 '+p.name+' 祈福 · '+row(p);
    candle.disabled=lit;candle.textContent=lit?'烛火已点亮':'点一盏烛';root.classList.toggle('prayer-lit',lit);
    if(paper){
-    const old=types.value||'plain',left=Prayer.left();
-    types.replaceChildren();
-    Object.entries(Prayer.kinds).forEach(([k,v])=>{const o=make('option',v+(k==='plain'?' · 免费取用':' · 今日剩 '+(left?.[k]??'—')+' 张'));o.value=k;o.disabled=k!=='plain'&&!left?.[k];types.append(o)});
-    types.value=left?.[old]?old:'plain';burn.disabled=!lit;
+    const left=Prayer.left();if(!left?.[kind])kind='plain';
+    cards.forEach(({k,b,qty})=>{b.disabled=k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+' 张':'今日用尽')});burn.disabled=!lit;
    }
    for(const {b,show} of more)b.hidden=!!show&&!show();
    secondary.hidden=!more.some(({b})=>!b.hidden);
    if(ledger.open){list.replaceChildren();if(people?.length)for(const q of people)list.append(make('li',q.name+'（'+Prayer.rel[q.relation]+'）：'+row(q)+' · 点烛 '+q.candles+' 盏'));else list.append(make('li',people?'暂无记录':'记录暂不可读'))}
   }
   function set(next){clearTimeout(timer);timer=null;id=next;lit=false;busy=false;gesture=null;suppress=false;fire.classList.remove('offered');onSelection(id);onCandle(false);draw();tell(next?(paper?'先点烛，再把纸送进炉中。':'可先点一盏烛，再轻敲木鱼。'):'使用称呼即可，记录只在当前浏览器。')}
-  function send(){if(suppress||busy||!lit||!canAct())return;const kind=types.value,r=Prayer.record(id,'papers',kind);if(!r.ok){tell(r.reason);draw();return}
-   busy=true;fire.dataset.kind=kind;fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell('已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered')},650);
+  function send(sheet=kind){if(suppress||busy||!lit||!canAct())return;const r=Prayer.record(id,'papers',sheet);if(!r.ok){tell(r.reason);draw();return}
+   kind=sheet;busy=true;fire.dataset.kind=sheet;fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell('已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered')},650);
   }
   form.onsubmit=e=>{e.preventDefault();if(!active()||disposed)return;const r=Prayer.choose(name.value,relation.value);if(!r.ok){tell(r.reason);return}set(r.p.id);candle.focus()};
   recent.onchange=()=>{if(!active()||disposed)return;const p=Prayer.list()?.find(x=>String(x.id)===recent.value);if(p){name.value=p.name;relation.value=p.relation;set(p.id);candle.focus()}};
   ledger.ontoggle=draw;
   if(paper){
-   burn.onpointerdown=e=>{if(!lit||!canAct()||!e.isPrimary||e.button!==0)return;gesture={id:e.pointerId,y:e.clientY,x:e.clientX};burn.setPointerCapture?.(e.pointerId)};
-   burn.onpointercancel=()=>{gesture=null};burn.onlostpointercapture=()=>{gesture=null};
-   burn.onpointerup=e=>{const g=gesture;gesture=null;if(!g||g.id!==e.pointerId)return;if(Math.hypot(g.x-e.clientX,g.y-e.clientY)<20)return;
-    if(g.y-e.clientY>=36&&Math.abs(g.x-e.clientX)<96)send();
-    suppress=true;setTimeout(()=>{suppress=false},0)};
-   burn.onclick=()=>{if(!suppress)send()};
+   const swipe=(target,chosen)=>{target.onpointerdown=e=>{if(!lit||!canAct()||!e.isPrimary||e.button!==0)return;gesture={id:e.pointerId,y:e.clientY,x:e.clientX};target.setPointerCapture?.(e.pointerId)};
+    target.onpointercancel=disarm;target.onlostpointercapture=disarm;target.onpointerup=e=>{const g=gesture;gesture=null;if(!g||g.id!==e.pointerId||Math.hypot(g.x-e.clientX,g.y-e.clientY)<20)return;
+     if(g.y-e.clientY>=36&&Math.abs(g.x-e.clientX)<96)send(chosen());
+     suppress=true;setTimeout(()=>{suppress=false},0)};};
+   swipe(burn,()=>kind);cards.forEach(({k,b})=>swipe(b,()=>k));
+   burn.onclick=()=>send();
   }
-  panel.append(current,candle,edit);if(paper)panel.append(types,fire,burn);
-  root.append(form,panel,status,secondary,ledger);document.getElementById('mg').append(root);
+  panel.append(current,candle,edit);if(paper)panel.append(hearth,types,burn);
+  const tail=make('div','','prayer-tail');tail.append(secondary,ledger);root.append(form,panel,status,tail);document.getElementById('mg').append(root);
   root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('keydown',e=>e.stopPropagation());
   set(null);
   return {get subject(){return canAct()?id:null},draw,tell,mountHint:()=>name.focus(),close(){disposed=true;clearTimeout(timer);window.removeEventListener('blur',disarm);document.removeEventListener('visibilitychange',disarm);root.remove()}};

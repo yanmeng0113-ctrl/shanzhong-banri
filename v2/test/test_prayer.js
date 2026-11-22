@@ -56,16 +56,16 @@ test('道观：未点烛不能烧；上滑与补发点击只扣一张；地图�
  const {host,ctx,events,runTimers}=fakeDom();let active=true,calls=0;
  const panel=ctx.ui.open({paper:true,active:()=>active,onPaper:()=>calls++});
  const [form,actions]=host.children[0].children,[label,relation]=form.children;
- const [,candle,,types,,burn]=actions.children;
+ const [,candle,,,types,burn]=actions.children;const pine=types.children.find(x=>x.dataset.kind==='pine'),cloud=types.children.find(x=>x.dataset.kind==='cloud');assert.equal(types.children.length,3);
  label.children[0].value='阿姨';relation.value='family';form.onsubmit({preventDefault(){}});
- burn.onclick();assert.equal(calls,0);candle.onclick();assert.equal(ctx.api.list()[0].candles,1);types.value='pine';
+ burn.onclick();assert.equal(calls,0);candle.onclick();assert.equal(ctx.api.list()[0].candles,1);pine.onclick();
  const pt=(clientY)=>({pointerId:2,clientX:30,clientY,isPrimary:true,button:0});
  burn.onpointerdown(pt(100));burn.onpointerup(pt(50));burn.onclick();
  assert.equal(calls,1);assert.equal(ctx.api.left().pine,1);runTimers();
  burn.onpointerdown(pt(100));events.blur();burn.onpointerup(pt(50));assert.equal(calls,1);
  burn.onpointerdown(pt(100));burn.onpointercancel();burn.onpointerup(pt(50));assert.equal(calls,1);
- active=false;burn.onclick();assert.equal(calls,1);active=true;
- panel.close();burn.onclick();assert.equal(calls,1);assert.equal(events.blur,undefined);
+ active=false;burn.onclick();assert.equal(calls,1);active=true;cloud.onpointerdown(pt(100));cloud.onpointerup(pt(50));cloud.onclick();assert.equal(calls,2);assert.equal(ctx.api.left().cloud,0);assert.equal(cloud.disabled,true);
+ panel.close();burn.onclick();assert.equal(calls,2);assert.equal(events.blur,undefined);
 });
 test('已有对象可跨活动重选，新的烛火不会继承上一位',()=>{
  const {host,ctx}=fakeDom(),who=ctx.api.choose('好友','friend').p;
