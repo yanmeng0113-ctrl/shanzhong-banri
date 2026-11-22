@@ -18,14 +18,14 @@ class CopyScene extends Phaser.Scene{
   if(this._dataClosed)return;if(this._dataController)this._dataController.abort();
   const version=this._dataLoadVersion=(this._dataLoadVersion||0)+1,controller=this._dataController=new AbortController();
   const current=()=>!this._dataClosed&&this._dataLoadVersion===version;let timer;
-  this.data=null;this.line=null;this._dataLoadState='loading';this.paper.replaceChildren();Game.ui.mgInfo('内容正在加载，请稍候。');Game.ui.mgBtns([]);
+  this.data=null;this.line=null;this._dataLoadState='loading';this.paper.replaceChildren();Game.ui.mgInfo('内容正在加载，请稍候。');Game.ui.mgBtns(this.loadingBtns?.()||[]);
   try{
    const data=await Promise.race([fetch(this.cfg.url,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('copy HTTP '+r.status);return r.json()}),
     new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('copy timeout'))},20000)})]);
    if(!current())return;
    if(!data||!Array.isArray(data.lines)||!data.lines.length||data.lines.some(l=>!l||typeof l.text!=='string'||!l.text.trim()))throw Error('copy invalid content');
    this.data=data;this._dataLoadState='ready';this.loadLine(0);
-  }catch(e){if(!current())return;this._dataLoadState='error';Game.ui.mgInfo('内容未能加载，请检查网络后重试。');Game.ui.mgBtns([{id:'retry',label:'重新加载'}])}
+  }catch(e){if(!current())return;this._dataLoadState='error';Game.ui.mgInfo('内容未能加载，请检查网络后重试。');Game.ui.mgBtns([{id:'retry',label:'重新加载'},...(this.loadingBtns?.()||[])])}
   finally{clearTimeout(timer)}
  }
  cleanup(){this._dataClosed=true;this._dataLoadVersion=(this._dataLoadVersion||0)+1;if(this._dataController)this._dataController.abort();this.paper&&this.paper.remove()}

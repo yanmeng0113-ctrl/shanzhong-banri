@@ -44,7 +44,7 @@ const Prayer=(()=>{
 })();
 const PrayerPanel=(()=>{
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
- function open({paper=false,active=()=>true,onSelection=()=>{},onCandle=()=>{},onPaper=()=>{},extras=[]}={}){
+ function open({paper=false,active=()=>true,onSelection=()=>{},onCandle=()=>{},onPaper=()=>{},extras=[],stageAnchor=null}={}){
   const root=make('section','','prayer-panel'+(paper?' paper-prayer':''));root.setAttribute('aria-label',paper?'祈愿亭':'佛堂祈福');
   const form=make('form','','prayer-form'), title=make('label','为谁祈福？');
   const name=make('input');name.placeholder='名字或称呼';name.maxLength=48;name.required=true;name.autocomplete='off';title.append(name);
@@ -62,7 +62,7 @@ const PrayerPanel=(()=>{
   const types=make('div','','prayer-papers');types.setAttribute('role','group');types.setAttribute('aria-label','选择纸张');
   const cards=Object.entries(Prayer.kinds).map(([k,label])=>{const b=btn('',()=>{if(!active()||disposed||busy)return;kind=k;draw()});b.className='prayer-paper';b.dataset.kind=k;b.setAttribute('aria-pressed','false');const icon=make('span','','prayer-paper-icon'),body=make('span','','prayer-paper-caption'),n=make('strong',label),qty=make('small');icon.setAttribute('aria-hidden','true');icon.append(make('i'),make('i'),make('i'));body.append(n,qty);b.append(icon,body);types.append(b);return {k,b,qty}});
   const fire=make('div','','prayer-fire');fire.setAttribute('aria-hidden','true');fire.append(make('span','','prayer-brazier'),make('span','','prayer-flame'),make('span','','prayer-embers'),make('span','','prayer-token'));
-  const hearth=make('div','','prayer-hearth');hearth.append(fire);
+  const hearth=make('div','','prayer-hearth prayer-stage-hearth');hearth.setAttribute('aria-hidden','true');hearth.append(make('span','','prayer-stage-candle'),fire);
   const burn=btn('向上滑入炉 · 或点此送纸',()=>send());
   let id=null,lit=false,busy=false,gesture=null,suppress=false,timer=null,disposed=false,kind='plain';
   const canAct=()=>!disposed&&id!==null&&active()&&!ledger.open;
@@ -76,7 +76,7 @@ const PrayerPanel=(()=>{
    form.hidden=!!p;panel.hidden=!p;
    if(!p){const greeting=make('option','选一位已有对象');greeting.value='';recent.replaceChildren(greeting);for(const q of people||[]){const o=make('option',q.name+'（'+Prayer.rel[q.relation]+'）');o.value=String(q.id);recent.append(o)}recent.hidden=!(people?.length)}
    if(p)current.textContent='为 '+p.name+' 祈福 · '+row(p);
-   candle.disabled=lit;candle.textContent=lit?'烛火已点亮':'点一盏烛';root.classList.toggle('prayer-lit',lit);
+   candle.disabled=lit;candle.textContent=lit?'烛火已点亮':'点一盏烛';root.classList.toggle('prayer-lit',lit);if(paper)hearth.classList.toggle('prayer-lit',lit);
    if(paper){
     const left=Prayer.left();if(!left?.[kind])kind='plain';
     cards.forEach(({k,b,qty})=>{b.disabled=k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+' 张':'今日用尽')});burn.disabled=!lit||busy;edit.disabled=busy;
@@ -86,8 +86,11 @@ const PrayerPanel=(()=>{
    if(ledger.open){list.replaceChildren();if(people?.length)for(const q of people)list.append(make('li',q.name+'（'+Prayer.rel[q.relation]+'）：'+row(q)+' · 点烛 '+q.candles+' 盏'));else list.append(make('li',people?'暂无记录':'记录暂不可读'))}
   }
   function set(next){clearTimeout(timer);timer=null;id=next;lit=false;busy=false;gesture=null;suppress=false;fire.classList.remove('offered');onSelection(id);onCandle(false);draw();tell(next?(paper?'先点烛，再把纸送进炉中。':'可先点一盏烛，再轻敲木鱼。'):'使用称呼即可，记录只在当前浏览器。')}
-  function send(sheet=kind){if(suppress||busy||!lit||!canAct())return;const r=Prayer.record(id,'papers',sheet);if(!r.ok){tell(r.reason);draw();return}
-   kind=sheet;busy=true;fire.dataset.kind=sheet;fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell('已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered');draw()},1800);
+  function send(sheet=kind,from=null){if(suppress||busy||!lit||!canAct())return;const r=Prayer.record(id,'papers',sheet);if(!r.ok){tell(r.reason);draw();return}
+   kind=sheet;busy=true;fire.dataset.kind=sheet;
+   const f=fire.getBoundingClientRect?.(),c=cards.find(x=>x.k===sheet)?.b.children[0]?.getBoundingClientRect?.();
+   if(f&&c){const x=from?.x??c.left+c.width/2,y=from?.y??c.top+c.height/2;fire.style.setProperty('--paper-start-x',(x-f.left-f.width/2)+'px');fire.style.setProperty('--paper-start-y',Math.max(0,y-f.top-21)+'px')}
+   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell('已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered');draw()},1800);
   }
   form.onsubmit=e=>{e.preventDefault();if(!active()||disposed)return;const r=Prayer.choose(name.value,relation.value);if(!r.ok){tell(r.reason);return}set(r.p.id);candle.focus()};
   recent.onchange=()=>{if(!active()||disposed)return;const p=Prayer.list()?.find(x=>String(x.id)===recent.value);if(p){name.value=p.name;relation.value=p.relation;set(p.id);candle.focus()}};
@@ -95,16 +98,19 @@ const PrayerPanel=(()=>{
   if(paper){
    const swipe=(target,chosen)=>{target.onpointerdown=e=>{if(!lit||!canAct()||!e.isPrimary||e.button!==0)return;gesture={id:e.pointerId,y:e.clientY,x:e.clientX};target.setPointerCapture?.(e.pointerId)};
     target.onpointercancel=disarm;target.onlostpointercapture=disarm;target.onpointerup=e=>{const g=gesture;gesture=null;if(!g||g.id!==e.pointerId||Math.hypot(g.x-e.clientX,g.y-e.clientY)<20)return;
-     if(g.y-e.clientY>=36&&Math.abs(g.x-e.clientX)<96)send(chosen());
+     if(g.y-e.clientY>=36&&Math.abs(g.x-e.clientX)<96)send(chosen(),{x:e.clientX,y:e.clientY});
      suppress=true;setTimeout(()=>{suppress=false},0)};};
    swipe(burn,()=>kind);cards.forEach(({k,b})=>swipe(b,()=>k));
    burn.onclick=()=>send();
   }
-  panel.append(current,candle,edit);if(paper)panel.append(hearth,types,burn);
-  const tail=make('div','','prayer-tail');tail.append(secondary,ledger);root.append(form,panel,status,tail);document.getElementById('mg').append(root);
+  panel.append(current,candle,edit);if(paper)panel.append(types,burn);
+  const tail=make('div','','prayer-tail');tail.append(secondary,ledger);root.append(form,panel,status,tail);const host=document.getElementById('mg');host.append(root);
+  let resize=null;
+  const align=()=>{const card=root.getBoundingClientRect?.(),screen=host.getBoundingClientRect?.();if(card&&screen){const a=stageAnchor?.(),near=card.left<=screen.left+screen.width/2&&card.right>=screen.left+screen.width/2;hearth.style.left=a?(a.x-screen.left)+'px':'50%';hearth.style.top=(a?Math.max(78,Math.min(a.y-screen.top-48,near?card.top-screen.top-60:screen.height-76)):Math.max(84,card.top-screen.top-76))+'px'}};
+  if(paper){host.append(hearth);align();if(typeof ResizeObserver==='function'){resize=new ResizeObserver(align);resize.observe(root);resize.observe(host)}}
   root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('keydown',e=>e.stopPropagation());
   set(null);
-  return {get subject(){return canAct()?id:null},draw,tell,mountHint:()=>name.focus(),close(){disposed=true;clearTimeout(timer);window.removeEventListener('blur',disarm);document.removeEventListener('visibilitychange',disarm);root.remove()}};
+  return {get subject(){return canAct()?id:null},draw,tell,mountHint:()=>name.focus(),close(){disposed=true;clearTimeout(timer);window.removeEventListener('blur',disarm);document.removeEventListener('visibilitychange',disarm);resize?.disconnect();hearth.remove();root.remove()}};
  }
  return {open};
 })();
