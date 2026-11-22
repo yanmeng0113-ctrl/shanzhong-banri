@@ -1,13 +1,21 @@
 // 林下小径战斗纯逻辑：攻击冷却、闪避、敌人预警、伤害死亡、暂停、退出清理、首胜幂等、旧存档迁移。
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 
-function load({records={},failWrite=new Set(),failRead=new Set(),robeDays=3}={}){
+function makePageEnv(){
+ const document=new EventTarget();
+ document.hidden=false;
+ const window=new EventTarget();
+ return {document,window};
+}
+
+function load({records={},failWrite=new Set(),failRead=new Set(),robeDays=3,env}={}){
  const Store={
   read(k){if(failRead.has(k))return {ok:false};return k in records?{ok:true,found:true,value:structuredClone(records[k])}:{ok:true,found:false}},
   get(k,d){const r=this.read(k);return r.ok&&r.found?r.value:d},
   set(k,v){if(failWrite.has(k))return false;records[k]=structuredClone(v);return true}
  };
- const ctx={window:{},Store,Robe:{days:robeDays},Phaser:{Scene:class{}},console,Math};
+ const page=env||{window:{}};
+ const ctx={window:page.window||{},document:page.document,Store,Robe:{days:robeDays},Phaser:{Scene:class{}},console,Math,Event,EventTarget};
  vm.createContext(ctx);
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/trail.js'),'utf8'),ctx);
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/hut.js'),'utf8'),ctx);
@@ -19,7 +27,26 @@ function load({records={},failWrite=new Set(),failRead=new Set(),robeDays=3}={})
   readLoadout(){return fromVm(raw.readLoadout.apply(raw,arguments))},
   auditWalk(){return fromVm(raw.auditWalk.apply(raw,arguments))}
  });
- return {Trail,Hut:ctx.window.Hut,Store,records,failWrite,failRead,Robe:ctx.Robe};
+ return {Trail,Hut:ctx.window.Hut,Store,records,failWrite,failRead,Robe:ctx.Robe,ctx,env:page,raw};
+}
+
+function hookScene(x,state){
+ const scene=new x.ctx.window.TrailScene();
+ scene.state=state;
+ scene._ended=false;
+ scene._kit=false;
+ scene._bagPaused=false;
+ scene._mapPaused=false;
+ scene._atkHeld=false;
+ scene.refreshes=0;
+ scene._refreshUi=function(){this.refreshes++};
+ scene._hookPause();
+ return scene;
+}
+
+function fireHidden(env,hidden){
+ env.document.hidden=!!hidden;
+ env.document.dispatchEvent(new Event('visibilitychange'));
 }
 
 function stepFor(T,state,ms,input,chunk=16){
@@ -402,7 +429,11 @@ test('行装、图鉴、地图与失焦会暂停，关闭不结算积压伤害�
  assert.equal(foe.stateT,left);
  assert.equal(s.player.hp,hp);
  T.applyCommand(s,{type:'overlay',id:'kit',open:false});
- assert.equal(s.paused,false,'收起行装后可继续，但不应把暂停期间的时间一次结算');
+ assert.equal(s.paused,true,'收起行装后应停在继续入口，而不是立刻开战');
+ assert.equal(s.player.hp,hp);
+ assert.equal(foe.stateT,left);
+ T.applyCommand(s,{type:'resume'});
+ assert.equal(s.paused,false);
  assert.equal(s.player.hp,hp);
  assert.equal(foe.stateT,left);
 
@@ -594,4 +625,105 @@ test('普通走位靠近、看预警闪避再挥杖，可以打过三波且不�
  assert.ok(swings>=6);
  assert.deepEqual(T.ATTACK_DAMAGE,[1,1,2]);
  assert.equal(startHp.mist,3);
+});
+
+test('窗口失焦后重新获得焦点只清外部阻塞，需点继续才恢复，且不手动改标记',()=>{
+ const env=makePageEnv();
+ const x=load({env});
+ const T=x.Trail;
+ const s=T.create(0,{});
+ const scene=hookScene(x,s);
+ const foe=s.enemies[0];
+ T.forceTelegraph(s,foe,'smash',{x:s.player.x,y:s.player.y,r:50});
+ const left=foe.stateT,hp=s.player.hp;
+ env.document.hidden=false;
+ env.window.dispatchEvent(new Event('blur'));
+ assert.equal(s.paused,true);
+ assert.equal(!!s._overlays.blur,true);
+ stepFor(T,s,800,{});
+ assert.equal(s.player.hp,hp);
+ assert.equal(foe.stateT,left);
+ env.window.dispatchEvent(new Event('focus'));
+ assert.equal(!!s._overlays.blur,false,'回到焦点应由监听清掉 blur，而不是测试直接关标记');
+ assert.equal(s.paused,true,'回到前台不应自动恢复战斗');
+ T.applyCommand(s,{type:'resume'});
+ assert.equal(s.paused,false);
+ assert.equal(s.player.hp,hp);
+ scene._unhookPause();
+});
+
+test('visibilitychange 隐藏会暂停，回到可见后清外部阻塞仍需继续',()=>{
+ const env=makePageEnv();
+ const x=load({env});
+ const T=x.Trail;
+ const s=T.create(0,{});
+ const scene=hookScene(x,s);
+ fireHidden(env,true);
+ assert.equal(s.paused,true);
+ assert.equal(!!s._overlays.blur,true);
+ fireHidden(env,false);
+ assert.equal(!!s._overlays.blur,false,'可见性恢复应由 visibilitychange 清掉 blur');
+ assert.equal(s.paused,true);
+ T.applyCommand(s,{type:'btn',id:'resume'});
+ assert.equal(s.paused,false);
+ scene._unhookPause();
+});
+
+test('准备态失焦并回到前台后可开始探险，之后关图鉴再点继续可恢复',()=>{
+ const env=makePageEnv();
+ const x=load({env});
+ const T=x.Trail;
+ const s=T.create(0,{prep:true});
+ const scene=hookScene(x,s);
+ env.window.dispatchEvent(new Event('blur'));
+ assert.equal(s.phase,'prep');
+ assert.equal(s.paused,true);
+ env.window.dispatchEvent(new Event('focus'));
+ assert.equal(!!s._overlays.blur,false);
+ T.applyCommand(s,{type:'begin'});
+ assert.equal(s.phase,'fight');
+ T.applyCommand(s,{type:'overlay',id:'bag',open:true});
+ T.applyCommand(s,{type:'overlay',id:'bag',open:false});
+ assert.equal(s.paused,true);
+ T.applyCommand(s,{type:'resume'});
+ assert.equal(s.paused,false,'准备态失焦清掉后，之后的继续不应再被残留 blur 卡住');
+ scene._unhookPause();
+});
+
+test('失焦与背包重叠时回来只清外部阻塞，关背包后仍需继续；退出重入不残留监听',()=>{
+ const env=makePageEnv();
+ const x=load({env});
+ const T=x.Trail;
+ const s=T.create(0,{});
+ const scene=hookScene(x,s);
+ T.applyCommand(s,{type:'overlay',id:'bag',open:true});
+ fireHidden(env,true);
+ assert.equal(!!s._overlays.bag,true);
+ assert.equal(!!s._overlays.blur,true);
+ fireHidden(env,false);
+ assert.equal(!!s._overlays.blur,false);
+ assert.equal(!!s._overlays.bag,true);
+ assert.equal(s.paused,true);
+ T.applyCommand(s,{type:'overlay',id:'bag',open:false});
+ assert.equal(s.paused,true,'关背包后仍需继续');
+ T.applyCommand(s,{type:'resume'});
+ assert.equal(s.paused,false);
+ scene._unhookPause();
+ const pausedAfter=s.paused;
+ fireHidden(env,true);
+ env.window.dispatchEvent(new Event('blur'));
+ assert.equal(s.paused,pausedAfter,'卸掉监听后失焦不应再改状态');
+ assert.equal(!!s._overlays.blur,false);
+ const s2=T.create(0,{});
+ const scene2=hookScene(x,s2);
+ scene2._unhookPause();
+ scene2._hookPause();
+ fireHidden(env,true);
+ assert.equal(!!s2._overlays.blur,true);
+ fireHidden(env,false);
+ assert.equal(!!s2._overlays.blur,false);
+ assert.equal(s2.paused,true);
+ T.applyCommand(s2,{type:'resume'});
+ assert.equal(s2.paused,false);
+ scene2._unhookPause();
 });

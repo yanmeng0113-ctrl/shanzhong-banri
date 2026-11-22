@@ -158,9 +158,18 @@ const Game={
   hint(t){const h=$('hint');if(!t){h.classList.add('hidden');return}h.textContent=t;h.classList.remove('hidden')},
   mgOpen(title,info,btns){$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('');Game.ui.activityTip();Game.ui.refreshMusic()},
   mgInfo(t){$('mgInfo').textContent=t},
-  mgBtns(list){const r=$('mgBtnRow');r.innerHTML='';list.forEach(b=>{const e=document.createElement('button');e.textContent=b.label;e.dataset.id=b.id;if(b.ghost)e.className='ghost'+(b.on?' on':'');
-    if(b.className)e.classList.add(...String(b.className).split(/\s+/).filter(Boolean));
-    e.addEventListener('pointerdown',ev=>{ev.stopPropagation()});e.onclick=ev=>{ev.stopPropagation();Sfx.ui();Game.ui.onMgBtn&&Game.ui.onMgBtn(b.id)};r.appendChild(e)})},
+  mgBtns(list){const r=$('mgBtnRow');if(!r)return;list=list||[];
+    const keep=new Set(list.map(b=>b.id));
+    Array.from(r.children).forEach(e=>{if(!keep.has(e.dataset&&e.dataset.id))r.removeChild(e)});
+    list.forEach((b,i)=>{
+      let e=null;for(const c of Array.from(r.children)){if(c.dataset&&c.dataset.id===b.id){e=c;break}}
+      if(!e){e=document.createElement('button');e.dataset.id=b.id;e.addEventListener('pointerdown',ev=>{ev.stopPropagation()});r.appendChild(e)}
+      e.onclick=ev=>{if(e._skipClick){e._skipClick=false;ev.stopPropagation();return}ev.stopPropagation();Sfx.ui();Game.ui.onMgBtn&&Game.ui.onMgBtn(b.id)};
+      if(e.textContent!==b.label)e.textContent=b.label;
+      e.className=b.ghost?'ghost'+(b.on?' on':''):'';
+      if(b.className)e.classList.add(...String(b.className).split(/\s+/).filter(Boolean));
+      const cur=r.children[i];if(cur!==e)r.insertBefore(e,cur||null);
+    })},
   mgClose(){$('mg').classList.add('hidden');$('subtitle').innerHTML='';const tip=$('activityTip');if(tip){tip.textContent='';tip.classList.add('hidden')}Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
  },
  enter(mode){

@@ -398,7 +398,7 @@ function applyOverlay(s,id,open){
   s._overlays[id]=false;
   const any=Object.keys(s._overlays).some(k=>s._overlays[k]);
   if(any){s.paused=true;return s}
-  if(id==='kit'){s.paused=false;s.pauseReason=null}
+  if(s.phase==='prep'){s.paused=false;s.pauseReason=null}
   else{s.paused=true;s.pauseReason=s.pauseReason||'resume'}
  }
  return s;
@@ -631,6 +631,7 @@ _keysAxis(){
  }
  _info(){
   const s=this.state;if(!s)return '';
+  if(this._note)return this._note;
   if(s.phase==='defeat')return '先歇一歇，没有扣除纪念，可以立刻再走一遭。';
   if(s.phase==='victory')return '山径走通了。山行册已记下这次相遇，岭影风铃会在小屋等你。';
   if(s.phase==='prep')return '先看一眼操作与行装。点「开始探险」后，路上的生灵才会靠近。WASD 或点地移动，J 或「挥杖」普攻（可按住连挥），K / Shift 或「闪避」。出现预警带时先让到带外。失败不扣纪念。';
@@ -647,7 +648,7 @@ _keysAxis(){
  onBtn(id){
   if(id==='atk')this._atkEdge=true;
   else if(id==='dodge')this._dodgeEdge=true;
-  else if(id==='food'){Trail.useRation(this.state);this._refreshUi()}
+  else if(id==='food'){const r=Trail.useRation(this.state);this._note=(r&&!r.ok&&r.reason==='full')?'体力已满，干粮先留着。':'';this._refreshUi()}
   else if(id==='kit')this._toggleKit();
   else if(id==='start'){Trail.begin(this.state);this._refreshUi()}
   else if(id==='resume'){Trail.applyCommand(this.state,{type:'resume'});this._refreshUi()}
@@ -657,54 +658,105 @@ _keysAxis(){
   else if(id&&id.indexOf('a:')===0){Trail.setLoadout(storeRef(),{armor:id.slice(2)});this._applyKit()}
   else if(id&&id.indexOf('s:')===0){Trail.setLoadout(storeRef(),{shoes:id.slice(2)});this._applyKit()}
  }
- _toggleKit(){
-  this._kit=!this._kit;
-  Trail.applyCommand(this.state,{type:'overlay',id:'kit',open:!!this._kit});
+ _showKit(){
+  this._kit=true;
+  Trail.applyCommand(this.state,{type:'overlay',id:'kit',open:true});
   if(typeof Game==='undefined'||!Game.ui)return;
-  if(!this._kit){Game.ui.mgBtns(this._btns());Game.ui.mgInfo(this._info());this._bindHold();return}
   const eq=this.state.eq||readLoadout();
   const list=[
    ...Object.values(WEAPONS).map(w=>({id:'w:'+w.id,label:w.name,ghost:true,on:eq.weapon===w.id})),
    ...Object.values(ARMORS).map(a=>({id:'a:'+a.id,label:a.name,ghost:true,on:eq.armor===a.id})),
    ...Object.values(SHOES).map(s=>({id:'s:'+s.id,label:s.name,ghost:true,on:eq.shoes===s.id})),
-   {id:'kit',label:'收起行装'}
+   {id:'kit',label:'关闭行装'}
   ];
   Game.ui.mgBtns(list);
-  Game.ui.mgInfo('战斗已暂停。行装只在林下小径生效，没有升级、耐久或随机词条。点一项即替换，收起后不会一次结算暂停期间的伤害。');
+  const prep=this.state&&this.state.phase==='prep';
+  Game.ui.mgInfo(prep
+   ?'行装只在林下小径生效，没有升级、耐久或随机词条。点一项会留下高亮，面板保持打开；用关闭按钮收起后，再点「开始探险」。'
+   :'战斗已暂停。行装只在林下小径生效，没有升级、耐久或随机词条。点一项会留下高亮，面板保持打开；要用关闭按钮收起，收起后仍需点「继续探路」才会回到战斗。关闭期间不会积算伤害。');
+ }
+ _toggleKit(){
+  if(this._kit){
+   this._kit=false;
+   Trail.applyCommand(this.state,{type:'overlay',id:'kit',open:false});
+   if(typeof Game==='undefined'||!Game.ui)return;
+   Game.ui.mgBtns(this._btns());Game.ui.mgInfo(this._info());this._bindHold();
+   return;
+  }
+  this._showKit();
  }
  _applyKit(){
   const eq=readLoadout();
   this.state.eq=eq;applyLoadout(this.state.player,eq);
-  this._toggleKit();this._kit=true;this._toggleKit();
+  if(this._kit)this._showKit();
+  else this._refreshUi();
  }
  _refreshUi(){
   if(typeof Game==='undefined'||!Game.ui)return;
+  if(this._kit){this._showKit();return}
   Game.ui.mgInfo(this._info());
-  if(!this._kit){Game.ui.mgBtns(this._btns());this._bindHold()}
+  Game.ui.mgBtns(this._btns());this._bindHold();
  }
  _retry(){
   if(typeof Game!=='undefined'&&Game.ui&&Game.ui.closeResult)Game.ui.closeResult();
   this.state=Trail.create(0,{prep:true,dev:Trail.devEnabled()});
-  this._ended=false;this._kit=false;this._atkHeld=false;this._evAt=0;
+  this._ended=false;this._kit=false;this._atkHeld=false;this._evAt=0;this._note='';
   this._syncFoes(true);this._refreshUi();
  }
  _bindHold(){
   if(typeof document==='undefined')return;
   const row=document.getElementById('mgBtnRow');if(!row)return;
   const atk=row.querySelector('[data-id="atk"]');
-  if(!atk)return;
-  atk.addEventListener('pointerdown',ev=>{ev.preventDefault&&ev.preventDefault();this._atkHeld=true;this._atkEdge=true});
+  if(atk&&atk._trailHoldBound!==this){
+   atk._trailHoldBound=this;
+   atk.addEventListener('pointerdown',ev=>{ev.preventDefault&&ev.preventDefault();this._atkHeld=true;this._atkEdge=true});
+  }
+  const dodge=row.querySelector('[data-id="dodge"]');
+  if(dodge&&dodge._trailDodgeBound!==this){
+   dodge._trailDodgeBound=this;
+   dodge.addEventListener('pointerdown',ev=>{
+    ev.preventDefault&&ev.preventDefault();
+    this._dodgeEdge=true;
+    dodge._skipClick=true;
+   });
+  }
  }
  _hookPause(){
-  this._onVis=()=>{if(typeof document!=='undefined'&&document.hidden){Trail.applyCommand(this.state,{type:'overlay',id:'blur',open:true});this._refreshUi()}};
-  this._onBlur=()=>{if(typeof document!=='undefined'&&document.hidden)return;if(!this.state||this._ended)return;Trail.applyCommand(this.state,{type:'overlay',id:'blur',open:true});this._refreshUi()};
+  this._unhookPause();
+  this._onVis=()=>{
+   if(typeof document==='undefined'||!this.state||this._ended)return;
+   Trail.applyCommand(this.state,{type:'overlay',id:'blur',open:!!document.hidden});
+   this._refreshUi();
+  };
+  this._onBlur=()=>{
+   if(typeof document!=='undefined'&&document.hidden)return;
+   if(!this.state||this._ended)return;
+   Trail.applyCommand(this.state,{type:'overlay',id:'blur',open:true});
+   this._refreshUi();
+  };
+  this._onFocus=()=>{
+   if(typeof document!=='undefined'&&document.hidden)return;
+   if(!this.state||this._ended)return;
+   Trail.applyCommand(this.state,{type:'overlay',id:'blur',open:false});
+   this._refreshUi();
+  };
   this._onAtkUp=()=>{this._atkHeld=false};
   if(typeof document!=='undefined')document.addEventListener('visibilitychange',this._onVis);
-  if(typeof window!=='undefined'){window.addEventListener('blur',this._onBlur);window.addEventListener('pointerup',this._onAtkUp);window.addEventListener('pointercancel',this._onAtkUp)}
+  if(typeof window!=='undefined'){
+   window.addEventListener('blur',this._onBlur);
+   window.addEventListener('focus',this._onFocus);
+   window.addEventListener('pointerup',this._onAtkUp);
+   window.addEventListener('pointercancel',this._onAtkUp);
+  }
  }
  _unhookPause(){
   if(typeof document!=='undefined'&&this._onVis)document.removeEventListener('visibilitychange',this._onVis);
-  if(typeof window!=='undefined'){if(this._onBlur)window.removeEventListener('blur',this._onBlur);if(this._onAtkUp){window.removeEventListener('pointerup',this._onAtkUp);window.removeEventListener('pointercancel',this._onAtkUp)}}
+  if(typeof window!=='undefined'){
+   if(this._onBlur)window.removeEventListener('blur',this._onBlur);
+   if(this._onFocus)window.removeEventListener('focus',this._onFocus);
+   if(this._onAtkUp){window.removeEventListener('pointerup',this._onAtkUp);window.removeEventListener('pointercancel',this._onAtkUp)}
+  }
+  this._onVis=null;this._onBlur=null;this._onFocus=null;this._onAtkUp=null;
  }
  _layerOpen(id){
   if(typeof document==='undefined')return false;
