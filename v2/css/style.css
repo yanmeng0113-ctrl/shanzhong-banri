@@ -343,8 +343,18 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 .prayer-paper[data-kind=cloud] .prayer-paper-icon i{left:5px;right:5px;height:7px;top:8px;border:1px solid var(--ink);background:none;border-radius:6px 7px 4px 4px}.prayer-paper[data-kind=cloud] .prayer-paper-icon i:nth-child(2){top:15px;right:8px}.prayer-paper[data-kind=cloud] .prayer-paper-icon i:nth-child(3){display:none}
 .prayer-paper-caption{display:grid;gap:1px;min-width:0;line-height:1.25}.prayer-paper-caption strong{font-size:12px;white-space:nowrap}.prayer-paper-caption small{font-size:10px;color:#d9c5a2;white-space:nowrap}
 .prayer-hearth .prayer-token{z-index:3;left:37px;top:9px;bottom:auto;width:18px;height:24px;box-shadow:0 0 4px #edaf63}
-.prayer-hearth .prayer-fire.offered{animation:none}.prayer-hearth .prayer-fire.offered .prayer-token{animation:paper-into-brazier .62s ease-in both}
-@keyframes paper-into-brazier{0%{opacity:1;transform:translateY(52px) rotate(-14deg)}55%{opacity:1;transform:translateY(0) rotate(8deg) scale(.86)}100%{opacity:0;transform:translateY(-7px) scale(.24);filter:brightness(1.8)}}
+.prayer-hearth .prayer-fire.offered{animation:none}.prayer-hearth .prayer-fire.offered .prayer-token{animation:paper-into-brazier 1.8s ease-in-out both}
+@keyframes paper-into-brazier{
+  0%{opacity:1;transform:translateY(52px) rotate(-12deg) scale(1.06);filter:brightness(1)}
+  30%{opacity:1;transform:translateY(2px) rotate(-2deg) scale(.96);filter:brightness(1)}
+  47%{opacity:1;transform:translateY(1px) rotate(4deg) scale(.88);filter:brightness(1.5)}
+  65%{opacity:.9;transform:translateY(-1px) rotate(9deg) scale(.58);filter:brightness(1.7)}
+  87%{opacity:.28;transform:translateY(-9px) rotate(20deg) scale(.23);filter:brightness(2)}
+  100%{opacity:0;transform:translateY(-15px) rotate(26deg) scale(.12)}
+}
+.prayer-fire.offered .prayer-embers{animation:prayer-soft-embers 1.8s ease-out both}
+@keyframes prayer-soft-embers{0%,30%{transform:none;opacity:.4}45%{transform:translateY(-2px);opacity:1;box-shadow:11px -10px #f0a64a,-9px -6px #f0b65f,3px -13px #ffe2a0}83%,100%{transform:translateY(-19px);opacity:.1}}
+@media(prefers-reduced-motion:reduce){.prayer-fire.offered .prayer-embers{animation:none}}
 @media(max-width:345px){.prayer-papers .prayer-paper{flex-direction:column;min-height:63px;gap:2px}.prayer-paper-icon{width:20px;height:25px;flex:0 0 25px}}
 @media(prefers-reduced-motion:reduce){.prayer-hearth .prayer-fire.offered .prayer-token{animation:none;opacity:.85;transform:none}}
 .prayer-tail{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-top:4px}.prayer-tail .prayer-secondary{margin:0}.prayer-tail [hidden]{display:none!important}.prayer-tail .prayer-ledger{margin-left:auto}.prayer-tail .prayer-ledger[open]{flex:0 0 100%;margin:0}
