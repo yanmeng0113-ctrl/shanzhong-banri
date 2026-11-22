@@ -41,16 +41,16 @@ class MuyuScene extends Phaser.Scene{
   this._closed=false;this._nextCountsRefresh=0;
   this.sub=document.getElementById('subtitle');
   this.makeTong();
-  this.sub.innerHTML='';Game.ui.mgOpen('佛堂 · 敲木鱼祈福','',[]);
+  this.sub.replaceChildren();Game.ui.mgOpen('佛堂 · 敲木鱼祈福','',[]);
   this.prayer=PrayerPanel.open({active:()=>!this._closed&&!Game.ui.blocked(true),onCandle:lit=>{if(this.candleLight)this.candleLight.setVisible(lit)},extras:[{label:'求签',run:()=>Slips.draw()},{label:'重试背景音乐',run:()=>{Sfx.retryMusic(true);this.refreshCounts()},show:()=>Sfx.musicId==='muyu'&&Sfx.recordedMusic?.status==='error'}]});
   this.candleLight=this.add.graphics().setDepth(8).setVisible(false);
   this.candleLight.fillStyle(0xffbb6a,.18).fillCircle(198,151,13).fillStyle(0xffd089,1).fillEllipse(198,150,4,7).fillStyle(0xd6ae7a,1).fillRoundedRect(195,154,6,13,1);
   this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(this.hitTong(w.x,w.y)){Slips.draw();return}if(this.muyu.getBounds().contains(w.x,w.y))this.strike()});
   this.input.keyboard.on('keydown-SPACE',event=>{if(!event.repeat&&!/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target?.tagName||''))this.strike()});
-  window.__muyu=this;this.refreshCounts();
+  Game.ui.room?.('hall');window.__muyu=this;this.refreshCounts();
  }
- fit(){const W=this.scale.width,H=this.scale.height;const z=Math.max(W/this.W,H/this.H);const cam=this.cameras.main;cam.setZoom(z);cam.centerOn(this.W/2,H/W>1.3?178:170)}
- cleanup(){this._closed=true;this.prayer?.close();this.prayer=null;MuyuCounts.snapshot();this.sub.innerHTML='';Sfx.setMuyuOnly(false)}
+ fit(){Game.fitRoom(this,{top:82,bottom:235,side:true,color:'#281e18'})}
+ cleanup(){Game.ui.room?.('');this._closed=true;this.prayer?.close();this.prayer=null;MuyuCounts.snapshot();this.sub.replaceChildren();Sfx.setMuyuOnly(false)}
  refreshCounts(view=MuyuCounts.snapshot()){
   this._countsDate=view.date;
   const failed=Sfx.musicId==='muyu'&&Sfx.recordedMusic?.status==='error';
@@ -60,7 +60,7 @@ class MuyuScene extends Phaser.Scene{
   // 真实当日敲击达到门槛即交给既有每日事务；不要等计数恢复写入才越过午夜。
   if(view.today>=10)Tasks.hit('muyu');
  }
- strike(){if(this._closed||Game.ui.blocked(true))return;const id=this.prayer?.subject;if(id==null)return;const hit=Prayer.record(id,'hits');if(!hit.ok){this.prayer.tell(hit.reason);return}Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);this.refreshCounts(MuyuCounts.hit());this.prayer.draw()}
+ strike(){if(this._closed||Game.ui.blocked(true))return;const id=this.prayer?.subject;if(id==null){this.prayer?.needsSubject?.('先写下你想为谁敲，再敲木鱼。');return}const hit=Prayer.record(id,'hits');if(!hit.ok){this.prayer.tell(hit.reason);return}Sfx.tok(false);this.bonk();this.judge('轻轻一敲',0xf3ecdf);this.refreshCounts(MuyuCounts.hit());this.prayer.draw()}
  bonk(){this.tweens.killTweensOf(this.muyu);this.muyu.setScale(1.06,.92);this.tweens.add({targets:this.muyu,scaleX:1,scaleY:1,duration:160,ease:'Back.easeOut'});
   this.tweens.killTweensOf(this.mallet);this.mallet.setAngle(this.MAL_UP+10);
   this.tweens.add({targets:this.mallet,angle:10,duration:65,ease:'Quad.easeIn',onComplete:()=>{

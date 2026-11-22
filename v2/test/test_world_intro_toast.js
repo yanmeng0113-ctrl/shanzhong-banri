@@ -1,5 +1,5 @@
 // 场景介绍只属于触发它的世界场景；使用虚构 DOM、存档与计时器。
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup({started=true}={}){
  const entries=new Map(),timers=new Map();let next=0,active=true;
@@ -22,7 +22,7 @@ test('新提示覆盖介绍后进入小游戏不得清掉新提示',()=>{const x
 test('延迟期间出现新提示不得被地点介绍覆盖',()=>{const x=setup();x.G.onWorldReady(x.w);x.G.ui.toast('重要新提示');x.fire(1600);assert.equal(x.el('toast').innerHTML,'重要新提示')});
 test('弹层遮挡期间不出现地点介绍',()=>{const x=setup();x.G.onWorldReady(x.w);x.el('bag').classList.remove('hidden');x.fire(1600);assert.doesNotMatch(x.el('toast').innerHTML,/岔路口/)});
 test('场景关闭清除旧介绍，复用场景对象不能投递上一轮介绍',()=>{const x=setup();x.G.onWorldReady(x.w);x.shutdown();x.w.mapId='outer';x.w.M.name='山门外';x.G.onWorldReady(x.w);x.fire(1600);assert.doesNotMatch(x.el('toast').innerHTML,/山门外/);x.fire(1600);assert.match(x.el('toast').innerHTML,/山门外/)});
-test('首次登录欢迎提示进入小游戏时消失',()=>{const x=setup({started:false});x.G.enter();assert.match(x.el('toast').innerHTML,/欢迎/);x.G.startMinigame('qin');assert.equal(x.el('toast').classList.contains('on'),false)});
+test('首次登录不额外弹欢迎提示',()=>{const x=setup({started:false});x.G.enter();assert.doesNotMatch(x.el('toast').innerHTML,/欢迎/);x.G.startMinigame('qin');assert.equal(x.el('toast').classList.contains('on'),false)});
 test('首次欢迎被重要提示覆盖后进入小游戏不清除新提示',()=>{const x=setup({started:false});x.G.enter();x.G.ui.toast('重要新提示');x.G.startMinigame('qin');assert.equal(x.el('toast').innerHTML,'重要新提示');assert.equal(x.el('toast').classList.contains('on'),true)});
 test('首次登录立即退出重进再进小游戏不残留旧欢迎',()=>{const x=setup({started:false});x.G.enter();x.G.exit();x.G.enter();x.G.startMinigame('qin');assert.equal(x.el('toast').classList.contains('on'),false)});
 test('退出时不误清已覆盖欢迎的其他提示',()=>{const x=setup({started:false});x.G.enter();x.G.ui.toast('重要新提示');x.G.exit();assert.equal(x.el('toast').innerHTML,'重要新提示');assert.equal(x.el('toast').classList.contains('on'),true)});

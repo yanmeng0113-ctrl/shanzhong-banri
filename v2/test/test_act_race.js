@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup(){
  const elements={};function element(id){return elements[id]||(elements[id]={listeners:{},classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false},toggle(){},contains(){return this.hidden}},addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)},dispatch(type,event={}){event.stopPropagation=()=>{};(this.listeners[type]||[]).forEach(fn=>fn(event));if(type==='click'&&this.onclick)this.onclick(event)}})}

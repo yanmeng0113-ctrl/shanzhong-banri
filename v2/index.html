@@ -39,13 +39,8 @@
   <button id="mapDirectoryToggle" type="button" aria-expanded="true" aria-controls="mapBody">收起全部地点</button>
   <div id="mapBody"></div>
 </div>
-<!-- 第一次进入时的走动提示（不挡操作，点「知道了」或走两步就消失） -->
-<div id="coach" class="hidden"><div class="cc">
-  <div class="ch">怎么走动</div>
-  <div id="coachTxt"></div>
-  <button id="coachOk">知道了</button>
-</div></div>
-<div id="trip" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tripTitle"><div class="trip-card">
+<div id="coach" class="hidden" role="status"><span id="coachTxt"></span><button id="coachOk" type="button" tabindex="-1" hidden>知道了</button></div>
+<div id="trip" class="hidden" role="region" aria-labelledby="tripTitle"><div class="trip-card">
   <div class="trip-tools"><button id="tripMute" type="button">静音</button><button id="tripExit" type="button">离开</button></div>
   <h2 id="tripTitle">今天想去哪儿</h2><p>随便走走也很好，或者选一件小事：</p>
   <div id="tripTasks"></div><button id="tripSkip" type="button">先随便走走</button>
@@ -59,14 +54,21 @@
 <div id="bag" class="panel hidden" aria-labelledby="bagTitle">
   <button class="x" data-close="bag" aria-label="关闭">×</button>
   <h2 id="bagTitle">山中记</h2>
-  <div class="tabs"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">鱼类图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button><button data-tab="slip">签文册</button></div>
+  <div class="tabs" aria-label="山中记分类"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button><button data-tab="slip">签文册</button><button data-tab="save">存档</button></div>
   <div id="tab-robe"><div class="sub" id="robeSub"></div><button id="lookOpen" type="button">更换访客形象</button><div id="robeList"></div></div>
   <div id="tab-fish" class="hidden"><div class="sub" id="fishSub"></div><div id="fishList"></div></div>
   <div id="tab-task" class="hidden"><div class="sub" id="taskSub"></div><div id="taskList"></div><div id="sitTotal"></div></div>
   <div id="tab-dao" class="hidden"><div id="daoBox"></div></div>
   <div id="tab-slip" class="hidden"><div class="sub" id="slipSub"></div><div id="slipList"></div></div>
+  <div id="tab-save" class="hidden"><section id="saveTools" class="save-panel" aria-label="存档备份">
+   <p>存档只在当前设备。换设备或换网址时，可以复制存档串带走。不要公开分享。</p>
+   <div class="save-actions"><button type="button" id="saveExport">导出这段日子</button><button type="button" id="saveCopy">复制存档串</button></div>
+   <label for="saveCode">存档串</label><textarea id="saveCode" spellcheck="false" autocomplete="off" maxlength="512000" rows="4" placeholder="把旧设备的存档串粘贴在这里"></textarea>
+   <div class="save-actions"><button type="button" id="savePreview">检查导入</button><button type="button" id="saveConfirm" hidden>确认导入并刷新</button><button type="button" id="saveUndo" hidden>恢复上一份</button></div>
+   <p id="saveStatus" role="status" aria-live="polite"></p>
+  </section></div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="assetStatus" class="hidden" role="status" aria-live="polite"></div>
 <div id="overlayControls" class="hidden" aria-label="常用操作"><button id="overlayMute" type="button">静音</button><button id="overlayExit" type="button">离开</button></div>
 <div id="journal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="journalTitle" aria-owns="overlayControls"><div class="journal-card">
@@ -130,6 +132,7 @@
   </div>
 </div>
 <footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
+<script src="js/ui-safety.js"></script>
 <script>
 (function(){
  function fail(){window.__scriptLoadFailed=true;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面'}
@@ -175,5 +178,6 @@
 <script src="js/minimap.js"></script>
 <script src="js/panorama.js"></script>
 <script src="js/asset-gate.js"></script>
-<script src="js/main.js?v=prayer1"></script>
+<script src="js/save.js"></script>
+<script src="js/main.js?v=ux2"></script>
 </body></html>

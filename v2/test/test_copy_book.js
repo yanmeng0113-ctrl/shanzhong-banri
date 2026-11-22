@@ -1,5 +1,5 @@
 // Shared lifetime copy counts and honest daily journal data; real storage adapters run in VM.
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('./dom-vm.cjs'),path=require('node:path');
 const source=name=>fs.readFileSync(path.join(__dirname,'../js/'+name+'.js'),'utf8');
 const plain=v=>JSON.parse(JSON.stringify(v));
 function boot(seed={},legacy=false){

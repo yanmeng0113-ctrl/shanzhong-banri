@@ -1,6 +1,6 @@
 // 求签加载与存储故障：使用真实 Store、Dao、Slips；仅替换浏览器边界。
 const test=require('node:test'),assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const daily=JSON.parse(fs.readFileSync(path.join(__dirname,'../texts/daily_lines.json'),'utf8'));
 function fixture(initial={}){
  const data=new Map(Object.entries(initial)),fault={read:false,write:false},effects={chime:0,qin:0,tasks:0,bag:0,toasts:[]};

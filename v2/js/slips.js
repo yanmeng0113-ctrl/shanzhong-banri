@@ -35,7 +35,7 @@ const Slips={
   if(!el)return;const r=RANKS.indexOf(rank)>=0?rank:'吉';
   el.className='stamp '+(r.length===1?'one':'two');
   el.setAttribute('aria-label','签等 '+r);
-  el.innerHTML=[...r].map(c=>'<i>'+c+'</i>').join('');
+  GameHTML.into(el).value=[...r].map(c=>'<i>'+c+'</i>').join('');
  },
  badge(rank){
   const r=RANKS.indexOf(rank)>=0?rank:'吉';
@@ -55,7 +55,7 @@ const Slips={
   Sfx.chime&&Sfx.chime();Slips.show(rec,false);Game.renderBag&&Game.renderBag();
  },
  show(rec,again){
-  Slips.ready('slip');$('slipText').innerHTML=[...rec.text].map(c=>'<span>'+Slips.escape(c)+'</span>').join('');
+  Slips.ready('slip');GameHTML.into($('slipText')).value=[...rec.text].map(c=>'<span>'+Slips.escape(c)+'</span>').join('');
   $('slipCh').textContent='《道德经》第 '+rec.ch+' 章'+(again?' · 今日已求，明日再来':'');
   $('slipNote').textContent=NOTE;
   Slips.fillStamp($('slipStamp'),Slips.safeRank(rec));
@@ -65,7 +65,7 @@ const Slips={
   const el=$('slipList'),sub=$('slipSub');if(!el)return;
   const state=Slips.bookState(),b=state.book;if(!state.ok){if(sub)sub.textContent='签文册暂时无法读取，请检查浏览器存储后重新打开。';el.textContent='原有记录未被改写。';return}
   if(sub)sub.textContent=b.length?'收过 '+b.length+' 张纸签，纸签寄语，仅供放松':'还没有求过纸签 · 去云栖小院大殿的签筒';
-  el.innerHTML=b.slice().reverse().map(s=>'<div class="qline">'+Slips.badge(Slips.safeRank(s))+'「'+Slips.escape(s.text)+'」<small>《道德经》第 '+s.ch+' 章 · '+s.date+' · 仅供放松</small></div>').join('')||'<div class="qline un">在云栖小院大殿或地图「求签」入口取一张</div>';
+  GameHTML.into(el).value=b.slice().reverse().map(s=>'<div class="qline">'+Slips.badge(Slips.safeRank(s))+'「'+Slips.escape(s.text)+'」<small>《道德经》第 '+s.ch+' 章 · '+s.date+' · 仅供放松</small></div>').join('')||'<div class="qline un">在云栖小院大殿或地图「求签」入口取一张</div>';
  }
 };
 window.Slips=Slips;

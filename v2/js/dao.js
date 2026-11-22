@@ -126,7 +126,7 @@ const D={HERBS,GOODS,GIFT_NPC,
   const rec=same?{...old.value,rank:Slips.safeRank(old.value)}:{date:D.today(),ch:L.ch,text:L.text,rank:Slips.rankOf(D.today())};
   if((!same||!old.value.rank)&&Store.set('qian',rec)!==true)return Slips.message('qian','今日一句未能保存，请检查浏览器存储后重试。',()=>D.showQian());
   Slips.ready('qian');
-  $('qianText').innerHTML=[...rec.text].map(c=>'<span>'+Slips.escape(c)+'</span>').join('');$('qianCh').textContent='《道德经》第 '+rec.ch+' 章';
+  GameHTML.into($('qianText')).value=[...rec.text].map(c=>'<span>'+Slips.escape(c)+'</span>').join('');$('qianCh').textContent='《道德经》第 '+rec.ch+' 章';
   const qn=$('qianNote');if(qn)qn.textContent='纸签寄语，仅供放松。每天按日期换一句。';
   Slips.fillStamp($('qianStamp'),Slips.safeRank(rec));
   $('qian').classList.remove('hidden');Sfx.qin&&Sfx.qin(196,{vol:.16});Tasks.hit('qian');Game.renderBag&&Game.renderBag()},
@@ -135,9 +135,9 @@ const D={HERBS,GOODS,GIFT_NPC,
   const goods=Object.entries(GOODS).map(([k,g])=>'<div class="it'+(v.goods[k]?'':' un')+'"><img src="assets/spr/'+g.tex.slice(4)+'.png"><b>'+g.name+'</b><small>× '+(v.goods[k]||0)+'</small></div>').join('');
   const starState=D.starState(),lit=starState.stars;let stars='';if(starState.ok&&D.xiu)stars=D.xiu.groups.map(g=>'<div class="xg"><b>'+g.dir+g.xiang+'</b> '+g.xiu.map(x=>'<span class="'+(lit.includes(x)?'on':'')+'">'+x+'</span>').join('')+'</div>').join('');
   const b=D.gifts();const gift=Object.entries(GIFT_NPC).map(([id,nm])=>'<div class="gr"><b>'+nm+'</b>'+Object.entries(GOODS).map(([k,g])=>'<span class="'+(b[id+':'+k]?'on':'')+'">'+(b[id+':'+k]?g.name:'？')+'</span>').join('')+'</div>').join('');
-  const q=Store.get('qian',null);const qd=q&&q.date===D.today()?'<div class="qline">'+Slips.badge(Slips.safeRank(q))+'「'+q.text+'」<small>《道德经》第 '+q.ch+' 章 · 仅供放松</small></div>':'<div class="qline un">今天还没去香炉前取一句</div>';
+  const q=Store.get('qian',null);const qd=q&&q.date===D.today()?'<div class="qline">'+Slips.badge(Slips.safeRank(q))+'「'+Slips.escape(q.text)+'」<small>《道德经》第 '+q.ch+' 章 · 仅供放松</small></div>':'<div class="qline un">今天还没去香炉前取一句</div>';
   const gn=Object.keys(b).length,tot=Object.keys(GIFT_NPC).length*Object.keys(GOODS).length;
-  $('daoBox').innerHTML='<h4>今日一句</h4>'+qd+'<h4>药材 <small>共 '+n+' 份</small></h4><div class="items">'+herb+'</div><h4>成品</h4><div class="items">'+goods+'</div>'+
+  GameHTML.into($('daoBox')).value='<h4>今日一句</h4>'+qd+'<h4>药材 <small>共 '+n+' 份</small></h4><div class="items">'+herb+'</div><h4>成品</h4><div class="items">'+goods+'</div>'+
    '<h4>星图 <small>'+(starState.ok?'已点亮 '+lit.length+' / 28 宿':'暂时无法读取')+'</small></h4>'+stars+'<h4>赠礼图鉴 <small>'+gn+' / '+tot+'</small></h4>'+gift}
 };
 fetch('texts/xiu28.json').then(r=>r.json()).then(d=>D.xiu=d).catch(()=>{});

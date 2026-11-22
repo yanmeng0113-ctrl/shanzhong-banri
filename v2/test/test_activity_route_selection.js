@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=name=>fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8');
 function setup(visited=['foot']){
  const els={};

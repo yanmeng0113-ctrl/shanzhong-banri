@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../js/taiji.js'),'utf8');
 function setup(){
  const messages=[],queue=[],c={window:{},Phaser:{Scene:class{}},Game:{ui:{mgInfo:t=>messages.push(t),mgBtns(){},result(){}}},Sfx:{tok(){},qin(){},soft(){}},Store:{get:()=>0,set(){}},Tasks:{hit(){}},console};

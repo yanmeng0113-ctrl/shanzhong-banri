@@ -1,5 +1,5 @@
 // 听雨：不限时或未满目标时长起身，应给出中性真实反馈，不用负面失败评价，也不伪造每日任务奖励。
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 function titleOf(o){return o.title||(o.ok?'完成了':'还差一点')}
 function loadRain(){
  const results=[],hits=[],sit={total:0};

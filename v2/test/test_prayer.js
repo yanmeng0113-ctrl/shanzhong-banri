@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),test=require('node:test'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const assert=require('node:assert/strict'),test=require('node:test'),vm=require('./dom-vm.cjs'),fs=require('node:fs'),path=require('node:path');
 const src=n=>fs.readFileSync(path.join(__dirname,'../js/',n+'.js'),'utf8');
 function init(seed=new Map()){
  const state={date:'2026-11-22',write:true,read:true,blocked:false,sounds:0};
@@ -33,8 +33,8 @@ test('昵称安全归一化，拒绝过长和控制字符；昵称不会当成�
 });
 test('佛堂未选人不敲，换人不串，界面拦截或写入失败不增加',()=>{
  const {api,Muyu,state}=init(),a=api.choose('爸爸','family').p.id,b=api.choose('自己','self').p.id;
- const scene=new Muyu(),prayer={subject:null,draw(){},tell(){}};Object.assign(scene,{prayer,bonk(){},judge(){},refreshCounts(){}});
- scene.strike();assert.equal(state.sounds,0);
+ const scene=new Muyu(),prayer={subject:null,draw(){},tell(){},needsSubject(){state.hints=(state.hints||0)+1}};Object.assign(scene,{prayer,bonk(){},judge(){},refreshCounts(){}});
+ scene.strike();assert.equal(state.sounds,0);assert.equal(state.hints,1);
  prayer.subject=a;scene.strike();scene.strike();state.blocked=true;scene.strike();state.blocked=false;
  prayer.subject=b;scene.strike();state.write=false;scene.strike();assert.equal(state.sounds,3);
  assert.equal(api.list()[0].hits,2);assert.equal(api.list()[1].hits,1);
@@ -55,7 +55,7 @@ function fakeDom(){
 test('道观：未点烛不能烧；上滑与补发点击只扣一张；地图、失焦、取消不送纸',()=>{
  const {host,ctx,events,runTimers}=fakeDom();let active=true,calls=0;
  const panel=ctx.ui.open({paper:true,active:()=>active,onPaper:()=>calls++});
- const [form,actions]=host.children[0].children,[label,relation]=form.children;
+ const [form,,actions]=host.children[0].children,[label,relation]=form.children;
  const [,candle,,burn,types]=actions.children;const pine=types.children.find(x=>x.dataset.kind==='pine'),cloud=types.children.find(x=>x.dataset.kind==='cloud');assert.equal(types.children.length,3);
  label.children[0].value='阿姨';relation.value='family';form.onsubmit({preventDefault(){}});
  burn.onclick();assert.equal(calls,0);candle.onclick();assert.equal(ctx.api.list()[0].candles,1);pine.onclick();
@@ -70,7 +70,7 @@ test('道观：未点烛不能烧；上滑与补发点击只扣一张；地图�
 test('已有对象可跨活动重选，新的烛火不会继承上一位',()=>{
  const {host,ctx}=fakeDom(),who=ctx.api.choose('好友','friend').p;
  let id,lit;ctx.ui.open({paper:true,onSelection:x=>id=x,onCandle:x=>lit=x});
- const [form,actions]=host.children[0].children;
+ const [form,,actions]=host.children[0].children;
  const recent=form.children.at(-1),[,candle,edit]=actions.children;
  recent.value=String(who.id);recent.onchange();assert.equal(id,who.id);assert.equal(lit,false);
  candle.onclick();assert.equal(lit,true);edit.onclick();assert.equal(lit,false);assert.equal(id,null);

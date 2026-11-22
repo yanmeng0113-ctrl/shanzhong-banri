@@ -48,7 +48,7 @@ class ChantPlayer{
  setMuted(m){(this.audios||[]).forEach(a=>a.muted=this.silent||m)}
 }
 // 字幕渲染：每字一个 span，当前字 .on，已唱 .done
-function renderSubtitle(el,text,src){el.innerHTML=[...text].map(c=>'<span>'+c+'</span>').join('')+(src?'<span class="src">'+src+'</span>':'')}
+function renderSubtitle(el,text,src){const span=t=>{const x=document.createElement('span');x.textContent=t;return x};const nodes=[...text].map(span);if(src){const x=span(src);x.className='src';nodes.push(x)}el.replaceChildren(...nodes)}
 function highlight(el,k){const sp=el.querySelectorAll('span:not(.src)');sp.forEach((s,i)=>{s.className=i<k?'done':(i===k?'on':'')})}
 // 明确当前练习音的真实来源；不承诺未定档的人声内容。
 function audioNote(man,withTitle){

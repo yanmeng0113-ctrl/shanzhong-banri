@@ -16,7 +16,7 @@ class TaijiScene extends Phaser.Scene{
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');
   Game.ui.mgOpen('当院晨练 · 八段锦（简化）','明溪道长在前面做，你跟着比划。准备好了就点「开始」',[{id:'go',label:'开始'}]);
   this.cue=document.createElement('div');this.cue.className='taiji-cue';document.getElementById('mg').appendChild(this.cue);
-  this.pad=document.createElement('div');this.pad.className='taiji-pad';this.pad.innerHTML=['up','left','down','right'].map(d=>'<button data-d="'+d+'">'+this.MOVES[d].arr+'</button>').join('');
+  this.pad=document.createElement('div');this.pad.className='taiji-pad';GameHTML.into(this.pad).value=['up','left','down','right'].map(d=>'<button data-d="'+d+'">'+this.MOVES[d].arr+'</button>').join('');
   document.getElementById('mg').appendChild(this.pad);this.pad.style.display='none';
   this.bindPad();
   Game.ui.onMgBtn=id=>{if(id==='go')this.begin()};
@@ -33,14 +33,14 @@ class TaijiScene extends Phaser.Scene{
   // 指针在按下时计分；键盘或辅助技术产生的 click(detail=0) 才在这里计分。
   b.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0)this.input_(b.dataset.d,'pad')});
  })}
- waitCue(){this.cue.innerHTML='<div class="nm">稍候，准备下一式</div>'}
+ waitCue(){GameHTML.into(this.cue).value='<div class="nm">稍候，准备下一式</div>'}
  begin(){this.state='play';this.i=-1;this.ok=0;this.log=[];Game.ui.mgBtns([]);this.pad.style.display='';
   Game.ui.mgInfo('划屏、方向键或下面的按钮都可以 · 慢一点也没关系');this.next()}
  next(){this.dao.setFrame(0);this.hero.setFrame(0);this.cur=null;this.waitCue();this.i++;
   if(this.i>=this.SEQ.length){this.finish();return}
   this.time.delayedCall(500,()=>{const d=this.SEQ[this.i],m=this.MOVES[d];this.cur={d,t0:this.time.now,done:false};
    this.dao.setFrame(m.f);Sfx.tok&&Sfx.tok();this.say('现在按 '+m.arr+' · '+m.name);
-   this.cue.innerHTML='<div class="arr">'+m.arr+'</div><div class="nm">跟着按 '+m.arr+' · '+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
+   GameHTML.into(this.cue).value='<div class="arr">'+m.arr+'</div><div class="nm">跟着按 '+m.arr+' · '+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
    this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('这一拍时间到了，准备下一式');this.waitCue()}});
    this.time.delayedCall(this.BEAT-500,()=>this.next())})}
  input_(d,how,event){if(this.state!=='play'||(event&&event.repeat))return;if(!this.cur||this.cur.done){this.say('稍候，准备下一式');return}this.lastHow=how||'key';
@@ -50,7 +50,7 @@ class TaijiScene extends Phaser.Scene{
   this.tweens.add({targets:this.hero,y:{from:458,to:456},duration:220,ease:'Quad.easeOut'})}
  say(t){Game.ui.mgInfo(t)}
  glow(){for(let k=0;k<2;k++){const c=this.add.ellipse(240,452,16,5).setStrokeStyle(1,0xfff3d6,.8).setDepth(40);this.tweens.add({targets:c,scaleX:3.4,scaleY:3.4,alpha:0,delay:k*160,duration:800,onComplete:()=>c.destroy()})}}
- finish(){this.state='done';this.pad.style.display='none';this.cue.innerHTML='';this.dao.setFrame(4);this.hero.setFrame(this.ok?4:0);
+ finish(){this.state='done';this.pad.style.display='none';this.cue.replaceChildren();this.dao.setFrame(4);this.hero.setFrame(this.ok?4:0);
   const n=this.ok,tot=this.SEQ.length;Store.set('taiji_total',Store.get('taiji_total',0)+1);
   if(n>=5)Tasks.hit('taiji',{quiet:true});
   Game.ui.mgInfo('一套做完 · 跟上 '+n+' / '+tot+' 拍'+(n>=5?'。道长点点头：“明天再来。”':'。道长说：“不急，跟着走就好。”'));

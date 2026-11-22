@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const vm=require('node:vm');
+const vm=require('./dom-vm.cjs');
 
 function setup(){
  const records={inv:{herbs:{mint:1,ju:1,ai:1,jyh:1},goods:{}}};

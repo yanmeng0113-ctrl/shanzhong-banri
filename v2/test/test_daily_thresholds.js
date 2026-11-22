@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const vm = require('./dom-vm.cjs');
 
 function makeScene(file, className, taskId) {
  const values = new Map();
@@ -27,7 +27,7 @@ function makeScene(file, className, taskId) {
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8')+`\nglobalThis.SceneUnderTest=${className};`,c);
  const scene=new c.SceneUnderTest();
  Object.assign(scene,{state:'sitting',elapsed:0,saved:0,chant:{stop(){},play(){},setMuted(){}},rings:[],
-  ring:{setVisible(){}},ringGlow:{setVisible(){}},breathTxt:{setText(){}},sub:{innerHTML:''},
+  ring:{setVisible(){}},ringGlow:{setVisible(){}},breathTxt:{setText(){}},sub:{innerHTML:'',replaceChildren(){this.innerHTML=''}},
   tweens:{add(){}},time:{delayedCall(){}},sit:{setScale(){}},motes:[],breathOn:false});
  if(taskId==='muyu'){vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/prayer.js'),'utf8')+'\nthis.testPrayer=Prayer;',c);const p=c.testPrayer.choose('测试亲友','family').p;scene.prayer={subject:p.id,draw(){}};scene.bonk=()=>{};scene.judge=()=>{}}
  return {scene,Store,results,Tasks:c.Tasks,Sit:c.Sit,clock};

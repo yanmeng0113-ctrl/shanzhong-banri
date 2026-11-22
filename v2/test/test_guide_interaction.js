@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup(){const els={};function element(id){return els[id]||(els[id]={listeners:{},classList:{hidden:false,add(v){if(v==='hidden')this.hidden=true},remove(v){if(v==='hidden')this.hidden=false},toggle(){},contains(v){return v==='hidden'&&this.hidden}},addEventListener(t,f){(this.listeners[t]??=[]).push(f)},dispatch(t,e={}){e.stopPropagation=()=>{};(this.listeners[t]||[]).forEach(f=>f(e));if(t==='click'&&this.onclick)this.onclick(e)}})}
  const c={window:{},document:{getElementById:element},Phaser:{Scene:class{}},MAPS:{dao:{name:'青崖小观',hotspots:[{id:'herb',label:'药圃 · 种药采药'}]}},Mini:{init(){}},Panorama:{init(){}},Sfx:{ui(){}},console};vm.createContext(c);vm.runInContext(source.slice(0,source.indexOf("$('btnMap').onclick=")),c);

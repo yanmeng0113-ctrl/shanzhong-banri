@@ -1,11 +1,11 @@
 // 使用真实 Store 和 Dao，模拟 localStorage 的读取、写入异常，不启动浏览器。
 const test=require('node:test'),assert=require('node:assert/strict');
-const fs=require('node:fs'),vm=require('node:vm');
+const fs=require('node:fs'),vm=require('./dom-vm.cjs');
 function setup(initial){
  const data=new Map(Object.entries(initial||{})),fault={read:false,write:false};
  const localStorage={getItem(k){if(fault.read)throw Error('read');return data.has(k)?data.get(k):null},
   setItem(k,v){if(fault.write)throw Error('write');data.set(k,v)},removeItem(k){data.delete(k)}};
- const elements={daoBox:{innerHTML:''}};
+ const elements={daoBox:{innerHTML:'',replaceChildren(){this.innerHTML=''}}};
  const box={window:{},location:{search:''},localStorage,URLSearchParams,Intl,Date,
   fetch:()=>new Promise(()=>{}),document:{getElementById:id=>elements[id]}};
  vm.createContext(box);vm.runInContext(fs.readFileSync('v2/js/store.js','utf8'),box);box.Store=box.window.Store;

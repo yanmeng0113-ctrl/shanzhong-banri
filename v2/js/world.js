@@ -237,6 +237,13 @@ class WorldScene extends Phaser.Scene{
   return this.navigateTo(x,y,()=>{if(options.guard&&!options.guard())return;if(options.onArrive)options.onArrive();this._selectedHot=s.to?null:s;this.hot=s.to?null:s;Game.ui.setAct(this.hot);if(activate)this.trigger(s,options.guard,options.guideToken)},
    {rect:area,reach,guideToken:options.guideToken,onFailure:options.onFailure});
  }
+  pulseEntryHotspots(){
+   for(const marker of this.marks||[]){const glow=marker.glow;if(!glow)continue;
+    const ring=this.add.ellipse(glow.x,glow.y,36,25).setDepth(9).setStrokeStyle(1,0xffe6ab,.83);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){this.time.delayedCall(3400,()=>ring.destroy());continue}
+    this.tweens.add({targets:ring,scaleX:1.7,scaleY:1.7,alpha:.14,duration:700,yoyo:true,repeat:1,onComplete:()=>ring.destroy()});
+   }
+  }
  portalDistance(s){const h=this.hero;return Math.hypot(Math.max(s.x-h.x,0,h.x-s.x-s.w),Math.max(s.y-h.y,0,h.y-s.y-s.h))}
  preparePortalEntries(){
   // 返回点可能靠近原门；先走出缓冲范围，再靠近才视为一次新的进门。
@@ -253,7 +260,7 @@ class WorldScene extends Phaser.Scene{
   if(portal)this.trigger(portal);
  }
  update(time,dt){
-  Mini.tick(time);this.updateSigns(time);if(this.moved<60&&Game._coachT&&!document.getElementById('coach').classList.contains('hidden')){const h=this.hero;if(h.body&&(Math.abs(h.body.velocity.x)+Math.abs(h.body.velocity.y)>1))this.moved+=dt/16;if(this.moved>=60)Game.coachDone()}
+  Mini.tick(time);this.updateSigns(time);
   const h=this.hero,k=this.keys,sp=72;let vx=0,vy=0;
   // 自动门加载时停在门口；持续按住原方向不取消，新的操作仍可中断。
   const loading=this._routeTransition;

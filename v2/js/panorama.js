@@ -10,7 +10,7 @@
  ];
  // 解锁信息只用于家园内活动与快捷按钮，不再在旧小院旁绘制第二组地点。
  const locks=[{id:'hut',title:'我的小屋',days:3},{id:'field',title:'我的田',days:7}];
- const shortNames={hall:'木鱼',slips:'求签',pond:'钓鱼',bell:'撞钟',sweep:'扫叶',copy:'抄经',zen:'禅堂',bamboo:'听雨',wild:'采药',taiji:'晨练',herb:'药圃',dan:'丹房',star:'观星',qin:'琴亭',qian:'今日一句',jingshi:'静室',hut:'小屋',field:'田'};
+ const shortNames={hall:'木鱼',slips:'求签',pond:'钓鱼',bell:'撞钟',sweep:'扫叶',copy:'抄经',zen:'禅堂',bamboo:'听雨',wild:'采药',taiji:'晨练',herb:'药圃',dan:'丹房',star:'观星',qin:'祈愿亭',qian:'今日一句',jingshi:'静室',hut:'小屋',field:'田'};
  const activities=id=>(MAPS[id].hotspots||[]).filter(h=>(h.game||h.qian||h.wild||h.slips)&&(id==='home'||(h.id!=='hut'&&h.id!=='field')));
  const P={
   init(){
@@ -56,7 +56,7 @@
    if(!cancel&&this.pointers.size===0&&g&&!g.moved){const o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;const item=nodes.find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item)this.select(item)}
    if(this.pointers.size===1){const q=[...this.pointers.values()][0];this.gesture={start:q,last:q,moved:true}}else if(!this.pointers.size)this.gesture=null},
   select(item){this.selected=item;const box=document.getElementById('mapSelection');box.replaceChildren();
-   if(item.days){const remaining=HomeAccess.remaining(item.id,Robe.days);box.append(document.createTextNode('我的家园 · '+item.title+(remaining?' 🔒 · 再登录 '+remaining+' 天':' · 已解锁')));
+   if(item.days){const remaining=HomeAccess.remaining(item.id,Robe.days);box.append(document.createTextNode('我的家园 · '+item.title+(remaining?' · 还差 '+remaining+' 天，明天再来':' · 已解锁')));
     if(!remaining){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);b.onclick=()=>{Sfx.ui();if(!HomeAccess.canEnter(item.id,Robe.days))return;
      if(!window.__world)return;Game.goGuidedHot('home',item.id)}}return}
    const w=window.__world,seen=Store.get('visited',[]),here=w&&w.mapId===item.id,been=seen.includes(item.id);
@@ -85,9 +85,11 @@
    const tex=w&&w.textures.get(MAPS[n.id].key),ms=MAPS[n.id];const fit=Math.min((n.w-10)/ms.w,(n.h-10)/ms.h),iw=ms.w*fit,ih=ms.h*fit,ix=n.x+(n.w-iw)/2,iy=n.y+(n.h-ih)/2;
    if(tex){const im=tex.getSourceImage();c.globalAlpha=(visited||here)?0.95:0.58;c.drawImage(im,ix,iy,iw,ih);c.globalAlpha=1}
    c.fillStyle='rgba(23,31,22,.87)';c.fillRect(n.x+5,n.y+n.h-113,n.w-10,108);c.restore();
-   c.fillStyle='#fff0c8';c.textAlign='center';c.font='bold '+(n.id==='east'?27:25)+'px sans-serif';c.fillText(n.title,n.x+n.w/2,n.y+n.h-82);
-   const acts=activities(n.id);c.font='19px sans-serif';c.fillStyle='#f3db9f';if(!acts.length)c.fillText('走走看看',n.x+n.w/2,n.y+n.h-44);
-   for(let i=0;i<acts.length;i+=3){const row=acts.slice(i,i+3).map(h=>(n.id==='home'&&HomeAccess.remaining(h.id,Robe.days)?'🔒':Tasks.hotspotDone(n.id,h,marks)?'✓':'●')+(shortNames[h.id]||h.label)).join(' ');c.fillText(row,n.x+n.w/2,n.y+n.h-55+(i/3)*23,n.w-14)}
+   // 总览优先把地点名读清。活动说明移到下面可触屏浏览的地点目录。
+   const z=this.origin().s,line=Math.max(25,15/z);
+   c.fillStyle='#fff0c8';c.textAlign='center';c.font='bold '+line+'px sans-serif';
+   const label=n.id==='east'?'东院':n.id==='home'?'家园':n.id==='foot'?'山脚':n.title;
+   c.fillText(label,n.x+n.w/2,n.y+n.h-44,n.w-12);
    if(here&&w.hero){const x=ix+iw*w.hero.x/w.M.w,y=iy+ih*w.hero.y/w.M.h,angle={up:-Math.PI/2,right:0,down:Math.PI/2,left:Math.PI}[w.face]||0;
     c.save();c.translate(x,y);c.fillStyle='rgba(255,241,178,'+(.35+.35*Math.sin(performance.now()/280))+')';c.beginPath();c.arc(0,0,25,0,Math.PI*2);c.fill();c.rotate(angle);c.fillStyle='#c83e32';c.strokeStyle='#fff3d2';c.lineWidth=4;c.beginPath();c.moveTo(19,0);c.lineTo(-12,-11);c.lineTo(-12,11);c.closePath();c.fill();c.stroke();c.restore()}
   }

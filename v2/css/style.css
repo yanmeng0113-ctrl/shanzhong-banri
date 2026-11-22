@@ -404,3 +404,44 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 .prayer-sheet-control[data-kind=pine] .prayer-paper-icon,.prayer-stage-hearth .prayer-fire[data-kind=pine] .prayer-token{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%20104%22%3E%3Cpath%20d%3D%22M52%2010%2069%2014%2083%2025%2092%2042%2092%2060%2083%2078%2069%2091%2050%2096%2031%2092%2015%2081%206%2065%204%2047%2010%2029%2024%2016%2041%2011Z%22%20fill%3D%22%231f1710%22%20opacity%3D%22.43%22%20transform%3D%22translate(1%203)%22%2F%3E%3Cpath%20fill%3D%22%23d5ac6e%22%20fill-rule%3D%22evenodd%22%20d%3D%22M51%208%2068%2012%2083%2024%2090%2041%2090%2059%2082%2076%2068%2088%2049%2093%2031%2089%2016%2078%207%2063%205%2046%2011%2028%2024%2015%2040%209ZM38%2039V63H60V39Z%22%2F%3E%3Cpath%20d%3D%22M51%209%2068%2013%2082%2025%2089%2041%2089%2059%2081%2076%2067%2087%2049%2092%2031%2088%2017%2077%208%2063%206%2046%2012%2028%2025%2016%2040%2010Z%22%20fill%3D%22none%22%20stroke%3D%22%2376583a%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M49%2016c16%200%2031%2013%2033%2031%202%2018-10%2035-30%2038-18%202-34-9-38-25-5-19%207-38%2027-43Z%22%20fill%3D%22none%22%20stroke%3D%22%23edce8b%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M38%2039H60V63H38Z%22%20fill%3D%22none%22%20stroke%3D%22%23785a39%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M24%2048h8m-8%207h7m34-7h8m-7%207h7M44%2024h11m-11%206h9m-9%2044h11m-9%205h9%22%20stroke%3D%22%23a97b45%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E")}
 
 .prayer-sheet-control[data-kind=cloud] .prayer-paper-icon,.prayer-stage-hearth .prayer-fire[data-kind=cloud] .prayer-token{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%20104%22%3E%3Cpath%20d%3D%22M5%2042%2021%2059%2036%2064H61L78%2056%2091%2041%2090%2072%2073%2083%2060%2087H33L16%2080%206%2071Z%22%20fill%3D%22%23241912%22%20opacity%3D%22.55%22%20transform%3D%22translate(0%203)%22%2F%3E%3Cpath%20d%3D%22M7%2043%2025%2051%2033%2039%2043%2034H57L66%2037%2074%2050%2091%2041%2088%2068%2076%2077%2063%2081H33L19%2077%208%2068Z%22%20fill%3D%22%23ceb06a%22%20stroke%3D%22%2386663d%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M7%2043%2023%2048%2033%2061H64L75%2049%2091%2041%2087%2057%2073%2070%2061%2074H35L22%2070%2010%2057Z%22%20fill%3D%22%23e9d18a%22%2F%3E%3Cpath%20d%3D%22M31%2047%2042%2038%2048%2036%2061%2038%2067%2047%2056%2053H40Z%22%20fill%3D%22%23f5e0a4%22%2F%3E%3Cpath%20d%3D%22M24%2068%2035%2074H62L75%2068M35%2059H63M11%2047l13%209m49%202%2013-10%22%20fill%3D%22none%22%20stroke%3D%22%239d7c4d%22%20stroke-width%3D%221.7%22%2F%3E%3Cpath%20d%3D%22M36%2065h24m-20%204h14%22%20stroke%3D%22%23f4e3ae%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M39%2045h17%22%20stroke%3D%22%23fff0c2%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E")}
+
+/* 室内完整取景，地图与首访布局；支持动态浏览器地址栏和安全区。 */
+body{height:100vh;height:100dvh}
+#stage{height:calc(100vh - var(--foot));height:calc(100dvh - var(--foot));bottom:auto}
+#coach{inset:auto 10px calc(var(--foot) + 9px + env(safe-area-inset-bottom)) 10px;z-index:29;justify-content:center;opacity:1}
+#coachTxt{display:block;max-width:100%;padding:7px 13px;border-radius:12px;background:#1f291fef;color:#fff3d6;font-size:14px;white-space:nowrap;box-shadow:0 2px 12px #0006;animation:entry-tip 3s both}
+@keyframes entry-tip{0%,83%{opacity:1}100%{opacity:0}}
+#trip{inset:auto 0 calc(var(--foot) + 44px);background:none;padding:8px;pointer-events:none;justify-content:center}
+#trip .trip-card{pointer-events:auto;max-height:46dvh;width:min(92vw,420px);box-sizing:border-box}
+#trip .trip-tools{float:right;margin:0 0 2px 4px}
+#trip .trip-tools button{font-size:12px}
+#tripTasks button,#tripSkip{min-height:40px}
+.tabs{overflow-x:auto;touch-action:pan-x;margin-right:24px}
+.tabs button{flex:1 0 auto;white-space:nowrap;min-height:38px}
+.prayer-error{color:#ffd497;font-weight:600;overflow-wrap:anywhere}
+#mg.hall-room .prayer-panel{width:min(94vw,660px)}
+#map{z-index:35}
+#mapBody{flex-basis:38%;min-height:90px}
+.mapPl .mpR{font-size:12px}
+.mapPl .mpAct{min-height:34px}
+#mapLocks button{min-height:36px}
+@media(max-height:540px){#trip .trip-card{max-height:50dvh;padding:10px}#coachTxt{font-size:13px}#mg.hall-room .prayer-panel{max-height:49%}}
+@media(prefers-reduced-motion:reduce){#coachTxt{animation:none}}
+
+/* 本机迁移，不联网。 */
+.save-panel{font-size:14px;line-height:1.5;color:#fff3d6}
+.save-panel label{display:block;margin:10px 0 3px}
+.save-panel textarea{box-sizing:border-box;width:100%;resize:vertical;background:#1f211a;color:#fff3d6;border:1px solid #917653;border-radius:8px;padding:8px;font:14px ui-monospace,monospace;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+.save-actions{display:flex;gap:6px;flex-wrap:wrap}
+.save-actions button{min-height:38px;padding:6px 9px;border:1px solid #9c805c;border-radius:8px;background:#403125;color:#fff3d6}
+#saveConfirm{background:var(--gold);color:#2b1d16}
+#saveStatus{min-height:1.4em;color:#ffd497}
+
+@media(pointer:coarse){.prayer-panel input,.save-panel textarea{font-size:16px}}
+@media(orientation:landscape) and (min-width:641px) and (max-height:480px){
+ #mg.hall-room .prayer-panel{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:min(46vw,420px);max-height:60%}
+}
+/* 地点摘要占独立一行，不和地图工具栏挤在一起。 */
+#map .mapTtl{padding-right:0}
+#map .mapTtl small{white-space:normal;overflow:visible;line-height:1.35}
+.game-background .prayer-fire.offered :is(.prayer-token,.prayer-embers,.prayer-flame){animation-play-state:paused}

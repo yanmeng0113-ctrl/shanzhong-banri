@@ -56,7 +56,7 @@ class StarScene extends Phaser.Scene{
     pts.forEach((p,k)=>{const lightK=on||(act&&k<this.k);g.fillStyle(lightK?0xfff2c8:0xb8c6e0,lightK?1:(act?.9:.45)).fillCircle(p[0],p[1],(lightK?2.6:2)*this.sk)})}
    const t=this.add.text(s.cx,s.cy+this.lab,x,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:(this.sky?13:12)+'px',color:preview?(on?'#6a7060':'#4a5560'):(on?'#ffe2a0':'#7f8aa6'),resolution:8}).setOrigin(.5).setDepth(11);this.labels.push(t)});
   const n=lit.length;
-  this.pick.innerHTML=this.X.groups.map((q,i)=>{const m=state.ok?q.xiu.filter(x=>lit.includes(x)).length:'--';return'<div class="pk'+(i===this.gi?' sel':'')+'" data-i="'+i+'"><span class="star-lbl">'+q.dir+q.xiang+'</span> <small>'+m+'/7</small></div>'}).join('');
+  GameHTML.into(this.pick).value=this.X.groups.map((q,i)=>{const m=state.ok?q.xiu.filter(x=>lit.includes(x)).length:'--';return'<div class="pk'+(i===this.gi?' sel':'')+'" data-i="'+i+'"><span class="star-lbl">'+q.dir+q.xiang+'</span> <small>'+m+'/7</small></div>'}).join('');
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.gi=+e.dataset.i;Store.set('star_group',this.gi);this.k=0;this.draw()}});
   if(!state.ok) Game.ui.mgInfo('星图暂时无法读取，请检查浏览器存储后重试');
   else if(preview) Game.ui.mgInfo('星宿要入夜后才能看清，北京时间 19:00 后再来 · 灰色剪影是星图预览 · 已点亮 '+n+' / 28 宿');

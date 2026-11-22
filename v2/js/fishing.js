@@ -22,7 +22,7 @@ class FishingScene extends Phaser.Scene{
   this.bob.add([this.add.rectangle(0,0,3,4,0xf3ecdf),this.add.rectangle(0,-2,3,2,0xd0573c)]);
   this.state='idle';this.tipX=112;this.tipY=618;
   Game.ui.mgOpen('后院池塘 · 钓鱼','规则：浮漂下沉后 6 秒内点「起竿」，按住或松开让绿框罩住鱼',[{id:'cast',label:'抛竿'}]);
-  this.bar=document.createElement('div');this.bar.id='reelbar';this.bar.innerHTML='<div id="rz"></div><div id="rf"></div><div id="rp"><i></i></div>';
+  this.bar=document.createElement('div');this.bar.id='reelbar';GameHTML.into(this.bar).value='<div id="rz"></div><div id="rf"></div><div id="rp"><i></i></div>';
   Object.assign(this.bar.style,{position:'fixed',width:'34px',background:'#1d231dcc',border:'2px solid #8a6f52',borderRadius:'10px',zIndex:16,display:'none',overflow:'hidden',pointerEvents:'none'});
   document.body.appendChild(this.bar);
   const st=(id,s)=>Object.assign(this.bar.querySelector(id).style,s);

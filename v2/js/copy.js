@@ -13,7 +13,7 @@ class CopyScene extends Phaser.Scene{
   this.loadData();
   this.setup&&this.setup();window['__'+C.task]=this;
  }
- fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/this.W,H/this.H));cam.centerOn(this.W/2,this.H/2)}
+ fit(){Game.fitRoom(this,{top:88,bottom:150,color:'#28251d'})}
  async loadData(){
   if(this._dataClosed)return;if(this._dataController)this._dataController.abort();
   const version=this._dataLoadVersion=(this._dataLoadVersion||0)+1,controller=this._dataController=new AbortController();
@@ -34,7 +34,7 @@ class CopyScene extends Phaser.Scene{
   const pool=[...new Set(L.flatMap(l=>[...l.text]).filter(c=>!chars.includes(c)))];
   const extra=[];while(extra.length<Math.min(3,pool.length)){const c=pool[Math.floor(Math.random()*pool.length)];if(!extra.includes(c))extra.push(c)}
   const tiles=[...chars.map((c,j)=>({c,j})),...extra.map(c=>({c,j:-1}))].sort(()=>Math.random()-.5);
-  this.paper.innerHTML='<div class="sheet">'+chars.map((c,j)=>'<span class="cell" data-j="'+j+'"><i class="guide">'+c+'</i><b class="ink">'+c+'</b></span>').join('')+'</div>'+
+  GameHTML.into(this.paper).value='<div class="sheet">'+chars.map((c,j)=>'<span class="cell" data-j="'+j+'"><i class="guide">'+c+'</i><b class="ink">'+c+'</b></span>').join('')+'</div>'+
    '<div class="src">'+(this.srcOf?this.srcOf(this.line):this.data.source)+'</div><div class="tiles">'+tiles.map((t,n)=>'<button class="tile" data-n="'+n+'">'+t.c+'</button>').join('')+'</div>';
   this.tiles=tiles;this.paper.querySelectorAll('.tile').forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();this.tap(+b.dataset.n,b)}});
   Game.ui.mgBtns(this.btns?this.btns():[]);Game.ui.mgInfo('按顺序轻触纸面下方的字块（共 '+chars.length+' 字）');this.paper.querySelector('.cell').classList.add('next')}

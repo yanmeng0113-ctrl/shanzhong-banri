@@ -21,7 +21,7 @@ class DanScene extends Phaser.Scene{
  draw(){if(this.sew)this.sew.setVisible(false);const v=this.inventory();if(!v){this.pick.style.display='none';Game.ui.mgInfo('库存暂时无法读取，请检查浏览器存储。');Game.ui.mgBtns([{id:'cancel',label:'重试读取'}]);return}
   if(this.sel&&!Dao.GOODS[this.sel])this.sel=null;if(!this.sel)this.sel=Object.keys(Dao.GOODS).find(g=>this.can(g,v))||null;
   const scroll=this.pick.scrollTop;
-  this.pick.innerHTML=Object.entries(Dao.GOODS).map(([k,g])=>'<button type="button" class="pk'+(this.can(k,v)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===this.sel)+'"><img alt="" src="assets/spr/'+g.tex.slice(4)+'.png"><span>'+g.name+' <small>'+this.needTxt(k,v)+(this.can(k,v)?'':' · 材料不足')+'</small></span></button>').join('');
+  GameHTML.into(this.pick).value=Object.entries(Dao.GOODS).map(([k,g])=>'<button type="button" class="pk'+(this.can(k,v)?'':' dis')+(k===this.sel?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===this.sel)+'"><img alt="" src="assets/spr/'+g.tex.slice(4)+'.png"><span>'+g.name+' <small>'+this.needTxt(k,v)+(this.can(k,v)?'':' · 材料不足')+'</small></span></button>').join('');
   this.pick.scrollTop=scroll;
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw();const selected=this.pick.querySelector('[data-k="'+this.sel+'"]');if(selected)selected.focus({preventScroll:true})}});
   this.pick.style.display='';

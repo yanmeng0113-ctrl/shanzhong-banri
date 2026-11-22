@@ -1,5 +1,5 @@
 // 首次引导：新访客先清楚怎么走和用地图，不被当日小事直接带到琴亭抄经；提示要写明交互位置；不清理老存档。
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup({coachDone=0,visits=0,keys={}}={}){
  const entries=new Map(),events={};
@@ -18,21 +18,21 @@ test('2026-11-20 的每日小事前两项都在琴亭，所以新客不能先弹
  function pick(date){const r=rng('yunqi-'+date),g=POOL.filter(t=>t.game),o=POOL.filter(t=>!t.game),sh=a=>a.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return [...sh(g).slice(0,2),sh(o)[0]].map(t=>t.id)}
  assert.deepEqual(pick('2026-11-20'),['qin_free','qin','talk_daozhang']);
 });
-test('新访客第一次进入先看到行动引导，不先打开今日小事',()=>{
+test('新访客同时看到轻提示和不遮挡场景的每日卡片',()=>{
  const x=setup({coachDone:0,visits:0});
  x.G.enter();
  x.G._showTrip=true;
  x.G.onWorldReady(x.w);
  assert.equal(x.el('coach').classList.contains('hidden'),false,'应先显示操作引导');
- assert.match(x.el('coachTxt').innerHTML,/方向键|WASD/);
- assert.match(x.el('coachTxt').innerHTML,/地图/);
- assert.equal(x.el('trip').classList.contains('hidden'),true,'今日小事不应盖过第一次行动引导');
+ assert.match(x.el('coachTxt').textContent,/方向键|WASD/);
+ assert.match(x.el('coachTxt').textContent,/光点/);
+ assert.equal(x.el('trip').classList.contains('hidden'),false,'每日卡不再依赖操作引导的确认按钮');
 });
 test('新访客引导写明先走动或用地图，而不是直接去抄经抚琴',()=>{
  const x=setup({coachDone:0});
  x.G.onWorldReady(x.w);
- const html=x.el('coachTxt').innerHTML;
- assert.match(html,/地图/);
+ const html=x.el('coachTxt').textContent;
+ assert.match(html,/光点/);
  assert.doesNotMatch(html,/道德经|抄一句|第一个字/);
 });
 test('老存档已完成引导的人仍可在新开局看到今日小事，且不清理累计记录',()=>{
@@ -46,11 +46,11 @@ test('老存档已完成引导的人仍可在新开局看到今日小事，且�
  assert.equal(x.el('coach').classList.contains('hidden'),true);
  assert.equal(x.data.get('sit_total'),120);
 });
-test('完成首次行动引导后再打开待显示的今日小事',()=>{
+test('首次行动引导收起后每日卡保持独立',()=>{
  const x=setup({coachDone:0,visits:0});
  x.G._showTrip=true;
  x.G.onWorldReady(x.w);
- assert.equal(x.el('trip').classList.contains('hidden'),true);
+ assert.equal(x.el('trip').classList.contains('hidden'),false);
  x.G.coachDone();
  assert.equal(x.data.get('coach_done'),1);
  assert.equal(x.el('coach').classList.contains('hidden'),true);
