@@ -19,6 +19,12 @@ const activityAssets=id=>{
  if(id==='herb'||id==='taiji')files.push(mapAssets('dao')[0]);
  if(id==='fishing')FISH.forEach(f=>files.push({key:'fish_'+f.id,url:'assets/fish/fish_'+f.id+'.png'}));
  if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:56,frameHeight:56}});
+ if(id==='trail'){
+  files.push({key:'trail_map',url:'assets/trail/map_trail.png'});
+  files.push({key:'trail_mist',url:'assets/trail/mist_sheet.png',type:'spritesheet',frameConfig:{frameWidth:64,frameHeight:64}});
+  files.push({key:'trail_frog',url:'assets/trail/frog_sheet.png',type:'spritesheet',frameConfig:{frameWidth:64,frameHeight:64}});
+  files.push({key:'trail_boss',url:'assets/trail/mossbeast_sheet.png',type:'spritesheet',frameConfig:{frameWidth:112,frameHeight:96}});
+ }
  return files;
 };
 class BootScene extends Phaser.Scene{
@@ -32,7 +38,7 @@ class BootScene extends Phaser.Scene{
    }
    window.__assetErrors.push(file.key);document.getElementById('loadStatus').textContent='资源未能载入，请检查网络后刷新页面'
   };this.load.on('loaderror',this._bootLoadError);
-  const w=this.scale.width,h=this.scale.height;const t=this.add.text(w/2,h/2,'载入中…',{fontSize:'14px',color:'#c9bda2'}).setOrigin(.5);
+  const w=this.scale.width,h=this.scale.height;const t=this.add.text(w/2,h/2,'载入中…',{fontSize:'14px',color:'#c9bda2'}).setOrigin(.5);this._bootText=t;
   this._bootProgress=p=>{t.setText('载入中… '+Math.round(p*100)+'%');if(!window.__assetErrors.length&&!window.__scriptLoadFailed)document.getElementById('loadProgress').value=Math.min(99,Math.floor(p*100))};this.load.on('progress',this._bootProgress);
   // 地图单独使用 img 加载，确保浏览器无法解码 WebP 时也能触发回退。
   const imageMode=this.load.imageLoadType;this.load.imageLoadType='HTMLImageElement';
@@ -50,7 +56,7 @@ class BootScene extends Phaser.Scene{
   ['jingchuang','xianglu','stove','plot','h_seed','h_young','h_mint','h_ju','h_ai','h_jyh','p_tea','p_sachet','p_herb','p_seed','p_basket'].forEach(k=>this.load.image('spr_'+k,'assets/spr/'+k+'.png'));
   this.load.image('npc_daozhang','assets/spr/daozhang_npc.png');
  }
- create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);Game.assetGate=AssetGate.create(this);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent='游戏资源未能载入，请检查网络后刷新页面'}else{bar.value=100;status.textContent='准备就绪'}Dao.loadDaily();Game.ui.showLogin(true)}
+ create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);if(this._bootText){if(this._bootText.destroy)this._bootText.destroy();this._bootText=null}if(this.cameras&&this.cameras.main&&this.cameras.main.setVisible)this.cameras.main.setVisible(false);Game.assetGate=AssetGate.create(this);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent='游戏资源未能载入，请检查网络后刷新页面'}else{bar.value=100;status.textContent='准备就绪'}Dao.loadDaily();Game.ui.showLogin(true)}
 }
 const $=id=>document.getElementById(id);
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -71,7 +77,8 @@ const Game={
   qin:'按顺序点纸面下方的字块抄句，或点「随手抚琴」后轻点琴弦。',
   jingshi:'点「坐上蒲团」静坐，起身时记录本次秒数。',
   hut:'先选纪念品，再点小屋里的位置摆放。',
-  field:'先选种子，再点地块；浇水后到次日收获。'
+  field:'先选种子，再点地块；浇水后到次日收获。',
+  trail:'左摇杆或点地移动；右侧大按钮或 J 挥杖，K 或 Shift 闪避。看见地上预警先让开，失败不扣纪念。'
  },
  assetsReady(files){return files.every(d=>Game.game.textures.exists(d.key))},
  cancelAssetWait(){const p=Game._assetWait;if(!p)return;p.cancelled=true;p.cleanup();if(p.cancel)p.cancel()},
@@ -152,6 +159,7 @@ const Game={
   mgOpen(title,info,btns){$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('');Game.ui.activityTip();Game.ui.refreshMusic()},
   mgInfo(t){$('mgInfo').textContent=t},
   mgBtns(list){const r=$('mgBtnRow');r.innerHTML='';list.forEach(b=>{const e=document.createElement('button');e.textContent=b.label;e.dataset.id=b.id;if(b.ghost)e.className='ghost'+(b.on?' on':'');
+    if(b.className)e.classList.add(...String(b.className).split(/\s+/).filter(Boolean));
     e.addEventListener('pointerdown',ev=>{ev.stopPropagation()});e.onclick=ev=>{ev.stopPropagation();Sfx.ui();Game.ui.onMgBtn&&Game.ui.onMgBtn(b.id)};r.appendChild(e)})},
   mgClose(){$('mg').classList.add('hidden');$('subtitle').innerHTML='';const tip=$('activityTip');if(tip){tip.textContent='';tip.classList.add('hidden')}Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
  },
@@ -359,7 +367,7 @@ const Game={
   }else{sx=p.x;sy=p.y}
   return cam.getWorldPoint(sx,sy);
  },
- MG:{fishing:'Fishing',muyu:'Muyu',bell:'Bell',sweep:'Sweep',copy:'Copy',zen:'Zen',rain:'Rain',taiji:'Taiji',herb:'Herb',dan:'Dan',star:'Star',qin:'Qin',jingshi:'Jingshi',hut:'Hut',field:'Field'},
+ MG:{fishing:'Fishing',muyu:'Muyu',bell:'Bell',sweep:'Sweep',copy:'Copy',zen:'Zen',rain:'Rain',taiji:'Taiji',herb:'Herb',dan:'Dan',star:'Star',qin:'Qin',jingshi:'Jingshi',hut:'Hut',field:'Field',trail:'Trail'},
  homeAllowed(id){if(id!=='hut'&&id!=='field')return true;const remaining=HomeAccess.remaining(id,Robe.days);if(!remaining)return true;Game.ui.toast('再登录 '+remaining+' 天解锁'+(id==='hut'?'我的小屋':'我的田'));return false},
  startMinigame(id){if(!Game.homeAllowed(id))return;const w=window.__world,files=activityAssets(id);
   if(!Game.assetsReady(files)){if(!w||!w.hero)return;w.target=null;w._navProgress=null;w.hero.setVelocity(0,0);
@@ -441,4 +449,4 @@ document.addEventListener('visibilitychange',()=>{const sc=Game.game&&Game.game.
 window.setInterval(()=>{if(Game.started)Dao.recoverPending();Game.refreshDailyViews();Game.queueJournal();Game.ui.refreshMusic()},1000);
 Game.game=new Phaser.Game({type:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
  scale:{mode:Phaser.Scale.RESIZE,parent:'game',width:'100%',height:'100%'},physics:{default:'arcade'},
- scene:[BootScene,WorldScene,FishingScene,MuyuScene,BellScene,SweepScene,CopyScene,ZenScene,RainScene,TaijiScene,HerbScene,FieldScene,HutScene,DanScene,StarScene,QinScene,JingshiScene]});
+ scene:[BootScene,WorldScene,FishingScene,MuyuScene,BellScene,SweepScene,CopyScene,ZenScene,RainScene,TaijiScene,HerbScene,FieldScene,HutScene,DanScene,StarScene,QinScene,JingshiScene,TrailScene]});

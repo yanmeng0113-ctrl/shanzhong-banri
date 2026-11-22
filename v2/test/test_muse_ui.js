@@ -9,10 +9,11 @@ function setup(seed={}){
  const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');vm.createContext(c);vm.runInContext(source.slice(0,source.indexOf('// —— DOM 事件 ——')),c);
  const game=c.window.Game;game.started=true;return {game,c,Sfx,Store,data,writes,element};
 }
-test('所有15项活动首次提示独立于会刷新的进度文本，重入不重复',()=>{
+test('所有登记活动首次提示独立于会刷新的进度文本，重入不重复',()=>{
  const {game,element,data}=setup();
- for(const id of Object.keys(game.MG)){game.mg=id;game.ui.mgOpen('测试','加载中',[]);const tip=element('activityTip');assert(tip.textContent.length>5,id+' 缺少操作提示');assert.equal(tip.classList.contains('hidden'),false);game.ui.mgInfo('新的进度');assert(tip.textContent.length>5);game.ui.mgClose();assert(tip.classList.contains('hidden'));game.ui.mgOpen('测试','加载中',[]);assert(tip.classList.contains('hidden'),id+' 已显示过仍重复');game.ui.mgClose();}
- assert.equal(data.activity_tips_seen.length,15);
+ const ids=Object.keys(game.MG);
+ for(const id of ids){game.mg=id;game.ui.mgOpen('测试','加载中',[]);const tip=element('activityTip');assert(tip.textContent.length>5,id+' 缺少操作提示');assert.equal(tip.classList.contains('hidden'),false);game.ui.mgInfo('新的进度');assert(tip.textContent.length>5);game.ui.mgClose();assert(tip.classList.contains('hidden'));game.ui.mgOpen('测试','加载中',[]);assert(tip.classList.contains('hidden'),id+' 已显示过仍重复');game.ui.mgClose();}
+ assert.equal(data.activity_tips_seen.length,ids.length);
 });
 test('首次提示读取失败或坏档时仍可看到操作说明且不覆盖原键',()=>{
  const x=setup({activity_tips_seen:'坏档'});x.game.mg='sweep';x.game.ui.mgOpen('扫叶','',[]);assert.match(x.element('activityTip').textContent,/按住.*拖/);assert.equal(x.data.activity_tips_seen,'坏档');assert.deepEqual(x.writes,[]);

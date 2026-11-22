@@ -1,6 +1,6 @@
 // 小屋：纪念摆件取自已有记录，布局只写入独立的 hut_layout。
 (function(){
-const ITEMS={fish:'鱼图鉴纪念',copy:'抄写纪念卷',star:'观星纪念',sweep:'扫叶纪念',slip:'纸签纪念',tea_mint:'薄荷茶',tea_ju:'菊花茶',tea_jyh:'金银花茶',sachet_ai:'艾草香囊',sachet_mix:'四味香囊'};
+const ITEMS={fish:'鱼图鉴纪念',copy:'抄写纪念卷',star:'观星纪念',sweep:'扫叶纪念',slip:'纸签纪念',tea_mint:'薄荷茶',tea_ju:'菊花茶',tea_jyh:'金银花茶',sachet_ai:'艾草香囊',sachet_mix:'四味香囊',trail_bell:'岭影风铃'};
 const GOODS=['tea_mint','tea_ju','tea_jyh','sachet_ai','sachet_mix'];
 const keys=Object.keys(ITEMS),cols=16,rows=10;
 function readKey(key, fallback){const r=Store.read(key);return r.ok?{ok:true,value:r.found?r.value:fallback}:{ok:false}}
@@ -9,7 +9,7 @@ function reservedGoods(id){if(!GOODS.includes(id))return 0;const r=read();return
 function freeGoods(id){const reserved=reservedGoods(id),n=stock(id);return reserved===null||n===null||n<reserved?null:n-reserved}
 function available(){
  const fish=Store.get('fishbook',{}),stars=Store.get('stars',[]),slips=Store.get('slipbook',[]);
- return keys.filter(id=>GOODS.includes(id)?stock(id)>0:id==='fish'?fish&&typeof fish==='object'&&Object.values(fish).some(v=>v&&Number(v.n)>0):
+ return keys.filter(id=>id==='trail_bell'?Store.get('trail_win',false)===true:GOODS.includes(id)?stock(id)>0:id==='fish'?fish&&typeof fish==='object'&&Object.values(fish).some(v=>v&&Number(v.n)>0):
   id==='copy'?(Number(Store.get('copied',0))>0||Number(Store.get('qin_copied',0))>0):
   id==='star'?Array.isArray(stars)&&stars.length>0:id==='sweep'?Number(Store.get('sweep_clean',0))>0:
   Array.isArray(slips)&&slips.length>0);
@@ -81,9 +81,9 @@ class HutScene extends Phaser.Scene{
   g.fillStyle(0x9c7451);g.fillRect(22,18,65,63);g.fillStyle(0xcbe1d8);g.fillRect(27,23,55,53);g.lineStyle(3,0x9c7451);g.lineBetween(54,23,54,76);g.lineBetween(27,49,82,49);
   g.fillStyle(0xc2a47e);g.fillRect(16,104,288,180);
   for(let y=0;y<10;y++)for(let x=0;x<16;x++){g.lineStyle(1,0xa78b6d,.55);g.strokeRect(16+x*18,104+y*18,18,18)}
-  const colors={fish:0x739d96,copy:0xe9dfbf,star:0x6f7da2,sweep:0xd8aa55,slip:0xf7eedb,tea_mint:0x98b880,tea_ju:0xdcc875,tea_jyh:0xbec780,sachet_ai:0xc78d80,sachet_mix:0xb38cad};
+  const colors={fish:0x739d96,copy:0xe9dfbf,star:0x6f7da2,sweep:0xd8aa55,slip:0xf7eedb,tea_mint:0x98b880,tea_ju:0xdcc875,tea_jyh:0xbec780,sachet_ai:0xc78d80,sachet_mix:0xb38cad,trail_bell:0x8aa070};
   for(const [id,p] of Object.entries(placements)){const x=25+p.x*18,y=113+p.y*18;g.fillStyle(colors[id]);g.fillRoundedRect(x-6,y-6,12,12,3);g.lineStyle(1,id===this.selected?0x40332a:0x846e52);g.strokeRoundedRect(x-6,y-6,12,12,3);
-   const mark={fish:'鱼',copy:'卷',star:'★',sweep:'叶',slip:'签',tea_mint:'茶',tea_ju:'茶',tea_jyh:'茶',sachet_ai:'囊',sachet_mix:'囊'}[id];this.labels.push(this.add.text(x,y,mark,{fontFamily:'sans-serif',fontSize:'9px',color:'#443d32'}).setOrigin(.5))}
+   const mark={fish:'鱼',copy:'卷',star:'★',sweep:'叶',slip:'签',tea_mint:'茶',tea_ju:'茶',tea_jyh:'茶',sachet_ai:'囊',sachet_mix:'囊',trail_bell:'铃'}[id];this.labels.push(this.add.text(x,y,mark,{fontFamily:'sans-serif',fontSize:'9px',color:'#443d32'}).setOrigin(.5))}
  }
 }
 window.HutScene=HutScene;

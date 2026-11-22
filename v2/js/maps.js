@@ -86,7 +86,7 @@ window.MAPS={
             {id:'home',x:304,y:690,w:40,h:28,entryCue:{x:300,y:716},label:'去我的家园',to:'home',spawn:{x:240,y:750,face:'up'}},
             {id:'wild',x:36,y:640,w:76,h:44,label:'路边采一把草药（每天一次）',wild:true},
             {id:'stele',x:194,y:458,w:36,h:16,label:'石碑：左边佛寺，右边道观',info:true},
-            {id:'down',x:170,y:832,w:130,h:24,label:'山下（暂未开放）',info:true}],
+            {id:'down',x:170,y:832,w:130,h:24,label:'下山 · 林下小径',game:'trail'}],
  },
  // 道观「青崖小观」（虚构）：晨练、药圃、丹房、观星台、琴亭、香炉前每日一句
  dao:{key:'map_dao',name:'青崖小观',w:480,h:856,ambient:'forest',

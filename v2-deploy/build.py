@@ -12,6 +12,14 @@ def require_file(path):
   if not os.path.isfile(path):
     raise FileNotFoundError('Required build input missing: '+path)
 
+def local_src(spec):
+  # index 里 css/js 可能带 ?v= 缓存参数；解析时只用本地路径。
+  parsed=urlsplit(spec)
+  path=unquote(parsed.path)
+  if parsed.scheme or parsed.netloc or not path or path.startswith('/') or '\\' in path or '\x00' in path or os.path.isabs(path) or os.path.splitdrive(path)[0]:
+    raise ValueError('Unsupported local resource URL: '+spec)
+  return path
+
 for directory in ['assets','audio','data','lib','texts']:
   path=os.path.join(SRC,directory)
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
@@ -32,13 +40,16 @@ BOOT_DECOR=('grass','flower_w','flower_p','rocks','shrub','moss','steps','fern',
 BOOT_FISH=('jil','jin','ji','qing','mo')
 BOOT_LOOKS=('m_short','m_band','f_buns','f_long')
 BOOT_POSES=('walk','sit','exercise')
-required+=['assets/'+name+'.png' for name in BOOT_DIRECT+BOOT_MAPS]
+BOOT_FOOT=('foot_home_path','foot_home_gate_front')
+BOOT_TRAIL=('assets/trail/map_trail.png','assets/trail/mist_sheet.png','assets/trail/frog_sheet.png','assets/trail/mossbeast_sheet.png')
+required+=['assets/'+name+'.png' for name in BOOT_DIRECT+BOOT_MAPS+BOOT_FOOT]
 required+=['assets/'+name+'.webp' for name in BOOT_MAPS]
 required+=['assets/spr/'+name+'.png' for name in BOOT_NPC+BOOT_SPRITES]
 required+=['assets/bg_'+name+'.png' for name in BOOT_BACKGROUNDS]
 required+=['assets/spr/d_'+name+'.png' for name in BOOT_DECOR]
 required+=['assets/fish/fish_'+name+'.png' for name in BOOT_FISH]
 required+=['assets/looks/'+look+'_'+kind+'.png' for look in BOOT_LOOKS for kind in BOOT_POSES]
+required+=list(BOOT_TRAIL)
 required+=['audio/chant/'+name+'/manifest.json' for name in ['xinjing','wangsheng','qingjing']]
 for path in required:require_file(os.path.join(SRC,path))
 
@@ -67,7 +78,7 @@ for name in ['xinjing','wangsheng','qingjing']:
 
 h=open(SRC+'/index.html',encoding='utf8').read()
 for script in re.findall(r'<script src="([^"]+)"></script>',h):
-  require_file(os.path.join(SRC,script))
+  require_file(os.path.join(SRC,local_src(script)))
 css_path=os.path.join(SRC,'css','style.css')
 with open(css_path,encoding='utf8') as css_file:css=css_file.read()
 # 校验 CSS 引用的本地资源（含字体）；外链、片段和内嵌数据不属于本地文件。
@@ -82,9 +93,9 @@ for _,url in re.findall(r'''url\(\s*(['"]?)(.*?)\1\s*\)''',css,flags=re.IGNORECA
   if os.path.commonpath([src_root,resource])!=src_root:
     raise ValueError('CSS resource outside source directory: '+url)
   require_file(resource)
-h=h.replace('<link rel="stylesheet" href="css/style.css">','<style>\n'+css.replace('url("../assets/','url("assets/')+'\n</style>')
+h=re.sub(r'<link rel="stylesheet" href="css/style\.css(?:\?[^"]*)?">','<style>\n'+css.replace('url("../assets/','url("assets/')+'\n</style>',h,count=1)
 def rep(m):
-  p=m.group(1)
+  p=local_src(m.group(1))
   if p.startswith('lib/'):return m.group(0)
   return '<script>\n'+open(SRC+'/'+p,encoding='utf8').read().replace('</script','<\\/script')+'\n</script>'
 h=re.sub(r'<script src="([^"]+)"></script>',rep,h)

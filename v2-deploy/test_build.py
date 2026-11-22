@@ -32,7 +32,7 @@ const c={Phaser:{Scene},MAPS:maps,Look:{choices:input.looks.map(id=>({id}))},FIS
 vm.createContext(c);vm.runInContext(input.source+'\nglobalThis.Boot=BootScene;globalThis.mapFiles=mapAssets;globalThis.activities=activityAssets;',c);
 const descriptors=[];
 for(const id of Object.keys(maps)){saved=id;new c.Boot().preload();for(const d of c.mapFiles(id)) descriptors.push(d)}
-for(const id of ['fishing','muyu','bell','sweep','copy','zen','rain','taiji','herb','dan','star','qin','jingshi','hut','field']) for(const d of c.activities(id)) descriptors.push(d);
+for(const id of ['fishing','muyu','bell','sweep','copy','zen','rain','taiji','herb','dan','star','qin','jingshi','hut','field','trail']) for(const d of c.activities(id)) descriptors.push(d);
 for(const d of descriptors){if(!d.key||!d.url)throw Error('invalid resource descriptor');found.add(d.url);if(d.fallback)found.add(d.fallback)}
 for(const id of Object.keys(maps)){const d=c.mapFiles(id)[0];if(d.url!=='assets/map_'+id+'.webp'||d.fallback!=='assets/map_'+id+'.png')throw Error('missing map fallback '+id)}
 process.stdout.write(JSON.stringify([...found]));
@@ -52,6 +52,8 @@ process.stdout.write(JSON.stringify([...found]));
         wanted.update('assets/spr/d_'+item+'.png' for item in constants['BOOT_DECOR'])
         wanted.update('assets/fish/fish_'+item+'.png' for item in constants['BOOT_FISH'])
         wanted.update('assets/looks/'+item+'_'+kind+'.png' for item in constants['BOOT_LOOKS'] for kind in constants['BOOT_POSES'])
+        wanted.update('assets/'+item+'.png' for item in constants['BOOT_FOOT'])
+        wanted.update(constants['BOOT_TRAIL'])
         self.assertSetEqual(found, wanted)
     def make_project(self, tmp):
         root = Path(tmp) / 'sample 项目 🌿'
@@ -82,9 +84,14 @@ process.stdout.write(JSON.stringify([...found]));
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(data, encoding='utf-8')
         for name in ('hero_sheet', 'hero_robe_mask', 'hero_sit', 'hero_sit_mask',
-                     'hero_lian', 'hero_lian_mask', 'east_ginkgo_front', 'court_south_gate_front', 'map_outer', 'map_court',
+                     'hero_lian', 'hero_lian_mask', 'east_ginkgo_front', 'court_south_gate_front',
+                     'foot_home_path', 'foot_home_gate_front', 'map_outer', 'map_court',
                      'map_east', 'map_foot', 'map_dao', 'map_home'):
             (src / 'assets' / (name + '.png')).write_bytes(b'example image bytes')
+        trail = src / 'assets' / 'trail'
+        trail.mkdir()
+        for name in ('map_trail', 'mist_sheet', 'frog_sheet', 'mossbeast_sheet'):
+            (trail / (name + '.png')).write_bytes(b'trail asset')
         for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao', 'map_home'):
             (src / 'assets' / (name + '.webp')).write_bytes(b'webp image bytes')
         (src / 'assets' / 'looks').mkdir()
@@ -399,7 +406,10 @@ process.stdout.write(JSON.stringify([...found]));
     def test_missing_input_fails_without_touching_previous_output(self):
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',
-                   'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/court_south_gate_front.png', 'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
+                   'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/court_south_gate_front.png',
+                   'assets/foot_home_path.png', 'assets/foot_home_gate_front.png',
+                   'assets/trail/map_trail.png', 'assets/trail/mist_sheet.png',
+                   'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/map_home.png', 'assets/map_home.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
@@ -438,6 +448,22 @@ process.stdout.write(JSON.stringify([...found]));
                 result = self.run_build(deploy, tmp)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(sentinel.read_text(encoding='utf-8'), 'previous output')
+
+    def test_index_cache_bust_queries_are_stripped_for_local_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            (src / 'index.html').write_text(
+                '<link rel="stylesheet" href="css/style.css?v=20261121-play1">'
+                '<script src="lib/phaser.min.js"></script>'
+                '<script src="js/main.js?v=20261121-play1"></script>', encoding='utf-8')
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            html = (deploy / 'site' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('window.ready=true;', html)
+            self.assertIn('<style>', html)
+            self.assertNotIn('href="css/style.css?v=20261121-play1"', html)
+            self.assertIn('src="lib/phaser.min.js"', html)
+            self.assertIn('assets/trail/map_trail.png', {item['file'] for item in json.loads((deploy/'manifest.json').read_text(encoding='utf-8'))})
 
     def test_css_relative_resource_urls_ignore_queries_and_non_local_sources(self):
         with tempfile.TemporaryDirectory() as tmp:

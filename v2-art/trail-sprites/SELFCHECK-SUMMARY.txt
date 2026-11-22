@@ -1,0 +1,13 @@
+林下小径素材包自检摘要  2026-11-21（北京时间）  种子 20261121
+
+小怪包：/workspace/shanzhong-wip-1112-wrapup-20261118/v2-art/trail-sprites/shanzhong-trail-mobs-20261121.zip
+首领包：/workspace/shanzhong-wip-1112-wrapup-20261118/v2-art/trail-sprites/shanzhong-trail-boss-20261121.zip
+小怪总览：/workspace/shanzhong-wip-1112-wrapup-20261118/v2-art/trail-sprites/mobs/preview-mobs-overview.png
+首领总览：/workspace/shanzhong-wip-1112-wrapup-20261118/v2-art/trail-sprites/boss/preview-boss-overview.png
+
+ZIP CRC 与解压对照：通过
+小怪 zip 文件数 7；首领 zip 文件数 5
+
+脚本检查：通过（alpha 边框、帧尺寸、切片不越界、命名、动作齐全、横扫/落石/冲撞/跳砸帧可区分、总览文字与图块无重叠、ZIP CRC 与解压哈希一致）。
+视觉核查需另看两张总览：主体能否认出、与主角比例、边缘是否干净、棋盘格上有无意外底色、动作是否被裁切。
+地图仍是预览，不能称可玩。真机触屏、可行走宽度、按钮遮挡、首领场地闪避空间均未验收。

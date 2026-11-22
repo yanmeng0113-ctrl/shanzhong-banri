@@ -52,7 +52,7 @@ test('home hut is in front of the field; both remain reachable and the exit retu
 
 test('game loads farm before herb and field, and registers home scenes', () => {
  const html = source('index.html'), main = source('js/main.js');
- const position = name => html.indexOf(`src="js/${name}.js"`);
+ const position = name => {const m=html.match(new RegExp('src="js/'+name+'\\.js(?:\\?[^\"]*)?"'));return m?html.indexOf(m[0]):-1};
  assert.ok(position('farm') >= 0 && position('farm') < position('herb'));
  assert.ok(position('herb') < position('field') && position('field') < position('main'));
  assert.ok(position('hut') >= 0 && position('hut') < position('main'));
