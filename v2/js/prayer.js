@@ -1,6 +1,6 @@
 // One local ledger; each inventory change and its matching count are written together.
 const Prayer=(()=>{
- const key='prayer_v1', kinds={plain:'素纸',pine:'折角念笺',cloud:'纸元宝'};
+ const key='prayer_v1', kinds={plain:'素纸',pine:'纸钱',cloud:'元宝'};
  const limits={pine:2,cloud:1}, rel={self:'自己',family:'家人',friend:'朋友',other:'其他'};
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const norm=s=>String(s??'').normalize('NFC').trim().replace(/\s+/gu,' ');
@@ -91,7 +91,7 @@ const PrayerPanel=(()=>{
    kind=sheet;busy=true;fire.dataset.kind=sheet;
    const f=fire.getBoundingClientRect?.(),c=sheetArt.getBoundingClientRect?.();
    if(f&&c){const x=from?.x??c.left+c.width/2,y=from?.y??c.top+c.height/2;fire.style.setProperty('--paper-start-x',(x-f.left-f.width/2)+'px');fire.style.setProperty('--paper-start-y',Math.max(0,y-f.top-21)+'px');fire.style.setProperty('--paper-start-scale',Math.max(1,c.height/24).toFixed(2))}
-   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell(sheet==='cloud'?'已送出一个纸元宝。':'已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered');draw()},1800);
+   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell(sheet==='cloud'?'已送出一个元宝。':'已送出一张祈愿纸。');timer=setTimeout(()=>{busy=false;fire.classList.remove('offered');draw()},1800);
   }
   form.onsubmit=e=>{e.preventDefault();if(!active()||disposed)return;const r=Prayer.choose(name.value,relation.value);if(!r.ok){tell(r.reason);return}set(r.p.id);candle.focus()};
   recent.onchange=()=>{if(!active()||disposed)return;const p=Prayer.list()?.find(x=>String(x.id)===recent.value);if(p){name.value=p.name;relation.value=p.relation;set(p.id);candle.focus()}};
