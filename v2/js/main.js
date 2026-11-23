@@ -386,8 +386,8 @@ const Game={
   if(!Game.assetsReady(files)){if(!w||!w.hero)return;w.target=null;w._navProgress=null;w.hero.setVelocity(0,0);
    // Arcade 物理在场景更新前推进 body，sprite 坐标会在帧末同步；以脚点碰撞体为基准，避免末帧同步被误认作主动走开。
    const anchor=()=>{const p=w.hero.body&&w.hero.body.position;return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:w.hero};
-   const x=anchor().x,y=anchor().y,version=Game._navVersion;
-   Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<2,()=>Game.startMinigame(id),{world:w});return}
+   const x=anchor().x,y=anchor().y,version=Game._navVersion,hot=w.hot;
+   Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<(id==="trail"&&hot?.game===id&&w.hot===hot?6:2),()=>Game.startMinigame(id),{world:w});return}
   Game.clearAssetNotice();Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();if(w)Game.ui.clearToast(w._introToastScope);const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);const tripEl=document.getElementById('trip');if(tripEl)tripEl.classList.add('hidden');sc.sleep('World');sc.run(Game.MG[id])},
  endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();sc.wake('World');
   const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.M.music||w.mapId);w.hot=null;if(w.M.plots)w.drawPlots();if(w.M.fieldBeds)w.drawHomeField()},
