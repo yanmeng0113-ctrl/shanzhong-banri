@@ -48,7 +48,7 @@ function fakeDom(){
  }
  const host=element('div'), doc={createElement:element,getElementById:()=>host,addEventListener:(n,f)=>docEvents[n]=f,removeEventListener:(n,f)=>{if(docEvents[n]===f)delete docEvents[n]}};
  const win={addEventListener:(n,f)=>events[n]=f,removeEventListener:(n,f)=>{if(events[n]===f)delete events[n]}};
- const store=new Map(),ctx=vm.createContext({document:doc,window:win,Store:{read:k=>({ok:true,found:store.has(k),value:store.get(k)}),set:(k,v)=>(store.set(k,v),true)},Tasks:{today:()=> '2026-11-22'},Sfx:{soft(){}},setTimeout:(f,ms)=>(timers.set(++seq,{f,ms}),seq),clearTimeout:i=>timers.delete(i)});
+ const store=new Map(),ctx=vm.createContext({document:doc,window:win,Store:{read:k=>({ok:true,found:store.has(k),value:store.get(k)}),set:(k,v)=>(store.set(k,v),true)},Tasks:{today:()=> '2026-11-22'},Sfx:{soft(){}},performance,setTimeout:(f,ms)=>(timers.set(++seq,{f,ms}),seq),clearTimeout:i=>timers.delete(i)});
  vm.runInContext(src('prayer')+'\nthis.ui=PrayerPanel;this.api=Prayer;',ctx);
  return {host,ctx,events,docEvents,runTimers(){const copy=[...timers.values()];timers.clear();copy.forEach(x=>x.f())}};
 }

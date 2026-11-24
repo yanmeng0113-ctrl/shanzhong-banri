@@ -127,3 +127,10 @@ test('六张地图已缓存时立即打开，关闭后恢复活动',()=>{
  const h=mapSetup('fishing');h.setLoaded(true);h.G.openMap();assert.deepEqual(h.events,[['pause'],['render'],['open']]);assert.equal(h.calls.length,0);assert.equal(h.node('map').classList.contains('hidden'),false);
  h.G.closeMap();assert.deepEqual(h.events.at(-1),['resume','Fishing']);assert.equal(h.node('map').classList.contains('hidden'),true);
 });
+
+test('首次操作提示自行消失不取消正在加载的地图',async()=>{
+ const h=mapSetup();
+ h.node('coach').classList.remove('hidden');h.G.openMap();await flush();
+ h.node('coach').classList.add('hidden');h.pending[0].resolve(true);await flush();
+ assert.equal(h.node('map').classList.contains('hidden'),false);
+});

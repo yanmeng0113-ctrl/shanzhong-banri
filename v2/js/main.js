@@ -261,7 +261,7 @@ const Game={
   const show=()=>{Game.clearAssetNotice();const w=window.__world;if(w)Game.ui.clearToast(w._introToastScope);Game.pauseMinigame('map');$('bag').classList.add('hidden');$('map').classList.remove('hidden');Game.renderMap();Panorama.open();Game._mapOpen=true;
    Panorama.draw()};
   if(Game.assetsReady(files)){show();return}
-  const w=window.__world,mg=Game.mg,version=Game._navVersion,ids=['login','lookPicker','trip','exitConfirm','journal','qian','slip','result','daoGuide','coach','bag','map'];
+  const w=window.__world,mg=Game.mg,version=Game._navVersion,ids=['login','lookPicker','trip','exitConfirm','journal','qian','slip','result','daoGuide','bag','map'];
   const layers=ids.map(id=>$(id).classList.contains('hidden')),dialog=Dialog.open;
   Game.pauseMinigame('map');if(!mg&&w&&w.hero)w.hero.setVelocity(0,0);
   const valid=()=>Game.started&&window.__world===w&&Game.mg===mg&&Game._navVersion===version&&Dialog.open===dialog&&ids.every((id,i)=>$(id).classList.contains('hidden')===layers[i]);

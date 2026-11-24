@@ -1,4 +1,4 @@
-// Zeno P1（Z5–Z8）+ 回归：结果反馈、道观入口、观星台白天、去掉「占位」；撞钟/静坐/八段锦/丹房/古琴/今日一句/米白袍。
+// Zeno P1（Z5–Z8）+ 回归：结果反馈、道观入口、观星台白天、去掉「占位」；撞钟/静坐/八段锦/丹房/祈愿亭/今日一句/米白袍。
 // node run_fix1112_p1.js [baseURL]
 // 截图 shots/fix-1112-*-{desktop,short375x667,mobile}.png
 const path=require('path');
@@ -11,7 +11,7 @@ const fs=require('fs');
 fs.mkdirSync(OUT,{recursive:true});
 const REPORT=path.join(OUT,PRE+'p1-report.json');
 console.log('REPORT',REPORT);
-const report={ok:false,contractVersion:'p1-lazy-assets-v2',okMeaning:'ok 表示新的按需加载功能契约，绝不表示原固定 800ms P1 通过；既有失败不被覆盖。',priorOriginalP1Ok:false,priorFailureReference:'candidate-map-fixture-1794913077057-1794913303363-p1-report.json',legacyProbeMeaning:'仅为本次迁移序列中的旧 800ms 时点样本及旧 reg 断言；新增等待会改变后续缓存/时序，不能重算历史原 P1。',legacyTimingOk:null,legacyOriginalAssertionOk:null,base:BASE,at:new Date().toISOString(),completedViewports:[],fixture:'隔离 dev 测试档；保留原场景/种子/活动操作。直接重启前仅用 Game.waitForAssets(mapAssets(map)) 准备该地图，单列资源与场景前置耗时；不预载活动或鱼纹理。reg 保留旧 800ms probe，新增首次调用起 10 秒的本次 create/active/当前实例与面板契约；Z8 zen 同样严格等待本次活动。面板就绪仅指当前活动入口标题/信息可见，不证明异步唱诵或文本已加载。原 Chromium autoplay 放宽参数仅用于功能回归，不证明首次点击音频限制、真机或听感。requestfailed 另列，功能通过不代表网络全净。'};
+const report={ok:false,contractVersion:'p1-prayer-entry-v3',okMeaning:'ok 表示新的按需加载功能契约，绝不表示原固定 800ms P1 通过；既有失败不被覆盖。',priorOriginalP1Ok:false,priorFailureReference:'candidate-map-fixture-1794913077057-1794913303363-p1-report.json',legacyProbeMeaning:'仅为本次迁移序列中的旧 800ms 时点样本及旧 reg 断言；新增等待会改变后续缓存/时序，不能重算历史原 P1。',legacyTimingOk:null,legacyOriginalAssertionOk:null,base:BASE,at:new Date().toISOString(),completedViewports:[],fixture:'隔离 dev 测试档；保留原场景/种子/活动操作。直接重启前仅用 Game.waitForAssets(mapAssets(map)) 准备该地图，单列资源与场景前置耗时；不预载活动或鱼纹理。reg 保留旧 800ms probe，新增首次调用起 10 秒的本次 create/active/当前实例与面板契约；Z8 zen 同样严格等待本次活动。面板就绪仅指当前活动入口标题/信息可见，不证明异步唱诵或文本已加载。原 Chromium autoplay 放宽参数仅用于功能回归，不证明首次点击音频限制、真机或听感。requestfailed 另列，功能通过不代表网络全净。'};
 let activeBrowser=null,activeContext=null,activePage=null,activeResult=null;
 const writeReport=()=>fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
 const refreshLegacySummary=()=>{for(const key of ['legacyTimingOk','legacyOriginalAssertionOk']){const values=(report.selectedViewports||[]).map(name=>report[name]?.[key]);report[key]=values.includes(false)?false:values.length&&values.every(v=>v===true)?true:null}};
@@ -88,13 +88,13 @@ const refreshLegacySummary=()=>{for(const key of ['legacyTimingOk','legacyOrigin
   };
   const startTrackedActivity=async id=>{
    await pg.evaluate(({id,stage})=>{
-    const titles={bell:'钟亭 · 撞钟',zen:'禅堂 · 打坐听唱诵',taiji:'当院晨练 · 八段锦（简化）',dan:'丹房 · 煮茶缝香囊',qin:'琴亭 · 抄经 / 抚琴'};
+    const titles={bell:'钟亭 · 撞钟',zen:'禅堂 · 打坐听唱诵',taiji:'当院晨练 · 八段锦（简化）',dan:'丹房 · 煮茶缝香囊',qin:'青崖小观 · 祈愿亭'};
     const scene=Game.game.scene.getScene(Game.MG[id]),originalCreate=scene.create;
     const record={id,stage,expectedTitle:titles[id],budgetMs:10000,createCompleted:false,outcome:null};
     window.__p1ActivityAttempt={record};
     const log=(event,extra)=>__p1ActivityTimeline.push({event,extra,t:performance.now(),wall:Date.now()});
     const sample=()=>{const panel=document.getElementById('mg'),rect=panel?.getBoundingClientRect(),title=document.getElementById('mgTitle')?.innerText||'',info=document.getElementById('mgInfo')?.innerText||'';
-     const state={elapsedMs:performance.now()-record.startedAt,mg:Game.mg,title,info,hasZhanwei:document.body.innerText.includes('占位'),createCompleted:record.createCompleted,sceneActive:scene.scene.isActive(),instanceCurrent:window['__'+id]===scene,panelVisible:!!panel&&!panel.classList.contains('hidden')&&rect.width>0&&rect.height>0,contentLoadState:scene._dataLoadState||scene._chantLoadState||null};
+     const state={elapsedMs:performance.now()-record.startedAt,mg:Game.mg,title,info,hasZhanwei:document.body.innerText.includes('占位'),createCompleted:record.createCompleted,sceneActive:scene.scene.isActive(),instanceCurrent:id==='qin'?Game.game.scene.getScene(Game.MG.qin)===scene&&!!panel?.querySelector('.paper-prayer'):window['__'+id]===scene,panelVisible:!!panel&&!panel.classList.contains('hidden')&&rect.width>0&&rect.height>0,contentLoadState:scene._dataLoadState||scene._chantLoadState||null};
      state.ready=state.createCompleted&&state.sceneActive&&state.instanceCurrent&&state.mg===id&&state.panelVisible&&title===record.expectedTitle&&!!info.trim();return state;
     };
     window.__p1ActivitySample=sample;
@@ -259,7 +259,7 @@ const refreshLegacySummary=()=>{for(const key of ['legacyTimingOk','legacyOrigin
   R.dao.map=await pg.evaluate(()=>{
     const body=document.getElementById('mapBody').innerText;
     const acts=[...document.querySelectorAll('#mapBody .mpAct')].map(b=>({t:b.innerText,map:b.dataset.map,hot:b.dataset.hot,tag:b.tagName}));
-    return {body,acts,hasTaiji:acts.some(a=>a.hot==='taiji'),hasHerb:acts.some(a=>a.hot==='herb'),hasStar:acts.some(a=>a.hot==='star'),hasDan:acts.some(a=>a.hot==='dan'),hasQin:acts.some(a=>a.hot==='qin')};
+    return {body,acts,hasTaiji:acts.some(a=>a.hot==='taiji'),hasHerb:acts.some(a=>a.hot==='herb'),hasStar:acts.some(a=>a.hot==='star'),hasDan:acts.some(a=>a.hot==='dan'),hasQin:acts.some(a=>a.hot==='qin'&&a.t.includes('点烛送纸'))};
   });
   R.shots.daoMap=await shot('z6-dao-map');
   // 点「跟道长做八段锦」应自动走并开始
@@ -268,7 +268,7 @@ const refreshLegacySummary=()=>{for(const key of ['legacyTimingOk','legacyOrigin
   R.dao.wentTaiji=await pg.evaluate(()=>({mg:Game.mg,title:document.getElementById('mgTitle')&&document.getElementById('mgTitle').innerText,map:$('map').classList.contains('hidden')}));
   R.shots.daoGoTaiji=await shot('z6-dao-go-taiji');
   await mgExit();
-  R.dao.okFlag=!!(R.dao.guide.open&&R.dao.guideAfter&&R.dao.near.bangOn.length&&R.dao.map.hasTaiji&&R.dao.map.hasHerb&&R.dao.map.hasStar&&R.dao.map.hasDan&&R.dao.map.hasQin);
+  R.dao.okFlag=!!(R.dao.guide.open===false&&R.dao.guideAfter&&R.dao.near.bangOn.length&&R.dao.map.hasTaiji&&R.dao.map.hasHerb&&R.dao.map.hasStar&&R.dao.map.hasDan&&R.dao.map.hasQin);
 
   // ================= Z7 观星台白天 =================
   stage('Z7-star-day');

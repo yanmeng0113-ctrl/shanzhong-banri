@@ -29,3 +29,5 @@ reg 新功能契约从首次 `Game.startMinigame(id)` 调用起计 10 秒，包�
 报告和终端同时显著输出新功能 `ok`、本次 `legacyTimingOk`、`legacyOriginalAssertionOk` 和 `priorOriginalP1Ok=false`；JSON 报告另保留历史失败引用。新功能通过不能称为“原 P1 全通过”。`activityAttempts` 和按文档分组的 `activityTimeline` 保存 create/就绪、wait/cancel/filecomplete 时序，供区分本次加载和后续操作，不为历史失败补造原因。
 
 P1 保留原 Chromium autoplay 放宽参数，只用于功能回归，不验证首次点击限制、真实手机音频或听感。失败时立即停止后续视口，报告保留已有结果、当前阶段/视口、console、`requestfailed`、当刻场景/纹理/加载状态和截图，并在 `finally` 关闭浏览器。功能通过不代表没有网络失败，应另读 `requestfailed` 与 `strictNetworkClear`。这项地图 fixture 修复不能证明历史 10 秒超时的具体原因。
+
+P1 的 `p1-prayer-entry-v3` 按现行道观入口验收。首次进道观时引导卡自动收起，仍可从地图点击「点烛送纸」。活动须进入当前 Qin 场景、显示祈愿亭标题与供物面板。旧版要求的古琴标题已退出产品。活动加载时限、800ms 样本及历史结果均保留。

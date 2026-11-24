@@ -69,9 +69,12 @@ const PrayerPanel=(()=>{
   let id=null,lit=false,busy=false,gesture=null,suppress=false,timer=null,disposed=false,kind='plain',burnAt=0,burnRemaining=0;
   const canAct=()=>!disposed&&id!==null&&active()&&!ledger.open;
   function disarm(){gesture=null}
- function finishPaper(){timer=null;burnRemaining=0;busy=false;fire.classList.remove('offered');draw()}
- function armPaper(ms){burnRemaining=ms;burnAt=Date.now();timer=setTimeout(finishPaper,ms)}
- function onVisibility(){disarm();if(!busy)return;if(document.hidden&&timer!==null){clearTimeout(timer);timer=null;burnRemaining=Math.max(0,burnRemaining-(Date.now()-burnAt))}else if(!document.hidden&&timer===null)armPaper(burnRemaining)}
+ function finishPaper(){
+  const offering=Prayer.kinds[kind];timer=null;burnRemaining=0;busy=false;
+  fire.classList.remove('offered');draw();tell(offering+'已化作余烬。');
+ }
+ function armPaper(ms){burnRemaining=ms;burnAt=performance.now();timer=setTimeout(finishPaper,ms)}
+ function onVisibility(){disarm();if(!busy)return;if(document.hidden&&timer!==null){clearTimeout(timer);timer=null;burnRemaining=Math.max(0,burnRemaining-(performance.now()-burnAt))}else if(!document.hidden&&timer===null)armPaper(burnRemaining)}
  window.addEventListener('blur',disarm);document.addEventListener('visibilitychange',onVisibility);
  function tell(t){status.textContent=t}
   function row(p){return '木鱼 '+p.hits+' 下 · 送纸 '+p.papers+' 张'}
@@ -86,11 +89,11 @@ const PrayerPanel=(()=>{
    const p=people?.find(x=>x.id===id);
    form.hidden=!!p;panel.hidden=!p;
    if(!p){const greeting=make('option','选一位已有对象');greeting.value='';recent.replaceChildren(greeting);for(const q of people||[]){const o=make('option',q.name+'（'+Prayer.rel[q.relation]+'）');o.value=String(q.id);recent.append(o)}recent.hidden=!(people?.length)}
-   if(p)current.textContent='为 '+p.name+' 祈福 · '+row(p);
+   if(p)current.textContent='为 '+p.name+'（'+Prayer.rel[p.relation]+'）祈福 · '+row(p);
    candle.disabled=lit;candle.textContent=lit?'烛火已点亮':'点一盏烛';root.classList.toggle('prayer-lit',lit);if(paper)hearth.classList.toggle('prayer-lit',lit);
    if(paper){
-    const left=Prayer.left();if(!left?.[kind])kind='plain';
-    cards.forEach(({k,b,qty})=>{b.disabled=k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+(k==='cloud'?' 件':' 张'):'今日用尽')});burn.disabled=!lit||busy;burn.dataset.kind=kind;burn.classList.toggle('is-sending',busy);sheetGuide.textContent=busy?'正在入炉…':lit?'↑ 上滑送纸':'先点烛';edit.disabled=busy;
+    const left=Prayer.left();if(!busy&&!left?.[kind])kind='plain';
+    cards.forEach(({k,b,qty})=>{b.disabled=busy||k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+(k==='cloud'?' 件':' 张'):'今日用尽')});burn.disabled=!lit||busy;burn.dataset.kind=kind;burn.classList.toggle('is-sending',busy);sheetGuide.textContent=busy?'正在入炉…':lit?'↑ 上滑送纸':'先点烛';edit.disabled=busy;
    }
    for(const {b,show} of more){b.hidden=!!show&&!show();b.disabled=busy}
    secondary.hidden=!more.some(({b})=>!b.hidden);
@@ -101,7 +104,7 @@ const PrayerPanel=(()=>{
    kind=sheet;busy=true;fire.dataset.kind=sheet;
    const f=fire.getBoundingClientRect?.(),c=sheetArt.getBoundingClientRect?.();
    if(f&&c){const x=from?.x??c.left+c.width/2,y=from?.y??c.top+c.height/2;fire.style.setProperty('--paper-start-x',(x-f.left-f.width/2)+'px');fire.style.setProperty('--paper-start-y',Math.max(0,y-f.top-21)+'px');fire.style.setProperty('--paper-start-scale',Math.max(1,c.height/24).toFixed(2))}
-   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell(sheet==='cloud'?'已送出一个元宝。':'已送出一张祈愿纸。');armPaper(1800);
+   fire.classList.add('offered');onPaper();Sfx.soft?.();draw();tell('正在焚化'+Prayer.kinds[sheet]+'…');armPaper(2800);
   }
   form.onsubmit=e=>{e.preventDefault();if(!active()||disposed)return;if(empty()){nameError('请先写下名字或称呼。');return}const r=Prayer.choose(name.value,relation.value);if(!r.ok){tell(r.reason);return}set(r.p.id);candle.focus()};
   recent.onchange=()=>{if(!active()||disposed)return;const p=Prayer.list()?.find(x=>String(x.id)===recent.value);if(p){name.value=p.name;relation.value=p.relation;set(p.id);candle.focus()}};
@@ -116,12 +119,20 @@ const PrayerPanel=(()=>{
   }
   panel.append(current,candle,edit);if(paper)panel.append(burn,types);
   const tail=make('div','','prayer-tail');tail.append(secondary,ledger);root.append(form,err,panel,status,tail);const host=document.getElementById('mg');host.append(root);
+  // iOS can shrink only the visual viewport while its keyboard covers the layout viewport.
+  const viewport=window.visualViewport;
+  function fitKeyboard(){
+   if(!viewport)return;
+   const inset=viewport.scale===1?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;
+   host.style.setProperty('--keyboard-inset',inset+'px');
+  }
+  viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);fitKeyboard();
   let resize=null;
   const align=()=>{const card=root.getBoundingClientRect?.(),screen=host.getBoundingClientRect?.();if(card&&screen){const a=stageAnchor?.(),near=card.left<=screen.left+screen.width/2&&card.right>=screen.left+screen.width/2;hearth.style.left=a?(a.x-screen.left)+'px':'50%';hearth.style.top=(a?Math.max(78,Math.min(a.y-screen.top-48,near?card.top-screen.top-60:screen.height-76)):Math.max(84,card.top-screen.top-76))+'px'}};
   if(paper){host.append(hearth);align();if(typeof ResizeObserver==='function'){resize=new ResizeObserver(align);resize.observe(root);resize.observe(host)}}
   root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('keydown',e=>e.stopPropagation());
   set(null);
-  return {get subject(){return canAct()?id:null},draw,tell,needsSubject(t){if(id===null&&!ledger.open){nameError(t)}else if(ledger.open)tell('先收起本机祈福记录，再继续。')},mountHint:()=>name.focus(),close(){disposed=true;clearTimeout(timer);window.removeEventListener('blur',disarm);document.removeEventListener('visibilitychange',onVisibility);resize?.disconnect();hearth.remove();root.remove()}};
+  return {get subject(){return canAct()?id:null},draw,tell,needsSubject(t){if(id===null&&!ledger.open){nameError(t)}else if(ledger.open)tell('先收起本机祈福记录，再继续。')},mountHint:()=>name.focus(),close(){disposed=true;clearTimeout(timer);window.removeEventListener('blur',disarm);document.removeEventListener('visibilitychange',onVisibility);viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);host.style?.removeProperty('--keyboard-inset');resize?.disconnect();hearth.remove();root.remove()}};
  }
  return {open};
 })();

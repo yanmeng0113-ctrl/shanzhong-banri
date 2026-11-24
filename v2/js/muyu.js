@@ -36,7 +36,7 @@ class MuyuScene extends Phaser.Scene{
   this.mallet=this.add.image(this.mx+42,this.my+12,'spr_mallet').setOrigin(.88,.9).setFlipX(true).setAngle(this.MAL_UP=36).setDepth(5);
   this.tweens.add({targets:this.mallet,angle:this.MAL_UP+4,duration:1400,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   this.target=this.add.circle(this.mx,this.my,25).setStrokeStyle(1,0xfff3d6,.35);
-  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
+  this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.cameras.main.fadeIn(400,10,8,6);Sfx.setMuyuOnly(false);Sfx.stopAmbient();Sfx.music('muyu');
   this._closed=false;this._nextCountsRefresh=0;
   this.sub=document.getElementById('subtitle');
@@ -48,9 +48,28 @@ class MuyuScene extends Phaser.Scene{
   this.input.on('pointerdown',p=>{if(Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p);if(this.hitTong(w.x,w.y)){Slips.draw();return}if(this.muyu.getBounds().contains(w.x,w.y))this.strike()});
   this.input.keyboard.on('keydown-SPACE',event=>{if(!event.repeat&&!/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target?.tagName||''))this.strike()});
   Game.ui.room?.('hall');window.__muyu=this;this.refreshCounts();
+  this.fit();
+  if(typeof ResizeObserver==='function'){
+   this.roomObserver=new ResizeObserver(()=>this.fit());
+   for(const el of document.querySelectorAll('#mg,#mgTop,#mgInfo,#mgMusicStatus,.prayer-panel'))this.roomObserver.observe(el);
+  }
  }
- fit(){Game.fitRoom(this,{top:82,bottom:235,side:true,color:'#281e18'})}
- cleanup(){Game.ui.room?.('');this._closed=true;this.prayer?.close();this.prayer=null;MuyuCounts.snapshot();this.sub.replaceChildren();Sfx.setMuyuOnly(false)}
+ fit(){
+  const canvas=this.game.canvas.getBoundingClientRect(), panel=document.querySelector('#mg .prayer-panel');
+  if(!panel||!canvas.width||!canvas.height)return;
+  const card=panel.getBoundingClientRect(), info=document.getElementById('mgInfo').getBoundingClientRect();
+  const split=card.left>canvas.left+canvas.width*.45;
+  const top=Math.max(0,info.bottom-canvas.top)+3;
+  const right=split?card.left-canvas.left-6:canvas.width;
+  const bottom=(split?canvas.height:card.top-canvas.top)-3;
+  const sx=this.scale.width/canvas.width,sy=this.scale.height/canvas.height;
+  const zoom=Math.max(.01,Math.min(right*sx/this.W,(bottom-top)*sy/this.H));
+  const cam=this.cameras.main;
+  cam.setBackgroundColor('#281e18');cam.setZoom(zoom);
+  cam.centerOn(this.W/2+(this.scale.width-right*sx)/(2*zoom),
+               this.H/2+(this.scale.height-(top+bottom)*sy)/(2*zoom));
+ }
+ cleanup(){this.roomObserver?.disconnect();Game.ui.room?.('');this._closed=true;this.prayer?.close();this.prayer=null;MuyuCounts.snapshot();this.sub.replaceChildren();Sfx.setMuyuOnly(false)}
  refreshCounts(view=MuyuCounts.snapshot()){
   this._countsDate=view.date;
   const failed=Sfx.musicId==='muyu'&&Sfx.recordedMusic?.status==='error';
@@ -86,9 +105,9 @@ class MuyuScene extends Phaser.Scene{
   g.fillStyle(0xc4a06a,1).fillRoundedRect(this.tx-10,this.ty-26,20,8,2);
   g.lineStyle(1,0x5a3820,1).strokeRoundedRect(this.tx-12,this.ty-28,24,54,4);
   for(let i=0;i<5;i++){g.lineStyle(1,0xe8d2a0,.95);const a=-.25+i*.13;g.lineBetween(this.tx+Math.sin(a)*4,this.ty-38-i,this.tx+Math.sin(a)*3,this.ty-26)}
-  this.add.text(this.tx,this.ty+36,'求签',{fontSize:'9px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:1},resolution:8}).setOrigin(.5).setDepth(7);
+  this.add.text(this.tx,this.ty+36,'求签',{fontSize:'14px',color:'#fff3d6',backgroundColor:'#3a2c22',padding:{x:3,y:1},resolution:8}).setOrigin(.5).setDepth(7);
   const mark=this.add.text(this.tx,this.ty-48,'！',{fontSize:'12px',color:'#ffd896',stroke:'#2b1d16',strokeThickness:3,resolution:8}).setOrigin(.5).setDepth(8);
   this.tweens.add({targets:mark,y:mark.y-3,alpha:.6,duration:800,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
  }
- hitTong(x,y){return Math.abs(x-this.tx)<22&&y>this.ty-50&&y<this.ty+40}
+ hitTong(x,y){return Math.abs(x-this.tx)<22&&y>this.ty-50&&y<this.ty+48}
 }
