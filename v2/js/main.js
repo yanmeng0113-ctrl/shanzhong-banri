@@ -481,6 +481,9 @@ document.addEventListener('visibilitychange',()=>{const sc=Game.game?.scene,w=wi
 window.addEventListener('resize',()=>{if(Game._mapOpen&&!document.hidden)Panorama.draw()});
 window.setInterval(()=>{if(document.hidden)return;if(Game.started)Dao.recoverPending();Game.refreshDailyViews();Game.queueJournal();Game.ui.refreshMusic()},1000);
 // —— Phaser 启动 ——
-Game.game=new Phaser.Game({type:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
+// Touch WebKit can keep a live WebGL context but stop presenting frames after a viewport resize.
+const touchWebKit=(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)&&/AppleWebKit/.test(navigator.userAgent)&&
+ !/(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent);
+Game.game=new Phaser.Game({type:touchWebKit?Phaser.CANVAS:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
  scale:{mode:Phaser.Scale.RESIZE,parent:'game',width:'100%',height:'100%'},physics:{default:'arcade'},
  scene:[BootScene,WorldScene,FishingScene,MuyuScene,BellScene,SweepScene,CopyScene,ZenScene,RainScene,TaijiScene,HerbScene,FieldScene,HutScene,DanScene,StarScene,QinScene,JingshiScene,TrailScene]});
