@@ -2,7 +2,7 @@
 
 面向想片刻放松的成年人的治愈系网页小游戏。场景是原创虚构的「云栖小院」和「青崖小观」，不是任何真实寺观。玩家在可走的地图上走动，可以打坐、抄经、钓鱼、抚琴等；只讲放松，不算命、不谈功德、不承诺疗效。
 
-- **当前线上（v2）**：[https://yunqi-shanzhong-v2.vercel.app/](https://yunqi-shanzhong-v2.vercel.app/)（Vercel 项目名 `yunqi-shanzhong-v2`）
+- **开始游戏（v2）**：[国内优先入口](https://yunqi-shanzhong-v2-play.pages.dev/) · [Vercel 入口](https://yunqi-shanzhong-v2.vercel.app/)。两个入口的存档分别保存在各自站点；换入口前可先在行囊导出存档。
 - **GitHub**：本仓库（必须保持 **private**）
 - **box 路径**：`/workspace/healing-temple/`
 - **Google Drive 备份**（截图、第三方原始素材、未入库的美术原图；**不要设公开分享**）：[https://drive.google.com/drive/folders/1rN-fusMgq6dq33WlvZLSrKo2G8OGP-Pn](https://drive.google.com/drive/folders/1rN-fusMgq6dq33WlvZLSrKo2G8OGP-Pn)
