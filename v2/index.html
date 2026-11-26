@@ -112,6 +112,8 @@
     <div class="tag">云栖小院 · 走走、听听、坐一会儿</div>
     <progress id="loadProgress" max="100" value="0" aria-label="游戏加载进度"></progress>
     <div id="loadStatus" role="status" aria-live="polite">正在准备山中风景…</div>
+    <button id="loadRetry" type="button" hidden>重试未完成的素材</button>
+    <button id="loadReload" type="button" hidden onclick="location.reload()">重新载入游戏文件</button>
     <label for="nick">给自己取个昵称</label>
     <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
     <div class="err" id="nickErr" role="status" aria-live="polite"></div>
@@ -140,14 +142,14 @@
   </div>
 </div>
 <footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
-<script src="js/ui-safety.js"></script>
 <script>
 (function(){
- function fail(){window.__scriptLoadFailed=true;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面';const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='暂时无法进入';document.getElementById('startFresh').disabled=true}
+ function fail(){window.__scriptLoadFailed=true;document.getElementById('loadRetry').hidden=true;document.getElementById('loadReload').hidden=false;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面';const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='暂时无法进入';document.getElementById('startFresh').disabled=true}
  window.__reportScriptLoadFailure=fail;
  window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src)fail()},true);
 })();
 </script>
+<script src="js/ui-safety.js"></script>
 <script src="lib/phaser.min.js"></script>
 <script>if(!window.Phaser)window.__reportScriptLoadFailure();</script>
 <script src="js/store.js"></script>

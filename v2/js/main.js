@@ -1,11 +1,20 @@
 // 启动、登录、HUD、山中记、小游戏切换。
-// 世界公共道具和四种行走预览在首屏加载；地图和活动大图按需准备。
+// 首屏只准备入口地图的可见道具和四种行走预览；其他道具随地图/活动准备。
+const propAssets=keys=>[...new Set(keys)].map(key=>({key,url:'assets/spr/'+(key.startsWith('spr_')?key.slice(4):key==='npc_monk'?'monk':key==='npc_master'?'master':key==='npc_daozhang'?'daozhang_npc':key)+'.png'}));
+const gardenAssets=()=>propAssets(['spr_h_seed','spr_h_young','spr_h_mint','spr_h_ju','spr_h_ai','spr_h_jyh']);
 const mapAssets=id=>{
  const key=MAPS[id]&&MAPS[id].key;if(!key)return [];
  const files=[{key,url:'assets/'+key+'.webp',fallback:'assets/'+key+'.png'}];
  if(id==='court')files.push({key:'court_south_gate_front',url:'assets/court_south_gate_front.png'});
  if(id==='east')files.push({key:'east_ginkgo_front',url:'assets/east_ginkgo_front.png'});
  if(id==='foot')files.push({key:'foot_home_path',url:'assets/foot_home_path.png'},{key:'foot_home_gate_front',url:'assets/foot_home_gate_front.png'});
+ // WorldScene consumes these textures directly when creating the destination.
+ const map=MAPS[id],keys=(map.props||[]).map(p=>p.key);
+ keys.push(...(map.leafFall?.keys||[]));
+ for(const n of map.npcs||[]){const npc=typeof Dialog!=='undefined'&&Dialog.NPC[n.id];if(npc){keys.push(npc.tex);if(npc.cat)keys.push('cat_sit','cat_lie')}}
+ files.push(...propAssets(keys));
+ // Existing saves may already contain mature plants of any herb.
+ if(map.plots||map.fieldBeds)files.push(...gardenAssets());
  return files;
 };
 const activityAssets=id=>{
@@ -19,6 +28,9 @@ const activityAssets=id=>{
  if(id==='herb'||id==='taiji')files.push(mapAssets('dao')[0]);
  if(id==='fishing')FISH.forEach(f=>files.push({key:'fish_'+f.id,url:'assets/fish/fish_'+f.id+'.png'}));
  if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:56,frameHeight:56}});
+ const props={muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
+ files.push(...propAssets(props.map(k=>'spr_'+k)));
+ if(id==='herb'||id==='field')files.push(...gardenAssets());
  if(id==='trail'){
   files.push({key:'trail_map',url:'assets/trail/map_trail.png'});
   files.push({key:'trail_mist',url:'assets/trail/mist_sheet.png',type:'spritesheet',frameConfig:{frameWidth:64,frameHeight:64}});
@@ -36,27 +48,19 @@ class BootScene extends Phaser.Scene{
     retried.add(file.key);const mode=this.load.imageLoadType;this.load.imageLoadType='HTMLImageElement';
     this.load.image(file.key,'assets/'+file.key+'.png');this.load.imageLoadType=mode;return
    }
-   window.__assetErrors.push(file.key);document.getElementById('loadStatus').textContent='资源未能载入，请检查网络后刷新页面'
+   window.__assetErrors.push(file.key);document.getElementById('loadStatus').textContent='资源未能载入，请点重试补齐素材'
   };this.load.on('loaderror',this._bootLoadError);
   const w=this.scale.width,h=this.scale.height;const t=this.add.text(w/2,h/2,'载入中…',{fontSize:'14px',color:'#c9bda2'}).setOrigin(.5);this._bootText=t;
   this._bootProgress=p=>{t.setText('载入中… '+Math.round(p*100)+'%');if(!window.__assetErrors.length&&!window.__scriptLoadFailed)document.getElementById('loadProgress').value=Math.min(99,Math.floor(p*100))};this.load.on('progress',this._bootProgress);
-  // 地图单独使用 img 加载，确保浏览器无法解码 WebP 时也能触发回退。
-  const imageMode=this.load.imageLoadType;this.load.imageLoadType='HTMLImageElement';
   const saved=typeof Game.lastLocation==='function'&&Game.lastLocation(),ids=new Set(['foot']);if(saved)ids.add(saved.map);
-  ids.forEach(id=>{const d=mapAssets(id)[0];if(d)this.load.image(d.key,d.url)});
-  this.load.imageLoadType=imageMode;
-  ids.forEach(id=>mapAssets(id).slice(1).forEach(d=>this.load.image(d.key,d.url)));
-  this.load.image('hero_src','assets/hero_sheet.png');this.load.image('hero_mask','assets/hero_robe_mask.png');
-  Look.choices.forEach(look=>this.load.image('look_'+look.id+'_walk','assets/looks/'+look.id+'_walk.png'));
-  ['bell','ram','muyu','mallet','broom','brush','ink','cushion','fern_pot','leaf_ginkgo','leaf_brown','leaf_bamboo'].forEach(k=>this.load.image('spr_'+k,'assets/spr/'+k+'.png'));
-  ['grass','flower_w','flower_p','rocks','shrub','moss','steps','fern','shoots'].forEach(k=>this.load.image('d_'+k,'assets/spr/d_'+k+'.png'));
-  this.load.image('npc_monk','assets/spr/monk.png');this.load.image('npc_master','assets/spr/master.png');
-  this.load.image('cat_sit','assets/spr/cat_sit.png');this.load.image('cat_lie','assets/spr/cat_lie.png');
-  // 里程碑 4：山脚、道观及其玩法
-  ['jingchuang','xianglu','stove','plot','h_seed','h_young','h_mint','h_ju','h_ai','h_jyh','p_tea','p_sachet','p_herb','p_seed','p_basket'].forEach(k=>this.load.image('spr_'+k,'assets/spr/'+k+'.png'));
-  this.load.image('npc_daozhang','assets/spr/daozhang_npc.png');
+  this._bootFiles=[...ids].flatMap(mapAssets);
+  this._bootFiles.push({key:'hero_src',url:'assets/hero_sheet.png'},{key:'hero_mask',url:'assets/hero_robe_mask.png'});
+  Look.choices.forEach(look=>this._bootFiles.push({key:'look_'+look.id+'_walk',url:'assets/looks/'+look.id+'_walk.png'}));
+  this._bootFiles=[...new Map(this._bootFiles.map(d=>[d.key,d])).values()];
+  for(const d of this._bootFiles){const mode=this.load.imageLoadType;if(d.fallback)this.load.imageLoadType='HTMLImageElement';this.load.image(d.key,d.url);this.load.imageLoadType=mode}
+
  }
- create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);if(this._bootText){if(this._bootText.destroy)this._bootText.destroy();this._bootText=null}if(this.cameras&&this.cameras.main&&this.cameras.main.setVisible)this.cameras.main.setVisible(false);Game.assetGate=AssetGate.create(this);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent='游戏资源未能载入，请检查网络后刷新页面'}else{bar.value=100;status.textContent='准备就绪'}Dao.loadDaily();Game.ui.showLogin(true)}
+ create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);if(this._bootText){if(this._bootText.destroy)this._bootText.destroy();this._bootText=null}if(this.cameras&&this.cameras.main&&this.cameras.main.setVisible)this.cameras.main.setVisible(false);Game.assetGate=AssetGate.create(this);Game.bootFiles=this._bootFiles;if(this.textures?.exists)window.__assetErrors=this._bootFiles.filter(d=>!this.textures.exists(d.key)).map(d=>d.key);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent=window.__scriptLoadFailed?'游戏文件未能载入，请检查网络后重新载入游戏文件':'游戏资源未能载入，请点重试补齐素材'}else{bar.value=100;status.textContent='准备就绪'}Dao.loadDaily();Game.ui.showLogin(true);Game.startupNotice?.()}
 }
 const $=id=>document.getElementById(id);
 const Game={
@@ -78,6 +82,24 @@ const Game={
   hut:'先选纪念品，再点小屋里的位置摆放。',
   field:'先选种子，再点地块；浇水后到次日收获。',
   trail:'左摇杆或点地移动；右侧大按钮或 J 挥杖，K 或 Shift 闪避。看见地上预警先让开，失败不扣纪念。'
+ },
+ startupNotice(){
+  const retry=document.getElementById('loadRetry'),reload=document.getElementById('loadReload');
+  if(retry){retry.hidden=!!window.__scriptLoadFailed||!window.__assetErrors?.length;retry.disabled=!!Game._bootRetry}
+  if(reload)reload.hidden=!window.__scriptLoadFailed;
+ },
+ retryStartup(){
+  if(window.__scriptLoadFailed||!Game.assetGate||!window.__booted)return Promise.resolve(false);
+  if(Game._bootRetry)return Game._bootRetry;
+  const status=$('loadStatus'),bar=$('loadProgress');status.textContent='正在重试未完成的素材…';bar.removeAttribute('value');
+  Game._bootRetry=Promise.resolve().then(()=>Game.assetGate.ensure(Game.bootFiles)).catch(()=>false).then(()=>{
+   window.__assetErrors=Game.bootFiles.filter(d=>!Game.game.textures.exists(d.key)).map(d=>d.key);
+   Game._bootRetry=null;
+   const ok=!window.__assetErrors.length&&!window.__scriptLoadFailed;
+   if(ok){bar.value=100;status.textContent='准备就绪'}else status.textContent=window.__scriptLoadFailed?'游戏文件未能载入，请检查网络后刷新页面':'素材仍未载入，可检查网络后再次重试';
+   Game.ui.showLogin(true);Game.startupNotice();return ok;
+  });
+  Game.startupNotice();return Game._bootRetry;
  },
  assetsReady(files){return files.every(d=>Game.game.textures.exists(d.key))},
  cancelAssetWait(){const p=Game._assetWait;if(!p)return;p.cancelled=true;p.cleanup();if(p.cancel)p.cancel()},
@@ -181,7 +203,7 @@ const Game={
  enter(mode){
   if(window.__scriptLoadFailed){$('nickErr').textContent='游戏文件未能载入，请检查网络后刷新页面';return}
   if(!window.__booted){$('nickErr').textContent='正在准备山中风景，请稍等片刻';return}
-  if(window.__assetErrors&&window.__assetErrors.length){$('nickErr').textContent='资源未能载入，请检查网络后刷新页面';return}
+  if(window.__assetErrors&&window.__assetErrors.length){$('nickErr').textContent='资源未能载入，请点重试补齐素材';return}
   if(mode)Game._entryMode=mode;
   $('loginSaveTools').open=false;
    const n=$('nick').value.trim();if(!n){$('nickErr').textContent='先写个昵称吧（1–12 个字）';return}
@@ -460,6 +482,7 @@ document.addEventListener('mute',e=>{const text=e.detail?'取消静音':'静音'
 $('btnExit').onclick=()=>Game.requestExit();$('mgLeave').onclick=()=>Game.requestExit();$('mgMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('mgMap').onclick=()=>Game.openMap();
 $('mgExit').onclick=e=>{e.stopPropagation();Game.endMinigame()};
 ['act','btnMap','btnBag','btnHelp','btnMute','btnExit','mgExit','mgLeave','mgMap','mgMute','map','coachOk','trip','exitConfirm','lookTools','overlayControls'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
+$('loadRetry').onclick=()=>Game.retryStartup();
 GameSave.init();
 window.addEventListener('pagehide',()=>Game.saveLocation());
 // —— 生命周期：只恢复由本次切后台暂停的场景 ——
