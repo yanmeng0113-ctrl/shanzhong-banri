@@ -33,7 +33,7 @@ class ZenScene extends Phaser.Scene{
   window.__zen=this;
  }
  readyInfo(){const L=this.lesson==='morning'?'早课':'晚课',def=this.lesson==='morning'?'xinjing':'wangsheng',n=SUTRAS.find(s=>s.id===this.sutra).name;return L+(this.sutra===def?'默认':' · 已选')+'《'+n+'》'+(this.man&&this.man.placeholder?' · 程序合成的节奏练习，非真人唱诵':'')+' · 累计静坐 '+Sit.fmt(Sit.total())}
- readyBtns(){return [{id:'sutra',label:'经：'+SUTRAS.find(s=>s.id===this.sutra).name,ghost:true},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},...(this._chantLoadState==='ready'?[{id:'sit',label:'坐上蒲团'}]:this._chantLoadState==='error'?[{id:'retry',label:'重新加载'}]:[])]}
+ readyBtns(){return [{id:'sutra',label:'经：'+SUTRAS.find(s=>s.id===this.sutra).name,ghost:true},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},...(this._chantLoadState==='ready'?[{id:'sit',label:'坐上蒲团'}]:this._chantLoadState==='error'?[{id:'sit',label:'坐上蒲团（无唱诵）'},{id:'retry',label:'重新加载'}]:[])]}
  sitBtns(){return [{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'rise',label:'起身'}]}
  fit(){Game.fitRoom(this,{top:82,bottom:115,color:'#29231b'})}
  async loadChant(){if(this._chantClosed)return;if(this._chantLoadController)this._chantLoadController.abort();if(this.chant)this.chant.stop();
@@ -52,12 +52,12 @@ class ZenScene extends Phaser.Scene{
   if(id==='sit'&&this.state==='ready')this.sitDown();
   if(id==='rise'&&this.state==='sitting')this.rise();
   if(id==='again'&&this.state==='done'){this.state='ready';this.stand.setVisible(true).setAlpha(1).setY(this.sy-6);this.cushion.setVisible(true);this.sit.setVisible(false);Game.ui.mgBtns(this.readyBtns());Game.ui.mgInfo(this.readyInfo())}}
- sitDown(){if(!this.man)return;this.state='sitting';Sfx.soft();Game.ui.mgBtns(this.sitBtns());
+ sitDown(){this.state='sitting';Sfx.soft();Game.ui.mgBtns(this.sitBtns());
   this.tweens.add({targets:this.stand,y:this.sy+2,scaleY:.86,alpha:0,duration:420,ease:'Quad.easeIn',onComplete:()=>{this.stand.setVisible(false).setScale(1);this.cushion.setVisible(false);
    this.sit.setVisible(true).setScale(1.06,.92);this.tweens.add({targets:this.sit,scaleX:1,scaleY:1,duration:260,ease:'Back.easeOut'})}});
-  this.elapsed=0;this.saved=0;Sit.beginSession(this);this.t0=this.time.now;this.chant.setMuted(Sfx.muted);this.time.delayedCall(900,()=>{if(this.state==='sitting')this.chant.play(0)})}
+  this.elapsed=0;this.saved=0;Sit.beginSession(this);this.t0=this.time.now;if(this.chant){this.chant.setMuted(Sfx.muted);this.time.delayedCall(900,()=>{if(this.state==='sitting'&&this.chant)this.chant.play(0)})}}
  commit(){Sit.commitSession(this,'zen')}
- rise(){this.state='done';this.commit();this.chant.stop();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');Sfx.bowl();
+ rise(){this.state='done';this.commit();this.chant&&this.chant.stop();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');Sfx.bowl();
   this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
   Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=Math.round(this.elapsed);
   const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('zen',{quiet:true});
