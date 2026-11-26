@@ -5,9 +5,9 @@ class QinScene extends CopyScene{
  create(data){
   this.free=false;this.prayer=null;
   if(data?.copy){this._paperMode=false;super.create();return}
-  this._paperMode=true;this.W=320;this.H=320;this.add.image(0,0,'bg_qin').setOrigin(0);this.refitRoom(false);
+  this._paperMode=true;const host=document.getElementById('mg');host.classList.add('paper-room');const music=document.getElementById('mgMusicDetails');if(music)music.open=false;this.W=320;this.H=320;this.add.image(0,0,'bg_qin').setOrigin(0);this.refitRoom(false);
   this.fit();this.scale.on('resize',this.fit,this);
-  this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.prayer?.close();this.prayer=null;this._paperMode=false});
+  this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.prayer?.close();this.prayer=null;this._paperMode=false;host.classList.remove('paper-room');if(music)music.hidden=true});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');Sfx.music('dao');
   Game.ui.mgOpen('青崖小观 · 祈愿亭','替自己或牵挂的人送一张祈愿纸。',[]);
   this.prayer=PrayerPanel.open({paper:true,stageAnchor:()=>this.prayerAnchor(),active:()=>this._paperMode&&!Game.ui.blocked(true),onPaper:()=>Tasks.hit('qin_free'),extras:[{label:'抄一句《道德经》',run:()=>this.scene.restart({copy:true})}]});

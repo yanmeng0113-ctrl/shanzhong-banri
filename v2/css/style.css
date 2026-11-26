@@ -473,3 +473,18 @@ body{height:100vh;height:100dvh}
  #hud .btns button{white-space:nowrap}
  #bag .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 }
+
+/* Quiet first entry and a single, current prayer step. */
+#loadProgress[hidden],#loadStatus[hidden],#mgMusicDetails[hidden]{display:none!important}
+#mg.paper-room #mgInfo,#mg.paper-room #activityTip,#mg.paper-room #mgMusicStatus{display:none!important}
+#mgMusicDetails{pointer-events:auto;width:fit-content;max-width:90vw;margin:3px auto;color:#e9d5b1;font-size:11px;background:#241d17dc;border-radius:6px;padding:3px 8px}
+#mgMusicDetails summary{cursor:pointer;text-align:center}#mgMusicDetailText{padding:4px 0}
+.paper-prayer .prayer-status{white-space:nowrap;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:12px}
+.paper-prayer .prayer-current{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapFuture{flex:none;margin:5px 0;color:#c9bda2;font-size:12px}#mapFuture summary,.mapLater summary{cursor:pointer;padding:7px 0}
+#mapFuture #mapLocks{margin-top:4px}#mapSelection{max-height:30%;padding:7px 0 10px;border-bottom:1px solid #8a6f5266}
+#mapSelection .mapLater{margin-top:4px;color:#c9bda2}#mapSelection button{min-height:38px}#mapSelection .mapActivities{margin-top:6px}
+
+.mapZoom{position:static;align-self:flex-end;margin:0 0 5px}
+
+#trip .trip-card p{clear:both}

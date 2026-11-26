@@ -14,11 +14,11 @@ function setup(){
 }
 const flush=()=>new Promise(r=>setImmediate(r));
 test('启动补载共享一次请求，重复失败可再试，成功恢复入口且昵称不变',async()=>{
- const h=setup(),first=h.G.retryStartup(),same=h.G.retryStartup();assert.equal(first,same);assert.equal(h.node('loadRetry').disabled,true);await flush();
+ const h=setup(),first=h.G.retryStartup(),same=h.G.retryStartup();assert.equal(first,same);assert.equal(h.node('loadRetry').disabled,true);assert.equal(h.node('loadProgress').hidden,false);assert.equal(h.node('loadStatus').hidden,false);await flush();
  assert.deepEqual(h.calls[0].files.map(d=>d.key),['hero_src']);h.calls[0].resolve(false);assert.equal(await first,false);
  assert.equal(h.node('enter').disabled,true);assert.match(h.node('loadStatus').textContent,/再次重试/);assert.equal(h.node('nick').value,'保留昵称');
  const next=h.G.retryStartup();await flush();h.loaded.add('hero_src');h.calls[1].resolve(true);assert.equal(await next,true);
- assert.equal(h.node('enter').disabled,false);assert.equal(h.node('loadRetry').hidden,true);assert.equal(h.node('loadProgress').value,100);assert.equal(h.node('nick').value,'保留昵称');
+ assert.equal(h.node('enter').disabled,false);assert.equal(h.node('loadRetry').hidden,true);assert.equal(h.node('loadProgress').value,100);assert.equal(h.node('loadProgress').hidden,true);assert.equal(h.node('loadStatus').hidden,true);assert.equal(h.node('nick').value,'保留昵称');
 });
 test('依赖脚本失败不冒充素材重试，明确显示整页重载入口',async()=>{
  const h=setup();h.c.window.__scriptLoadFailed=true;h.G.startupNotice();assert.equal(h.node('loadRetry').hidden,true);assert.equal(h.node('loadReload').hidden,false);assert.equal(await h.G.retryStartup(),false);assert.equal(h.calls.length,0);

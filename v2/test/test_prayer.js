@@ -75,3 +75,29 @@ test('已有对象可跨活动重选，新的烛火不会继承上一位',()=>{
  recent.value=String(who.id);recent.onchange();assert.equal(id,who.id);assert.equal(lit,false);
  candle.onclick();assert.equal(lit,true);edit.onclick();assert.equal(lit,false);assert.equal(id,null);
 });
+
+
+test('祈愿亭按真实步骤显示单一反馈，最后一件元宝的回执不变成素纸',()=>{
+ const {host,ctx,runTimers}=fakeDom();ctx.ui.open({paper:true});const [form,,actions,status]=host.children[0].children;
+ const [label,relation]=form.children,[current,candle,,burn,types]=actions.children;
+ assert.equal(status.textContent,'');label.children[0].value='小禾<纸>';relation.value='friend';form.onsubmit({preventDefault(){}});
+ assert.equal(status.textContent,'为小禾<纸>点一盏烛。');assert.doesNotMatch(current.textContent,/木鱼|送纸/);
+ candle.onclick();assert.equal(status.textContent,'点一下或上滑，送出这张纸。');types.children.find(x=>x.dataset.kind==='cloud').onclick();
+ burn.onclick();burn.onclick();assert.match(status.textContent,/正在为小禾<纸>焚化元宝/);runTimers();
+ assert.equal(status.textContent,'已为小禾<纸>送出一个元宝，元宝已化作余烬。');assert.equal(ctx.api.list()[0].papers,1);assert.equal(ctx.api.left().cloud,0);
+ runTimers();assert.equal(status.textContent,'');
+});
+
+test('对象切换或关闭时旧余烬提示计时不清掉新对象步骤',()=>{
+ const {host,ctx,runTimers}=fakeDom();const ui=ctx.ui.open({paper:true});const [form,,actions,status]=host.children[0].children;
+ const [label,relation]=form.children,[,candle,edit,burn]=actions.children;label.children[0].value='甲';relation.value='family';form.onsubmit({preventDefault(){}});candle.onclick();burn.onclick();runTimers();
+ edit.onclick();label.children[0].value='乙';form.onsubmit({preventDefault(){}});runTimers();assert.equal(status.textContent,'为乙点一盏烛。');assert.equal(candle.disabled,false);
+ candle.onclick();burn.onclick();const text=status.textContent;ui.close();runTimers();assert.equal(status.textContent,text);assert.equal(ctx.api.list().find(p=>p.name==='乙').papers,1);
+});
+
+
+test('祈愿亭写入失败保持道具和次数，不给成功回执',()=>{
+ const {host,ctx,runTimers}=fakeDom();ctx.ui.open({paper:true});const [form,,actions,status]=host.children[0].children;
+ const [label,relation]=form.children,[,candle,,burn,types]=actions.children;label.children[0].value='小禾';relation.value='family';form.onsubmit({preventDefault(){}});candle.onclick();types.children.find(x=>x.dataset.kind==='cloud').onclick();
+ ctx.Store.set=()=>false;burn.onclick();runTimers();assert.match(status.textContent,/未能保存/);assert.doesNotMatch(status.textContent,/已为|余烬/);assert.equal(ctx.api.list()[0].papers,0);assert.equal(ctx.api.left().cloud,1);assert.equal(burn.disabled,false);
+});

@@ -31,13 +31,13 @@
   <button class="x" data-close="map" aria-label="关闭">×</button>
   <div id="mapControls"><button id="mapMute" type="button" aria-pressed="false">静音</button><button id="mapExit" type="button">离开</button></div>
   <div class="mapTtl">山中地图 <small id="mapSub"></small></div>
+  <div id="mapSelection" aria-live="polite">点选地图中的地点，或从下面选择活动</div>
   <div class="mapGuide">拖动地图 · 滚轮或双指缩放</div>
   <div class="mapZoom"><button id="mapZoomOut" type="button" aria-label="缩小地图">−</button><button id="mapZoomIn" type="button" aria-label="放大地图">＋</button><button id="mapReset" type="button">还原</button></div>
   <div class="mapViewport"><canvas id="mapCv" aria-label="山中全景地图，拖动或缩放查看"></canvas></div>
-  <div id="mapSelection" aria-live="polite">点选地图中的地点，或从下面选择活动</div>
-  <div id="mapLocks" aria-label="小屋和田"><button id="mapLockHut" type="button"></button><button id="mapLockField" type="button"></button></div>
-  <button id="mapDirectoryToggle" type="button" aria-expanded="true" aria-controls="mapBody">收起全部地点</button>
-  <div id="mapBody"></div>
+  <details id="mapFuture"><summary>以后可去 · 家园与田</summary><div id="mapLocks" aria-label="小屋和田"><button id="mapLockHut" type="button"></button><button id="mapLockField" type="button"></button></div></details>
+  <button id="mapDirectoryToggle" type="button" aria-expanded="false" aria-controls="mapBody">展开全部地点</button>
+  <div id="mapBody" class="hidden"></div>
 </div>
 <div id="coach" class="hidden" role="status"><span id="coachTxt"></span><button id="coachOk" type="button" tabindex="-1" hidden>知道了</button></div>
 <div id="trip" class="hidden" role="region" aria-labelledby="tripTitle"><div class="trip-card">
@@ -100,6 +100,7 @@
 <div id="mg" class="hidden">
   <div id="mgTop"><span id="mgTitle"></span><div id="mgControls"><button id="mgMap" type="button">地图</button><button id="mgMute" type="button">静音</button><button id="mgExit">结束活动</button><button id="mgLeave" type="button">离开山中</button></div></div>
   <div id="mgMusicStatus" class="hidden" role="status" aria-live="polite"></div>
+  <details id="mgMusicDetails" hidden><summary>声音信息</summary><div id="mgMusicDetailText"></div></details>
   <div id="mgInfo"></div>
   <div id="activityTip" class="hidden" role="note"></div>
   <div id="subtitle"></div>
@@ -144,7 +145,7 @@
 <footer id="disclaimer">仅供放松，非宗教服务或心理治疗</footer>
 <script>
 (function(){
- function fail(){window.__scriptLoadFailed=true;document.getElementById('loadRetry').hidden=true;document.getElementById('loadReload').hidden=false;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面';const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='暂时无法进入';document.getElementById('startFresh').disabled=true}
+ function fail(){document.getElementById('loadProgress').hidden=false;document.getElementById('loadStatus').hidden=false;window.__scriptLoadFailed=true;document.getElementById('loadRetry').hidden=true;document.getElementById('loadReload').hidden=false;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面';const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='暂时无法进入';document.getElementById('startFresh').disabled=true}
  window.__reportScriptLoadFailure=fail;
  window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src)fail()},true);
 })();

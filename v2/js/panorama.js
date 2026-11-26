@@ -30,13 +30,13 @@
    document.getElementById('mapExit').onclick=()=>{document.getElementById('map').classList.add('hidden');Game._mapOpen=false;Game.exit()};
    document.addEventListener('mute',()=>this.syncMute());
    // Phaser 捕获 Enter/Space；在地图按钮内先处理，避免键盘无法触发原生 click。
-   document.getElementById('map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
+   document.getElementById('map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&(e.target instanceof HTMLButtonElement||e.target.tagName==='SUMMARY')){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   },
   open(){this.selected=null;this._snapshot=null;this.reset();const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
   refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
-   this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next)next.focus({preventScroll:true})}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
+   this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next){const fold=next.closest?.('details');if(fold)fold.open=true;next.focus({preventScroll:true})}}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
-  updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=HomeAccess.remaining(item.id,Robe.days),status=remaining?'再登录 '+remaining+' 天':'已解锁 · 家园入口';b.textContent=(remaining?'🔒 ':'')+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)})},
+  updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=HomeAccess.remaining(item.id,Robe.days),status=remaining?'再登录 '+remaining+' 天':'已解锁 · 家园入口';b.textContent=(remaining?'🔒 ':'')+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)});const future=document.getElementById('mapFuture'),summary=future?.querySelector?.('summary');if(summary){const left=locks.filter(item=>HomeAccess.remaining(item.id,Robe.days)>0).length;summary.textContent=left===2?'以后可去 · 家园与田':left?'家园与田 · 还有待解锁去处':'家园与田 · 均已解锁'}},
   reset(){this.zoom=1;this.ox=0;this.oy=0;this.pointers.clear();this.gesture=null;this.draw()},
   point(e){const r=this.cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}},
   base(){return Math.min(this.cv.clientWidth/W,this.cv.clientHeight/H)*.95},
@@ -63,8 +63,8 @@
    const title=document.createElement('span');title.textContent=item.title+(here?' · 你在这里':been?' · 已到访':' · 还没去过');box.appendChild(title);
    if(!here){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);
     b.onclick=()=>{Sfx.ui();Game.goGuidedHot(item.id,null)}}
-   const list=activities(item.id),marks=Tasks.activitySnapshot();if(list.length){const group=document.createElement('div');group.className='mapActivities';group.setAttribute('aria-label',item.title+'的活动');box.appendChild(group);
-    list.forEach(hot=>{const lock=item.id==='home'&&locks.find(n=>n.id===hot.id),remaining=lock?HomeAccess.remaining(lock.id,Robe.days):0,done=Tasks.hotspotDone(item.id,hot,marks),b=document.createElement('button');b.type='button';b.dataset.activityId=hot.id;b.textContent=hot.label+(remaining?' 🔒 · 再登录 '+remaining+' 天':done?' ✓':'');b.setAttribute('aria-label',item.title+'：'+b.textContent+(remaining?'':here||been?'':'，带我走到活动地点'));group.appendChild(b);
+   const list=activities(item.id),marks=Tasks.activitySnapshot();if(list.length){let later=null;const group=document.createElement('div');group.className='mapActivities';group.setAttribute('aria-label',item.title+'的活动');box.appendChild(group);
+    list.forEach(hot=>{const lock=item.id==='home'&&locks.find(n=>n.id===hot.id),remaining=lock?HomeAccess.remaining(lock.id,Robe.days):0,done=Tasks.hotspotDone(item.id,hot,marks),b=document.createElement('button');b.type='button';b.dataset.activityId=hot.id;b.textContent=hot.label+(remaining?' 🔒 · 再登录 '+remaining+' 天':done?' ✓':'');b.setAttribute('aria-label',item.title+'：'+b.textContent+(remaining?'':here||been?'':'，带我走到活动地点'));if(remaining){if(!later){later=document.createElement('details');later.className='mapLater';const summary=document.createElement('summary');summary.textContent='以后可去';later.appendChild(summary);box.appendChild(later)}later.appendChild(b)}else group.appendChild(b);
      b.onclick=()=>{Sfx.ui();if(lock){if(!HomeAccess.canEnter(lock.id,Robe.days)){this.select(lock);return}Game.goGuidedHot('home',hot.id);return}Game.goMapActivity(item.id,hot.id)};
     })}
   },

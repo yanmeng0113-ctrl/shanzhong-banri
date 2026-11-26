@@ -30,7 +30,7 @@ test('旧档累计不等于今日完成；琴亭映射任一真实琴活动',()=
 });
 test('打开祈愿亭或点烛均不标记送纸，成功送纸后才记录当日活动',()=>{
  let hits=0,config;class CopyScene{constructor(){this.events={once(){}}}}
- const c={CopyScene,Sfx:{ambient(){},music(){}},Tasks:{hit:id=>{if(id==='qin_free')hits++}},PrayerPanel:{open(c){config=c;return {close(){}}}},Game:{ui:{mgOpen(){},blocked:()=>false}}};
+ const c={document:{getElementById:()=>({classList:{add(){},remove(){}}})},CopyScene,Sfx:{ambient(){},music(){}},Tasks:{hit:id=>{if(id==='qin_free')hits++}},PrayerPanel:{open(c){config=c;return {close(){}}}},Game:{ui:{mgOpen(){},blocked:()=>false}}};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/qin.js'),'utf8')+'\nthis.Scene=QinScene;',c);const scene=new c.Scene();Object.assign(scene,{add:{image:()=>({setOrigin(){}})},fit(){},scale:{on(){}},cameras:{main:{fadeIn(){}}}});scene.create();assert.equal(hits,0);assert.equal(config.paper,true);assert.equal(config.onCandle,undefined);config.onPaper();assert.equal(hits,1);
 });
 test('23 条每日任务均映射到现有场景及热点或人物',()=>{

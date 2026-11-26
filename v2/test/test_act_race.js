@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup(){
  const elements={};function element(id){return elements[id]||(elements[id]={listeners:{},classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false},toggle(){},contains(){return this.hidden}},addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)},dispatch(type,event={}){event.stopPropagation=()=>{};(this.listeners[type]||[]).forEach(fn=>fn(event));if(type==='click'&&this.onclick)this.onclick(event)}})}
- const ctx={window:{},document:{getElementById:element},Phaser:{Scene:class{}},Mini:{init(){}},Panorama:{init(){}},Sfx:{ui(){}},console};vm.createContext(ctx);
+ const ctx={window:{},document:{getElementById:element},Phaser:{Scene:class{}},Mini:{init(){}},Panorama:{init(){}},Sfx:{ui(){}},setTimeout(){},console};vm.createContext(ctx);
  const init=source.slice(0,source.indexOf("$('btnMap').onclick="));vm.runInContext(init,ctx);const game=ctx.window.Game;game.started=true;game.cancelTaskGuide=()=>{};game.ui.blocked=()=>!game.started||!!game.mg;
  const calls=[],pond={id:'pond',label:'坐下钓鱼'},cat={id:'npc_amo',label:'摸摸阿墨'},world={mapId:'court',hot:pond,trigger:hot=>calls.push(hot.id)};ctx.window.__world=world;game.ui.setAct(pond);
  return {game,world,pond,cat,calls,button:element('act'),ctx};

@@ -87,6 +87,8 @@ const Game={
   const retry=document.getElementById('loadRetry'),reload=document.getElementById('loadReload');
   if(retry){retry.hidden=!!window.__scriptLoadFailed||!window.__assetErrors?.length;retry.disabled=!!Game._bootRetry}
   if(reload)reload.hidden=!window.__scriptLoadFailed;
+  const ready=!!window.__booted&&!window.__scriptLoadFailed&&!window.__assetErrors?.length&&!Game._bootRetry;
+  const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(bar)bar.hidden=ready;if(status)status.hidden=ready;
  },
  retryStartup(){
   if(window.__scriptLoadFailed||!Game.assetGate||!window.__booted)return Promise.resolve(false);
@@ -168,7 +170,8 @@ const Game={
       else if(Sfx.rainStatus?.mode==='recorded')text='♫ 竹林雨声 · '+(state||'播放中');
       else text=state?'♫ '+state:'背景音乐未播放';
     }
-    ids.forEach(id=>{const el=$(id);if(!el)return;if(el.textContent!==text)el.textContent=text;el.classList.toggle('hidden',!text);el.setAttribute('aria-label',text)})},
+    ids.forEach(id=>{const el=$(id);if(!el)return;if(el.textContent!==text)el.textContent=text;el.classList.toggle('hidden',!text);el.setAttribute('aria-label',text)});
+    const detail=$('mgMusicDetails'),body=$('mgMusicDetailText');if(detail&&body){const paper=$('mg').classList.contains('paper-room');detail.hidden=!paper;body.textContent=text||'背景音乐未播放'}},
   setAct(s){const b=$('act'),p=Game.ui._actPress,g=Game._taskGuide,goal=$('guideDestination');if(p&&(p.guide?p.guide!==g:!!g||p.hot!==s))Game.ui._actPress=null;
     if(!g&&s?.game==='trail')b.classList.add('optional-route');else b.classList.remove('optional-route');
     if(g){$('toast').classList.add('underGuide');const map=MAPS[g.map],key=g.key||'',npc=key.startsWith('npc:')?key.slice(4):null,hot=map&&(map.hotspots||[]).find(h=>h.id===key),person=npc&&typeof Dialog!=='undefined'&&Dialog.NPC&&Dialog.NPC[npc];
@@ -252,8 +255,8 @@ const Game={
  renderTripTasks(view=Tasks.dailyView()){const box=$('tripTasks');box.replaceChildren();Game._tripViewDate=Tasks.today();Game._tripViewVerified=view.verified;
   if(!view.verified){const p=document.createElement('p');p.textContent='今日小事待存档恢复后确认';box.appendChild(p);return}
   view.tasks.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=(t.done?'✓ ':'')+t.name+' · 带我去';b.dataset.id=t.id;b.onclick=()=>{Sfx.ui();Game.closeTrip();Game.goTask(t.id)};box.appendChild(b)})},
- openTrip(){Game.renderTripTasks();$('trip').classList.remove('hidden')},
- closeTrip(){$('trip').classList.add('hidden');$('btnMap').focus?.({preventScroll:true})},
+ openTrip(){Game.renderTripTasks();$('trip').classList.remove('hidden');$('tripSkip').focus?.({preventScroll:true})},
+ closeTrip(){$('trip').classList.add('hidden');setTimeout(()=>{if(Game.started&&!Game.ui.blocked())$('btnMap').focus?.({preventScroll:true})},0)},
  cancelTaskGuide(options={}){const g=Game._taskGuide;if(!g)return false;Game._taskGuide=null;Game._navVersion++;const w=window.__world;
   if(w&&w.target&&w.target.guideToken===g.token){if(options.preservePath)w.target.guideToken=null;else{w.target=null;w._navProgress=null;if(w.hero)w.hero.setVelocity(0,0)}}
   if(w&&w._routeTransition&&w._routeTransition.guideToken===g.token){if(w._routeTransition.timer)w._routeTransition.timer.remove(false);w._routeTransition=null;w.cameras.main.fadeIn(180,20,24,20)}Game.ui.setAct(w&&w.hot);return true},
@@ -441,7 +444,7 @@ $('lookPicker').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')
 document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const modal=!$('exitConfirm').classList.contains('hidden')?$('exitConfirm'):!$('trip').classList.contains('hidden')?$('trip'):!$('journal').classList.contains('hidden')?$('journal'):null;if(!modal)return;const controls=modal===$('journal')?[...$('overlayControls').querySelectorAll('button:not([disabled])')]:[];const list=[...controls,...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),[href],[tabindex]:not([tabindex="-1"])')].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');if(!list.length){e.preventDefault();return}const first=list[0],last=list[list.length-1],active=document.activeElement,inside=modal.contains(active)||controls.includes(active);if(e.shiftKey&&(active===first||!inside)){e.preventDefault();e.stopPropagation();last.focus()}else if(!e.shiftKey&&(active===last||!inside)){e.preventDefault();e.stopPropagation();first.focus()}},true);
 // Phaser 会捕获空格和 Enter；焦点位于游戏界面按钮时只激活该按钮，不把按键传给世界场景。
 // 地图与选角各自已有同样的处理，避免重复触发。
-document.addEventListener('keydown',e=>{const b=e.target;if(!Game.started||!(b instanceof HTMLButtonElement)||b.disabled||b.closest('#map,#lookPicker')||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();if(!e.repeat)b.click()});
+document.addEventListener('keydown',e=>{const b=e.target;if(!Game.started||(!(b instanceof HTMLButtonElement)&&b.tagName!=='SUMMARY')||b.disabled||b.closest('#map,#lookPicker')||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();if(!e.repeat)b.click()});
 $('lookMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('lookExit').onclick=()=>Game.requestExit();
 $('overlayMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('overlayExit').onclick=()=>Game.requestExit();
 const syncOverlayControls=()=>{const visible=id=>!$(id).classList.contains('hidden');
@@ -450,7 +453,7 @@ const syncOverlayControls=()=>{const visible=id=>!$(id).classList.contains('hidd
  const overlay=Game.started&&!blocked&&['bag','qian','slip','result','journal','daoGuide'].some(visible);
  $('overlayControls').classList.toggle('hidden',!overlay);
  // 上层自己的静音和离开接管操作；保留下层布局，但移除下层按钮的可见性与焦点。
- const upper=confirming||look||map||overlay;
+ const upper=confirming||look||map||trip||overlay;
  $('hud').querySelector('.btns').classList.toggle('ui-underlay',upper);
  $('mgControls').classList.toggle('ui-underlay',upper);
   for(const id of ['worldActions','mini']){$(id).classList.toggle('ui-underlay',upper);$(id).inert=upper}

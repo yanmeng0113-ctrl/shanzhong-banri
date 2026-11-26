@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=name=>fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8');
 function setup(days=7,visited=['foot']){
- const els={};function element(id){return els[id]||(els[id]={children:[],dataset:{},classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false},toggle(k,on){this.hidden=on}},replaceChildren(){this.children=[]},append(x){this.children.push(x)},appendChild(x){this.children.push(x)},setAttribute(){}})}
- const document={getElementById:element,createElement:()=>({dataset:{}}),createTextNode:text=>({textContent:text})};
- const c={window:{},document,Phaser:{Scene:class{}},Store:{get:(k,d)=>k==='visited'?visited:k==='coach_done'?1:d,set:(k,v)=>{if(k==='visited')visited=v}},Robe:{days},Tasks:{today:()=> '2026-11-12'},Sfx:{ui(){}},setTimeout(){},console};
+ const els={};function element(id){return els[id]||(els[id]={children:[],dataset:{},classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false},toggle(k,on){this.hidden=on},contains(k){return k==='hidden'?this.hidden:false}},replaceChildren(){this.children=[]},append(x){this.children.push(x)},appendChild(x){this.children.push(x)},setAttribute(){}})}
+ const document={getElementById:element,createElement:tag=>({tag,dataset:{},children:[],appendChild(x){this.children.push(x)},setAttribute(){}}),createTextNode:text=>({textContent:text})};
+ const c={window:{},document,Phaser:{Scene:class{}},Store:{get:(k,d)=>k==='visited'?visited:k==='coach_done'?1:d,set:(k,v)=>{if(k==='visited')visited=v}},Robe:{days},Tasks:{today:()=> '2026-11-12',activitySnapshot:()=>({}),hotspotDone:()=>false},Sfx:{ui(){}},setTimeout(){},console};
  vm.createContext(c);vm.runInContext(source('maps'),c);c.MAPS=c.window.MAPS;c.HomeAccess=c.window.HomeAccess;vm.runInContext(source('minimap'),c);c.Mini=c.window.Mini;c.MiniNextHop=c.window.MiniNextHop;
  vm.runInContext(source('main').split('window.Game=Game;')[0]+'window.Game=Game;',c);c.Game=c.window.Game;c.Game.started=true;
  vm.runInContext(source('panorama'),c);c.Mini.setWorld=()=>{};
@@ -48,4 +48,13 @@ test('小屋热点引导跨日期仍沿用原有取消行为',()=>{
  const {c,world,movements}=setup();world('foot');c.Game.goGuidedHot('home','hut');
  const first=movements.at(-1);c.Tasks.today=()=> '2026-11-13';
  assert.equal(first.options.guard(),false);assert.equal(c.Game._taskGuide,null);
+});
+
+
+test('家园未解锁活动折叠可查询，解锁后恢复主要活动区',()=>{
+ const x=setup(1);x.world('foot');x.c.window.Panorama.select({id:'home',title:'我的家园'});
+ const box=x.element('mapSelection'),later=box.children.find(n=>n.tag==='details');assert(later);assert.equal(later.open,undefined);
+ const locked=later.children.filter(n=>n.dataset.activityId);assert.equal(locked.length,2);locked[0].onclick();assert.match(box.children[0].textContent,/还差 2 天/);assert.equal(x.movements.length,0);
+ x.c.Robe.days=7;x.c.window.Panorama.select({id:'home',title:'我的家园'});assert(!box.children.some(n=>n.tag==='details'));
+ assert.equal(box.children.find(n=>n.className==='mapActivities').children.length,2);
 });
