@@ -124,7 +124,12 @@ const Game={
     if(o.extra)html+='<div class="rx">'+o.extra+'</div>';GameHTML.into($('resTask')).value=html},
   closeResult(){$('result').classList.add('hidden');Game._resultTaskDetails=null;Game._resultLeave=false},
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
-    const saved=Game.lastLocation();$('enter').textContent=saved?'继续上次位置':'从岔路口开始';$('startFresh').classList.toggle('hidden',!saved);document.querySelector('#login h1').textContent='山中半日'},
+    const saved=Game.lastLocation(),failed=window.__scriptLoadFailed||window.__assetErrors?.length;
+    const ready=window.__booted&&!failed;
+    $('enter').disabled=!ready;
+    $('startFresh').disabled=!ready;
+    $('enter').textContent=failed?'暂时无法进入':!ready?'正在加载…':saved?'继续上次位置':'从岔路口开始';
+    $('startFresh').classList.toggle('hidden',!saved);document.querySelector('#login h1').textContent='山中半日'},
   setPlace(p){$('place').textContent='· '+p},
   activityTip(id=Game.mg){const el=$('activityTip');if(!el)return;const text=Game.ACTIVITY_TIPS[id];
     el.textContent='';el.classList.add('hidden');if(!text)return;
@@ -400,7 +405,7 @@ $('startFresh').onclick=()=>Game.enter('fresh');
 Mini.init();
 Panorama.init();
 $('mapExit').onclick=()=>Game.requestExit();
-$('nick').addEventListener('keydown',e=>{if(e.key==='Enter')Game.enter(Game.lastLocation()?'continue':'fresh')});
+$('nick').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('enter').click()});
 $('act').addEventListener('pointerdown',e=>{const w=window.__world,g=Game._taskGuide;Game.ui._actPress=w&&(g||w.hot)?{world:w,map:w.mapId,hot:w.hot,guide:g,pointerId:e.pointerId}:null});
 $('act').addEventListener('pointercancel',e=>{const p=Game.ui._actPress;if(p&&p.pointerId===e.pointerId)Game.ui._actPress=null});
 $('act').onclick=e=>{e.stopPropagation();const p=Game.ui._actPress;Game.ui._actPress=null;const w=window.__world;

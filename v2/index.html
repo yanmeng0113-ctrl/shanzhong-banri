@@ -115,8 +115,8 @@
     <label for="nick">给自己取个昵称</label>
     <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
     <div class="err" id="nickErr" role="status" aria-live="polite"></div>
-    <button id="enter">进入</button>
-    <button id="startFresh" class="hidden" type="button">从岔路口开始</button>
+    <button id="enter" type="button" disabled aria-describedby="loadStatus">正在加载…</button>
+    <button id="startFresh" class="hidden" type="button" disabled>从岔路口开始</button>
     <details id="loginSaveTools" class="save-panel login-save">
       <summary>已有存档？恢复上次记录</summary>
       <p>换过设备或网址？把之前复制的存档串粘贴到这里，不需要先取昵称。</p>
@@ -143,7 +143,7 @@
 <script src="js/ui-safety.js"></script>
 <script>
 (function(){
- function fail(){window.__scriptLoadFailed=true;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面'}
+ function fail(){window.__scriptLoadFailed=true;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面';const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='暂时无法进入';document.getElementById('startFresh').disabled=true}
  window.__reportScriptLoadFailure=fail;
  window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src)fail()},true);
 })();
