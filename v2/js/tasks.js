@@ -239,7 +239,18 @@ window.Breath={cycle(sec){const c=((sec%10)+10)%10,inh=c<4,k=inh?c/4:1-(c-4)/6;r
 window.Sit={add(sec,src,daySeconds=sec,day=today()){sec=Math.max(0,Math.round(sec));if(!sec)return;
  sitTotalPending+=sec;sitByPending[src]=(sitByPending[src]||0)+sec;window.Sit.total();window.Sit.by();
  T.trackActivity('sitSeconds',Math.min(sec,Math.max(0,Math.round(daySeconds))),day);Game.renderTasks&&Game.renderTasks()},
- beginSession(scene){scene._sitDay={date:today(),elapsed:0,saved:0}},
+ beginSession(scene){scene._sitDay={date:today(),elapsed:0,saved:0};scene._sitHud=null},
+ updateHud(scene,seconds,prefix,suffix='',note=''){
+  const second=Math.max(0,Math.round(seconds)),hud=scene._sitHud??(scene._sitHud={});
+  // Read cumulative storage at clock boundaries or after persisting the current sit.
+  if(hud.readAt!==second||hud.saved!==scene.saved){
+   hud.readAt=second;hud.saved=scene.saved;hud.stored=Sit.total();
+  }
+  const total=Math.round(hud.stored+scene.elapsed-scene.saved);
+  if(hud.second===second&&hud.total===total&&hud.note===note)return;
+  hud.second=second;hud.total=total;hud.note=note;
+  Game.ui.mgInfo(prefix+Sit.clock(second)+suffix+' · 累计 '+Sit.fmt(total)+note);
+ },
  ensureSession(scene){if(!scene._sitDay)scene._sitDay={date:today(),elapsed:scene.elapsed||0,saved:scene.saved||0};return scene._sitDay},
  commitSession(scene,src){const d=Sit.ensureSession(scene),whole=Math.floor(scene.elapsed-scene.saved+1e-8),daily=Math.floor(d.elapsed-d.saved+1e-8);
   if(whole>0){Sit.add(whole,src,0,d.date);scene.saved+=whole}

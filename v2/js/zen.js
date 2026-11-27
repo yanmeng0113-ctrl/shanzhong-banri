@@ -77,10 +77,11 @@ class ZenScene extends Phaser.Scene{
   this.motes.forEach(p=>{p.x+=p.vx*s;p.y+=p.vy*s;p.alpha=.25+.25*Math.sin(t/700+p.x);if(p.y<20){p.y=220;}});
   if(this.state!=='sitting')return;
   if(Sit.advanceSession(this,s*(this.fast?60:1),'zen')+1e-8>=60)Tasks.hit('zen');
-  Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+' · 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved));
+  Sit.updateHud(this,this.elapsed,'静坐中 ');
   {const B=Breath.cycle(this.elapsed),inh=B.inh,e=B.e,r=16+e*22;this.breathE=e;this.sit.setScale(1+e*.015,1+e*.04);
   if(this.breathOn){
    this.ring.setVisible(true).setRadius(r).setStrokeStyle(1.5,0xffe9bf,.35+.45*e);this.ringGlow.setVisible(true).setRadius(r).setAlpha(.04+.08*e);
-   this.breathTxt.setText(inh?'吸 ……':'呼 ……').setY(this.sy-50-e*18);
+   const label=inh?'吸 ……':'呼 ……';if(this.breathTxt.text!==label)this.breathTxt.setText(label);
+   this.breathTxt.setY(this.sy-50-e*18);
    const ph=inh?'in':'out';if(ph!==this._ph){this._ph=ph;Sfx.breath(inh)}}}}
 }

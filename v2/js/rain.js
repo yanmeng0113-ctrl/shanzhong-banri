@@ -76,6 +76,6 @@ class RainScene extends Phaser.Scene{
   {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600);this.breathE=B.e;this.hero.setScale(1+B.e*.015,1+B.e*(this.state==='sitting'?.04:.015))}
   if(this.state!=='sitting')return;
   if(Sit.advanceSession(this,s*(this.fast?60:1),'rain')+1e-8>=60)Tasks.hit('rain');
-  if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved)+this.soundNote());if(left<=0)this.end(true)}
-  else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+Sit.fmt(Sit.total()+this.elapsed-this.saved)+this.soundNote())}
+  if(this.target){const left=this.target-this.elapsed;if(left<=0)this.end(true);else Sit.updateHud(this,left,'静坐中 · 还剩 ','',this.soundNote())}
+  else Sit.updateHud(this,this.elapsed,'静坐中 ','（不限时）',this.soundNote())}
 }

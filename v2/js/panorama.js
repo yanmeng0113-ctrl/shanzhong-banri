@@ -29,10 +29,17 @@
    document.getElementById('mapMute').onclick=()=>Sfx.setMuted(!Sfx.muted);
    document.getElementById('mapExit').onclick=()=>{document.getElementById('map').classList.add('hidden');Game._mapOpen=false;Game.exit()};
    document.addEventListener('mute',()=>this.syncMute());
+   window.addEventListener('storage',e=>{
+    if(e.key!==null&&e.key!==Store.NS+'visited')return;
+    this.invalidateVisits();
+    if(Game._mapOpen){this.draw();this.refreshSelected()}
+   });
    // Phaser 捕获 Enter/Space；在地图按钮内先处理，避免键盘无法触发原生 click。
    document.getElementById('map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&(e.target instanceof HTMLButtonElement||e.target.tagName==='SUMMARY')){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   },
-  open(){this.selected=null;this._snapshot=null;this.reset();const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
+  invalidateVisits(){this._visited=null},
+  visited(){if(!this._visited){const saved=Store.get('visited',[]);this._visited=new Set(Array.isArray(saved)?saved:[])}return this._visited},
+  open(){this.selected=null;this.invalidateVisits();this.reset();const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
   refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
    this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next){const fold=next.closest?.('details');if(fold)fold.open=true;next.focus({preventScroll:true})}}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
@@ -59,7 +66,7 @@
    if(item.days){const remaining=HomeAccess.remaining(item.id,Robe.days);box.append(document.createTextNode('我的家园 · '+item.title+(remaining?' · 还差 '+remaining+' 天，明天再来':' · 已解锁')));
     if(!remaining){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);b.onclick=()=>{Sfx.ui();if(!HomeAccess.canEnter(item.id,Robe.days))return;
      if(!window.__world)return;Game.goGuidedHot('home',item.id)}}return}
-   const w=window.__world,seen=Store.get('visited',[]),here=w&&w.mapId===item.id,been=seen.includes(item.id);
+   const w=window.__world,here=w&&w.mapId===item.id,been=this.visited().has(item.id);
    const title=document.createElement('span');title.textContent=item.title+(here?' · 你在这里':been?' · 已到访':' · 还没去过');box.appendChild(title);
    if(!here){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);
     b.onclick=()=>{Sfx.ui();Game.goGuidedHot(item.id,null)}}
@@ -77,13 +84,13 @@
    c.strokeStyle='#c6a270';c.lineWidth=5;
    // 家园只从山脚岔路口连接，小屋与田的锁态画在家园活动内。
    c.beginPath();c.moveTo(325,790);c.lineTo(350,790);c.stroke();
-   const now=performance.now();if(!this._snapshot||now-this._snapshotAt>250){this._snapshot=Tasks.activitySnapshot();this._snapshotAt=now}nodes.forEach(n=>this.drawNode(c,n,this._snapshot));
+   const visited=this.visited();nodes.forEach(n=>this.drawNode(c,n,visited));
   },
-  drawNode(c,n,marks){const w=window.__world,here=w&&w.mapId===n.id;const visited=Store.get('visited',[]).includes(n.id);
+  drawNode(c,n,visited){const w=window.__world,here=w&&w.mapId===n.id;
    c.save();c.shadowColor=n.id==='east'?'#ffe1a0':'#101d15';c.shadowBlur=n.id==='east'?30:12;c.fillStyle='#e6d1a5';c.beginPath();c.roundRect(n.x,n.y,n.w,n.h,16);c.fill();c.restore();
    c.save();c.beginPath();c.roundRect(n.x+5,n.y+5,n.w-10,n.h-10,12);c.clip();c.fillStyle='#566d4d';c.fillRect(n.x+5,n.y+5,n.w-10,n.h-10);
    const tex=w&&w.textures.get(MAPS[n.id].key),ms=MAPS[n.id];const fit=Math.min((n.w-10)/ms.w,(n.h-10)/ms.h),iw=ms.w*fit,ih=ms.h*fit,ix=n.x+(n.w-iw)/2,iy=n.y+(n.h-ih)/2;
-   if(tex){const im=tex.getSourceImage();c.globalAlpha=(visited||here)?0.95:0.58;c.drawImage(im,ix,iy,iw,ih);c.globalAlpha=1}
+   if(tex){const im=tex.getSourceImage();c.globalAlpha=(visited.has(n.id)||here)?0.95:0.58;c.drawImage(im,ix,iy,iw,ih);c.globalAlpha=1}
    c.fillStyle='rgba(23,31,22,.87)';c.fillRect(n.x+5,n.y+n.h-113,n.w-10,108);c.restore();
    // 总览优先把地点名读清。活动说明移到下面可触屏浏览的地点目录。
    const z=this.origin().s,line=Math.max(25,15/z);
