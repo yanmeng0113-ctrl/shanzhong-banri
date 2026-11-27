@@ -164,22 +164,33 @@ class WorldScene extends Phaser.Scene{
   this.target=null;this.stepT=0;
   // 指针：短按=点地移动；拖动=虚拟摇杆
   this.joy=null;
-  this.input.on('pointerdown',p=>{if(Dialog.open){if(Dialog.canAdvance())Dialog.next();return}if(Game.ui.blocked()||!Game.onCanvas(p)||performance.now()-(Dialog.closedAt||0)<400)return;Game.cancelTaskGuide();this.joy={sx:p.x,sy:p.y,id:p.id,on:false,t:this.time.now}});
+  const releaseJoy=p=>{
+   const j=this.joy;if(!j||(p&&p.id!==j.id))return null;
+   this.joy=null;
+   if(this.hero.body)this.hero.setVelocity(0,0);
+   Game.ui.joyHide();
+   return j;
+  };
+  const clearJoy=()=>releaseJoy();
+  const {BLUR,HIDDEN}=Phaser.Core.Events;
+  this.game.events.on(BLUR,clearJoy).on(HIDDEN,clearJoy);
+  this.events.on('sleep',clearJoy);
+  this.events.once('shutdown',()=>{this.game.events.off(BLUR,clearJoy).off(HIDDEN,clearJoy);this.events.off('sleep',clearJoy);clearJoy()});
+  this.input.on('pointerdown',p=>{if(Dialog.open){if(Dialog.canAdvance())Dialog.next();return}if(this.joy||Game.ui.blocked()||!Game.onCanvas(p)||performance.now()-(Dialog.closedAt||0)<400)return;Game.cancelTaskGuide();this.joy={sx:p.x,sy:p.y,id:p.id,on:false,t:this.time.now}});
   this.input.on('pointermove',p=>{const j=this.joy;if(!j||p.id!==j.id||!p.isDown)return;const dx=p.x-j.sx,dy=p.y-j.sy;
     if(!j.on&&Math.hypot(dx,dy)>12){j.on=true;Game.ui.joyShow(j.sx,j.sy);this.target=null}
     if(j.on){const m=Math.min(1,Math.hypot(dx,dy)/45),a=Math.atan2(dy,dx);j.vx=Math.cos(a)*m;j.vy=Math.sin(a)*m;Game.ui.joyKnob(Math.cos(a)*m*32,Math.sin(a)*m*32)}});
-  this.input.on('pointerup',p=>{const j=this.joy;if(!j||p.id!==j.id)return;
+  // Phaser 也通过 pointerup 投递被取消的触摸，wasCanceled 用于排除这类短按。
+  this.input.on('pointerup',p=>{const j=releaseJoy(p);if(!j||p.wasCanceled)return;
     if(!j.on&&this.time.now-j.t<400){
      const x=p.worldX,y=p.worldY;
      const hit=this.hots.filter(s=>s.npc?Math.abs(x-(s.x+s.w/2))<21&&y>s.y-42&&y<s.y+s.h+4:x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h)
       .sort((a,b)=>Math.hypot(x-(a.x+a.w/2),y-(a.y+a.h/2))-Math.hypot(x-(b.x+b.w/2),y-(b.y+b.h/2)))[0];
      // 活动入口与人物、出口一样，到达后执行；采药、求签等会产生记录的操作仍需确认。
      if(hit)this.navigateHot(hit,!!(hit.npc||hit.to||hit.game));else this.navigateTo(x,y);
-    }
-    this.joy=null;Game.ui.joyHide()});
+    }});
   // Phaser 在画布外松手会发另一事件；只结束所属摇杆，不执行短按导航。
-  this.input.on('pointerupoutside',p=>{if(!this.joy||p.id!==this.joy.id)return;
-   this.joy=null;this.hero.setVelocity(0,0);Game.ui.joyHide()});
+  this.input.on('pointerupoutside',releaseJoy);
   this.cameras.main.fadeIn(350,20,24,20);
   Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);Sfx.music(M.music||this.mapId);
   // Z6：可互动处脚下光斑，走近时头顶出「！」

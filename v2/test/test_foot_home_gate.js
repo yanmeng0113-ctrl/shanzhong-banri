@@ -1,13 +1,14 @@
 // 山脚家园入口：保护原坐标、通行与场景跳转，并确认改用门楼前景而非叠字光圈。
 // Node 断言不能代替浏览器/手机像素验收。
 const test=require('node:test'),assert=require('node:assert/strict');
+const {EventEmitter}=require('node:events');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),zlib=require('node:zlib');
 const WorldPath=require('../js/path.js');
 const read=n=>fs.readFileSync(path.join(__dirname,'../js',n+'.js'),'utf8');
 const asset=n=>fs.readFileSync(path.join(__dirname,'../assets',n));
 
 function context(){
- const c={window:{},Phaser:{Scene:class{},BlendModes:{ADD:1}},WorldPath};
+ const c={window:{},Phaser:{Scene:class{},BlendModes:{ADD:1},Core:{Events:{BLUR:'blur',HIDDEN:'hidden'}}},WorldPath};
  vm.createContext(c);vm.runInContext(read('maps'),c);Object.assign(c,c.window);
  vm.runInContext(read('world')+'\nglobalThis.World=WorldScene;',c);return c;
 }
@@ -30,7 +31,8 @@ function createHarness(c){
  }
  const add=new Proxy({text(x,y,text){const o=object(x,y);o.text=text;rendered.push(o);return o},image:object},{get(t,k){return t[k]||((...a)=>object(...a))}});
  Object.assign(c,{Store:{P:new Set()},Robe:{days:1,RobeTex:class{}},Dialog:{NPC:{master:{tex:'npc_master'},amo:{tex:'cat_sit',cat:true},daozhang:{tex:'npc_daozhang'},zhiliao:{tex:'npc_monk'}}},Tasks:{hit(){}},Sfx:{ambient(){},music(){},door(){}},Dao:{plots:()=>[{},{},{}],plotStage:()=>'empty'},Field:{canEnter:()=>false},Game:{ui:{setAct(){},setPlace(){},clearToast(){},blocked(){return false}},onWorldReady(){},started:true,_navVersion:1,assetsReady(){return true},waitForAssets(){}},document:{createElement(){throw Error('no canvas in Node')},getElementById:()=>({classList:{contains:()=>true}})}});
- const w=new c.World();Object.assign(w,{add,make:{graphics:()=>object()},physics:{world:{setBounds(){}},add:{staticGroup:()=>({add(){}}),existing(){},sprite:object,collider(){}}},anims:{exists:()=>true},tweens:{add(){}},time:{delayedCall(_ms,fn){fn&&fn();return{}},addEvent(){}},events:{once(){},emit(){}},cameras:{main:{setBounds(){},startFollow(){},setRoundPixels(){},setZoom(){},fadeIn(){},fadeOut(){}}},scale:{width:390,height:844,on(){},off(){}},input:{keyboard:{addKeys:()=>({})},on(){}},textures:{get(){throw Error('no canvas in Node')}},scene:{isActive:()=>true,restart(){}}});
+ const w=new c.World();Object.assign(w,{add,make:{graphics:()=>object()},physics:{world:{setBounds(){}},add:{staticGroup:()=>({add(){}}),existing(){},sprite:object,collider(){}}},anims:{exists:()=>true},tweens:{add(){}},time:{delayedCall(_ms,fn){fn&&fn();return{}},addEvent(){}},events:new EventEmitter(),cameras:{main:{setBounds(){},startFollow(){},setRoundPixels(){},setZoom(){},fadeIn(){},fadeOut(){}}},scale:{width:390,height:844,on(){},off(){}},input:{keyboard:{addKeys:()=>({})},on(){}},textures:{get(){throw Error('no canvas in Node')}},scene:{isActive:()=>true,restart(){}}});
+ w.game={events:new EventEmitter()};
  return{w,rendered};
 }
 function pngRGBA(buf){

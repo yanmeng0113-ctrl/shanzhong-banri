@@ -35,7 +35,7 @@ function makeScene(file, className, taskId) {
 
 function prepareSitting(scene,id,fast=false,mins=0){
  const g=new Proxy({}, {get:()=>()=>g});
- Object.assign(scene,{state:'ready',man:{},mins,fast,readOn:false,
+ Object.assign(scene,{state:'ready',man:{},_chantLoadState:'ready',mins,fast,readOn:false,
   stand:{},cushion:{},gustT:999999,nextFall:999999,gust:0,leaves:[],fall:[],drops:[],splash:[],ripples:[],puddles:[],
   shelter:{x:0,y:0,w:0,h:0},g,rip:g,shade:g,shBlobs:[],smokeT:999999,smoke:[],
   hero:{setScale(){}},tickRead(){}});

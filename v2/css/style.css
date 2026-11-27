@@ -470,7 +470,10 @@ body{height:100vh;height:100dvh}
 
 @media(max-width:400px){
  #hud .btns{flex-shrink:0}
- #hud .btns button{white-space:nowrap}
+ #hud .btns button{white-space:nowrap;min-width:44px;min-height:44px}
+ #who :is(#nickname,#place){display:block;overflow:hidden;text-overflow:ellipsis}
+ #who #place{margin-left:0;line-height:14px}
+ #worldActions{top:calc(65px + env(safe-area-inset-top))}
  #bag .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 }
 

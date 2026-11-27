@@ -75,7 +75,10 @@ const D={HERBS,GOODS,GIFT_NPC,
  // 药圃：三块地，种下当天是幼苗（浇过水显得更精神），本地日期过了一天就能收
  plots(){return Store.get('plots',[null,null,null])},
  setPlots(p){return Store.set('plots',p)},
- plotStage(p){if(!p)return'empty';return D.today()>p.date?'ready':(p.water?'young':'seed')},
+ plotStage(p){
+  if(!p||typeof p.herb!=='string'||!Object.prototype.hasOwnProperty.call(HERBS,p.herb))return 'empty';
+  return D.today()>p.date?'ready':(p.water?'young':'seed')
+ },
  // 野采日期与药材一次写入 inv；旧日期键只用于兼容，不作为新写入的权威数据。
  wildStatus(v){v=v||safeInv();const old=Store.read('wild_date');
   if(!v||!old.ok||(old.found&&typeof old.value!=='string')||('wildDate' in v&&typeof v.wildDate!=='string'))return 'error';
