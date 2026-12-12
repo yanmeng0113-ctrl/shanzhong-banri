@@ -293,7 +293,7 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 .stamp-mini.one i{font-size:16px}.stamp-mini.two i{font-size:10px;line-height:1.05}
 
 /* 林下小径：右侧大按钮与底部安全区，不挡住左侧走位 */
-#mg.trail-mg #mgBtnRow{justify-content:flex-end;gap:10px;padding:0 12px max(18px,env(safe-area-inset-bottom,0px));pointer-events:none}
+#mg.trail-mg #mgBtnRow{justify-content:flex-end;gap:10px;padding:0 max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom,0px)) 12px;pointer-events:none}
 #mg.trail-mg #mgBtnRow button{pointer-events:auto}
 #mg.trail-mg #mgBtnRow button.trailAtk,#mg.trail-mg #mgBtnRow button.trailDodge{
   min-width:88px;min-height:56px;font-size:18px;padding:14px 22px;border-radius:18px;
@@ -374,7 +374,7 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 @media(max-height:455px){.prayer-stage-hearth{scale:.8;transform-origin:50% 100%}.paper-prayer{max-height:57%}}
 @media(prefers-reduced-motion:reduce){.prayer-stage-hearth .offered .prayer-flame{animation:none;opacity:.8}}
 
-@media(min-width:740px){.paper-prayer{width:min(34vw,370px);left:auto;right:clamp(12px,4vw,72px);transform:none;bottom:calc(18px + env(safe-area-inset-bottom))}}
+@media(min-width:740px){.paper-prayer{width:min(34vw,370px);left:auto;right:max(clamp(12px,4vw,72px),env(safe-area-inset-right));transform:none;bottom:calc(18px + env(safe-area-inset-bottom))}}
 
 
 .paper-prayer .prayer-sheet-control{grid-column:1/-1;width:100%;min-height:94px;padding:2px 3px 3px;display:grid;justify-items:center;align-content:center;gap:4px;border:0;background:none;touch-action:none;cursor:grab}
@@ -409,7 +409,7 @@ span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 /* 室内完整取景，地图与首访布局；支持动态浏览器地址栏和安全区。 */
 body{height:100vh;height:100dvh}
 #stage{height:calc(100vh - var(--foot));height:calc(100dvh - var(--foot));bottom:auto}
-#coach{inset:auto 10px calc(var(--foot) + 9px + env(safe-area-inset-bottom)) 10px;z-index:29;justify-content:center;opacity:1}
+#coach{inset:auto 10px calc(var(--foot) + 9px) 10px;z-index:29;justify-content:center;opacity:1}
 #coachTxt{display:block;max-width:100%;padding:7px 13px;border-radius:12px;background:#1f291fef;color:#fff3d6;font-size:14px;white-space:nowrap;box-shadow:0 2px 12px #0006;animation:entry-tip 3s both;pointer-events:auto}
 @keyframes entry-tip{0%,83%{opacity:1}100%{opacity:0}}
 #trip{inset:auto 0 calc(var(--foot) + 44px);background:none;padding:8px;pointer-events:none;justify-content:center}
@@ -522,7 +522,7 @@ body{height:100vh;height:100dvh}
 }
 button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-offset:2px}
 #login{
- inset:0 0 var(--foot);overflow:auto;touch-action:pan-y;scrollbar-width:thin;
+ inset:var(--entry-top,0px) 0 max(var(--foot),var(--entry-keyboard,0px));overflow:auto;touch-action:pan-y;scrollbar-width:thin;
  justify-content:flex-end;align-items:flex-start;
  padding:calc(22px + env(safe-area-inset-top)) max(8.5vw,env(safe-area-inset-right)) 22px 14px;
  background:linear-gradient(0deg,#0c20183b,transparent 23%),url("../assets/cloud-rest.webp") 35% 49%/cover no-repeat,#294335;
@@ -614,7 +614,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #login .nickname-row input{flex:1;min-width:0}
 #login #suggestNick{min-height:46px;white-space:nowrap;padding:6px 11px;color:#214d42;border-color:#ac9d74;background:#eae3c7a6}
 #login .nickname-row:has(input:not(:placeholder-shown)) #suggestNick{background:transparent}
-#lookPicker{background:#102d25a8;backdrop-filter:blur(4px)}
+#lookPicker{padding-top:max(12px,env(safe-area-inset-top));background:#102d25a8;backdrop-filter:blur(4px)}
 #lookPicker .look-card{padding:22px;max-height:100%;overscroll-behavior:contain}
 #lookPicker .look-card h2,#tripTitle{font:600 22px/1.5 var(--song);color:#163d34;letter-spacing:.06em}
 #lookPicker .look-card p,#trip .trip-card p{color:#69593d;font-size:13px}
@@ -677,8 +677,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 }
 @media(orientation:landscape) and (max-height:540px){
  #login #suggestNick{min-height:40px;padding:4px 7px;font-size:13px}
- #lookPicker{padding:6px}
- #lookPicker .look-card{width:min(96vw,630px);padding:12px 15px;display:grid;grid-template-columns:36% 1fr;gap:5px 12px}
+ #lookPicker{padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
+ #lookPicker .look-card{width:min(100%,630px);padding:12px 15px;display:grid;grid-template-columns:36% 1fr;gap:5px 12px}
  #lookPicker #lookTools{grid-column:1;grid-row:1;justify-content:flex-start;margin:0}
  #lookPicker h2{grid-column:1;grid-row:2;font-size:18px!important}
  #lookPicker .look-card p,#lookPicker .look-skin-label{display:none}
@@ -698,6 +698,15 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  #tripTasks button,#trip #tripSkip{font-size:13px;padding-block:4px;min-height:36px}
  #trip #tripSkip{margin-top:5px}
  #coach:has(+#trip:not(.hidden)){visibility:hidden}
+}
+/* 可用高度很小时，左列放标题和静音，右列放路线；保留随便走走按钮。 */
+@media(orientation:landscape) and (max-height:340px){
+ #trip{width:min(94vw,600px,100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 10px)}
+ #trip .trip-card{display:grid;grid-template-columns:29% minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:4px 10px;padding:9px 13px}
+ #tripTitle{grid-area:1/1;font-size:16px;margin:4px 0 0}
+ #trip .trip-tools{grid-area:2/1;display:flex;flex-wrap:wrap;gap:3px;margin:0;align-content:start;justify-content:flex-start}
+ #tripTasks{grid-area:1/2/3/3}
+ #trip #tripSkip{grid-area:3/2;margin:0}
 }
 /* 锁屏、解锁和跨图传送同时出现时，给状态文字留出独立位置。 */
 #toast,#assetStatus{background:#173d35f5;border:1px solid #d6ba7f;border-radius:6px;box-shadow:0 3px 14px #19281c45;color:#fff1d8;max-width:min(94vw,460px);line-height:1.5;padding:8px 13px;overflow-wrap:anywhere}
@@ -989,9 +998,18 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  #mapSelection .mapActivities button{font-size:13px;padding:5px}
 }
 
+@media(orientation:landscape) and (max-height:340px){
+ #map.panel{grid-template-rows:auto minmax(63px,1fr) auto auto auto auto}
+ #mapSelection{line-height:1.35;padding-bottom:1px}
+ #mapSelection .mapActivities{margin-top:2px}
+ #mapFuture summary{padding-block:3px}
+}
+
 /* 山中记只滚动正文。标签、关闭和常用操作不随列表移出屏幕。 */
 #bag{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);gap:7px 0;
- width:min(94vw,490px);height:min(68dvh,580px);max-height:calc(100dvh - var(--foot) - env(safe-area-inset-top) - 68px);
+ width:min(94vw,490px);height:min(68dvh,580px);
+ --bag-bottom:max(var(--foot),var(--entry-keyboard,0px));bottom:calc(var(--bag-bottom) + 10px);
+ max-height:calc(100dvh - var(--bag-bottom) - max(env(safe-area-inset-top),var(--entry-top,0px)) - 68px);
  padding:12px 15px 15px;overflow:hidden}
 #bag .x{grid-area:1/2;position:static;margin:0}
 #bagTitle{grid-area:1/1;align-self:center}
@@ -1170,9 +1188,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
   #mg[data-activity=bell] #mgInfo{bottom:30px;max-width:92vw}
   #mg[data-activity=bell] #activityTip{margin-bottom:2px}
   #mg[data-activity=bell]:has(#mgBtnRow button) #mgInfo{bottom:50px}
-  #mg .taiji-cue:not(:empty){left:8px;transform:none;top:45%;padding:4px 6px}
+  #mg .taiji-cue:not(:empty){left:max(8px,env(safe-area-inset-left));transform:none;top:45%;padding:4px 6px}
   #mg .taiji-cue .bar{width:120px}
-  #mg .taiji-pad{left:auto;right:12px;transform:none;bottom:calc(var(--foot) + 36px)}
+  #mg .taiji-pad{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:calc(var(--foot) + 36px)}
   #mg[data-activity=copy] #copyPaper{width:95vw;top:56%}
   #copyPaper .tile{width:42px;height:42px}
   #copyPaper .sheet{padding:6px 8px;width:fit-content;margin:auto}
@@ -1180,7 +1198,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
   #copyPaper .cell i,#copyPaper .cell b{font-size:30px}
   #copyPaper .src{margin:3px auto}
   #subtitle:not(:empty){font-size:16px;line-height:1.2;padding:3px 8px}
-  #mgPick.herbPick{right:8px;left:auto;top:55%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:4px}
+  #mgPick.herbPick{right:max(8px,env(safe-area-inset-right));left:auto;top:55%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:4px}
   #mgPick.herbPick .pk{min-height:36px;padding:4px 6px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -1205,4 +1223,43 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
     position:absolute;right:max(12px,env(safe-area-inset-right));top:60px;bottom:0;
     width:min(180px,calc(50vw - 51vh + 24px));padding:0;flex-direction:column;justify-content:center;
   }
+}
+
+/* 横屏的刘海和活动菜单不会参与 Phaser 画布缩放，在屏幕安全区内独立排版。 */
+@media(orientation:landscape) and (max-height:500px){
+ #mg.trail-mg :is(#mgInfo,#activityTip){max-width:min(94vw,670px,100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px)}
+ #mg[data-activity=herb] #mgPick.herbPick{
+   top:63px;bottom:calc(var(--foot) + 5px);transform:none;justify-content:center;justify-content:safe center;
+   overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain
+ }
+ #mg[data-activity=herb] #mgPick .pk{flex-shrink:0}
+ #mg[data-activity=herb] #mgBtnRow{justify-content:flex-end;padding-right:calc(100px + max(8px,env(safe-area-inset-right)))}
+ #mg[data-activity=herb] #activityTip{
+   bottom:6px;left:max(7px,env(safe-area-inset-left));max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 242px);
+   padding:2px 4px
+ }
+ #mg[data-activity=dan]:has(#mgPick .pk) {
+   --recipe-left:max(10px,env(safe-area-inset-left));
+   --recipe-width:min(51vw,430px);
+   --recipe-start:calc(var(--recipe-left) + var(--recipe-width) + 9px)
+ }
+ #mg[data-activity=dan] #mgPick.danPick{
+   left:var(--recipe-left);top:81px;bottom:calc(var(--foot) + 6px);width:var(--recipe-width);
+   max-height:none;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;transform:none;
+   align-content:start
+ }
+ #mgPick.danPick .pk{font-size:13px;line-height:1.25;padding:4px;gap:4px}
+ #mgPick.danPick .pk img{max-width:20px}
+ #mgPick.danPick .pk small{font-size:11px}
+ #mgPick.danPick .pk:last-child{grid-column:1/-1;justify-content:center}
+ #mg[data-activity=dan]:has(#mgPick .pk) :is(#mgInfo,#activityTip,#mgBtnRow){
+   margin-left:var(--recipe-start);margin-right:max(10px,env(safe-area-inset-right));
+   max-width:calc(100vw - var(--recipe-start) - max(10px,env(safe-area-inset-right)));padding-inline:4px
+ }
+}
+
+/* 键盘打开后优先保留存档输入区，标题与标签可随面板向上滚动。 */
+#bag:has(#saveCode:focus){
+  max-height:calc(100dvh - var(--bag-bottom) - max(env(safe-area-inset-top),var(--entry-top,0px)) - max(16px,68px - var(--entry-keyboard,0px)));
+  grid-template-rows:auto auto minmax(106px,1fr);overflow-y:auto;padding-block:6px
 }

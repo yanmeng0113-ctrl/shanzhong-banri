@@ -27,9 +27,9 @@ class MuyuScene extends Phaser.Scene{
  constructor(){super('Muyu')}
  create(){
   const W=320,H=320;this.W=W;this.H=H;
-  this.add.image(0,0,'bg_hall').setOrigin(0);           // Agnes 像素风殿内景（hibit_plate 量化）
+  this.add.image(0,0,'bg_hall').setOrigin(0);
   // 灯火微光
-  this.lamps=[];[[34,108],[286,108],[46,52],[274,52]].forEach(([x,y])=>{const l=this.add.circle(x,y,16,0xe9b36a,.14).setBlendMode(Phaser.BlendModes.ADD);this.lamps.push(l);this.tweens.add({targets:l,alpha:.05,duration:1100+Math.random()*600,yoyo:true,repeat:-1})});
+  this.lamps=[];[[37,61],[283,61],[44,144],[276,144],[118,122],[202,122]].forEach(([x,y])=>{const l=this.add.circle(x,y,16,0xe9b36a,.14).setBlendMode(Phaser.BlendModes.ADD);this.lamps.push(l);this.tweens.add({targets:l,alpha:.05,duration:1100+Math.random()*600,yoyo:true,repeat:-1})});
   // 木鱼与木槌（Agnes 道具图）
   this.mx=160;this.my=186;this.muyu=this.add.image(this.mx,this.my+27,'spr_muyu').setOrigin(.5,1);
   // 木槌：握柄末端为支点，平时略抬起，敲击时下落、回弹

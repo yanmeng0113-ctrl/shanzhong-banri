@@ -131,13 +131,24 @@ A.musicOff=function(fade=2){clearCourtRetry();practiceSynth=null;const ac=A.ctx(
  fading.add(c);setTimeout(()=>stopPart(c),fade*1000+200)};
 function playRecording(r){
  if(cur!==r||r.practicePaused||document.hidden)return;
- const version=++r.playVersion;
+ const version=++r.playVersion;r.needsGesture=false;
  clearTimeout(r.playTimer);r.playTimer=setTimeout(()=>{if(cur===r&&r.playVersion===version&&!r.practicePaused&&!document.hidden)recordingFailed(r)},RECORDING_TIMEOUT);
  A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'loading'};
  try{const p=r.media.play();if(p&&p.then)p.then(()=>{if(r.playVersion===version)recordingPlaying(r)},e=>{if(r.playVersion===version&&!r.practicePaused&&!document.hidden)recordingRejected(r,e)})}catch(e){recordingRejected(r,e)}
 }
-function recordingRejected(r,e){if(cur!==r)return;A.lastMusicFailure={src:r.src,name:e&&e.name||'Error',message:e&&e.message||''};
- if(e&&e.name==='NotAllowedError'){clearTimeout(r.playTimer);r.needsGesture=true;A.musicError='轻触屏幕以开启声音';A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'awaiting-gesture',mediaId:r.playerId};
+// 系统或宿主可单独暂停媒体，未必切换页面可见性。保留当前曲目与进度，等真实手势再续播。
+function awaitGesture(r){
+ r.playVersion++;clearTimeout(r.playTimer);r.playTimer=null;r.needsGesture=true;
+ A.recordedMusic={id:r.id,src:r.src,label:r.recording.label,status:'awaiting-gesture',mediaId:r.playerId};
+}
+function recordingInterrupted(r){
+ if(cur!==r||r.practicePaused||document.hidden||!r.media.paused||r.media.error||r.needsGesture)return;
+ awaitGesture(r);
+}
+function recordingRejected(r,e){if(cur!==r)return;
+ if(e?.name==='AbortError'&&r.media.paused&&!r.media.error){recordingInterrupted(r);return}
+ A.lastMusicFailure={src:r.src,name:e&&e.name||'Error',message:e&&e.message||''};
+ if(e&&e.name==='NotAllowedError'){awaitGesture(r);A.musicError='轻触屏幕以开启声音';
   if(!r.gestureNotice&&window.Game&&Game.ui){r.gestureNotice=true;Game.ui.toast(A.musicError)}return}
  recordingFailed(r);
 }
@@ -175,8 +186,8 @@ A.music=function(id,initialPaused=false){
   try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(recording.src);if(HALL_SCENES.has(id)){hallRecordingUnavailable(id,initialPaused);return}A.musicError='背景音乐暂时无法播放，已切换为程序配乐';synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return;
  }
  const r={id,src:recording.src,recording,bus,media,playerId:player.id,practicePaused:false,playVersion:0,parts:[]};let stopped=false;
- r.parts.push({stop(){if(stopped)return;stopped=true;r.playVersion++;clearTimeout(r.playTimer);media.onplaying=null;media.onerror=null;media.pause();media.removeAttribute('src');media.load();try{source.disconnect()}catch(e){}}});
- media.onerror=()=>recordingFailed(r);media.onplaying=()=>recordingPlaying(r);
+ r.parts.push({stop(){if(stopped)return;stopped=true;r.playVersion++;clearTimeout(r.playTimer);media.onplaying=null;media.onpause=null;media.onerror=null;media.pause();media.removeAttribute('src');media.load();try{source.disconnect()}catch(e){}}});
+ media.onerror=()=>recordingFailed(r);media.onplaying=()=>recordingPlaying(r);media.onpause=()=>recordingInterrupted(r);
  cur=r;A.musicId=id;A.musicError=null;if(initialPaused)A.pauseMusicRecording(true);else playRecording(r);
 };
 A.pauseMusicRecording=function(paused){
@@ -188,8 +199,8 @@ A.pauseMusicRecording=function(paused){
  }
  cur.practicePaused=!!paused;if(paused){cur.playVersion++;clearTimeout(cur.playTimer);cur.media.pause();A.recordedMusic={id:cur.id,src:cur.src,label:cur.recording.label,status:'paused-for-practice'}}else playRecording(cur)
 };
-A.retryMusic=function(retryFailure=false){if(A.muted||practiceSynth||cur&&cur.practicePaused)return;
- if(cur&&cur.media&&cur.needsGesture){playRecording(cur);return}
+A.retryMusic=function(retryFailure=false){if(document.hidden||A.muted||practiceSynth||cur&&cur.practicePaused)return;
+ if(cur?.media&&(cur.needsGesture||(cur.media.paused&&!cur.media.error&&A.recordedMusic?.status==='playing'))){playRecording(cur);return}
  const id=A.musicId,recording=recordingFor(id);if(retryFailure&&recording&&failedRecordings.has(recording.src)){failedRecordings.delete(recording.src);A.music(id)}
 };
 A.audioState=function(){return{context:A.ctx()?.state||'unavailable',contextError:A.contextError||null,muted:A.muted,masterGain:A.out()?.gain.value,music:A.recordedMusic||null,rain:A.rainStatus||null,lastMusicFailure:A.lastMusicFailure||null,

@@ -13,14 +13,18 @@ class RainScene extends Phaser.Scene{
   this.fall=[];this.nextFall=1500;this.gust=0;this.gustT=6000;
   // 主角：坐在亭下石台上（正面，闭目）
   this.sitTex=new Robe.RobeTex(this,'sit_src','sit_mask','hero_sit',{fw:32,fh:42,n:2,cols:2});this.sitTex.apply(Robe.cur,Robe.cur,1);
-  this.sx=158;this.sy=193;this.add.ellipse(this.sx,this.sy-2,30,7,0x10160f,.35);
+  for(const x of [121,199]){
+   const lamp=this.add.circle(x,134,8,0xffad51,.18).setBlendMode(Phaser.BlendModes.ADD);
+   this.tweens.add({targets:lamp,alpha:.07,scale:.75,duration:1750,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  }
+  this.sx=160;this.sy=182;this.add.ellipse(this.sx,this.sy-2,30,7,0x10160f,.35);
   this.hero=this.add.image(this.sx,this.sy,'hero_sit',0).setOrigin(.5,1).setDepth(10);
   // 雨
   this.g=this.add.graphics().setDepth(40);this.rip=this.add.graphics().setDepth(5);
   this.drops=[];for(let i=0;i<170;i++)this.drops.push(this.newDrop(true));
-  this.puddles=[[100,232,10],[136,262,8],[206,250,11],[76,286,9],[242,292,10],[170,302,12],[118,206,7],[282,236,8]];
+  this.puddles=[[85,231,10],[124,255,8],[200,251,11],[82,285,9],[213,285,10],[157,301,12],[224,215,7],[241,240,8]];
   this.ripples=[];this.splash=[];
-  this.shelter={x:126,y:118,w:66,h:78};
+  this.shelter={x:122,y:116,w:76,h:68};
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.mins=Store.get('rain_mins',10);this.state='ready';this.elapsed=0;this.saved=0;
   this.fast=Store.P.has('fastsit');

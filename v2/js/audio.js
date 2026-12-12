@@ -34,8 +34,11 @@ const A={
        ac=master=effects=null;
      }
    }
-   if(!ac){A.muted=!!Store.get('mute',false);document.dispatchEvent(new CustomEvent('mute',{detail:A.muted}));return null}
-   A.resumeContext();A.setMuted(Store.get('mute',false));A.primeMusic&&A.primeMusic();return ac },
+   const muted=!!Store.get('mute',false);
+   if(!ac){A.muted=muted;document.dispatchEvent(new CustomEvent('mute',{detail:A.muted}));return null}
+   // 首次创建和重新入山都在恢复音频时钟前压到零，避免从默认增益 1 淡出。
+   if(muted){master.gain.value=0;A.resumeContext()}
+   A.setMuted(muted);A.primeMusic&&A.primeMusic();return ac },
  resumeContext(){if(!ac||ac.state==='closed')return Promise.resolve(false);A.contextError=null;
   try{return Promise.resolve(ac.state==='running'?null:ac.resume()).then(()=>ac.state==='running',e=>{A.contextError={name:e.name,message:e.message};return false})}
   catch(e){A.contextError={name:e.name,message:e.message};return Promise.resolve(false)}},
@@ -109,6 +112,8 @@ const A={
 };
 window.Sfx=A;
 // 在真实输入回调内恢复上下文并重试被权限拦住的录音；不改玩家保存的静音选择。
-const resumeOnGesture=e=>{if(e.isTrusted===false||e.repeat||!window.Game||!Game.started||!ac||A.muted)return;A.resumeContext();A.retryMusic&&A.retryMusic()};
+const resumeOnGesture=e=>{if(e.isTrusted===false||e.repeat||document.hidden||!window.Game||!Game.started||!ac||A.muted)return;A.resumeContext();A.retryMusic&&A.retryMusic()};
 document.addEventListener('pointerdown',resumeOnGesture,true);document.addEventListener('keydown',resumeOnGesture,true);
+// 触屏按下时若还拿不到播放权限，在手指离开时用同一次真实手势再试。
+document.addEventListener('touchend',resumeOnGesture,{capture:true,passive:true});
 })();

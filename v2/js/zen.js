@@ -10,7 +10,7 @@ class ZenScene extends Phaser.Scene{
   const cam=this.cameras.main;cam.fadeIn(400,10,8,6);Sfx.ambient('zen');Sfx.music('zen');
   // 窗光里的浮尘 + 烛光
   this.motes=[];for(let i=0;i<22;i++){const side=i%2?1:-1,x=side>0?250+Math.random()*50:20+Math.random()*50,p=this.add.rectangle(x,40+Math.random()*180,1,1,0xfff3d6,.5).setBlendMode(Phaser.BlendModes.ADD);p.vx=(Math.random()-.5)*3;p.vy=-1-Math.random()*2;this.motes.push(p)}
-  this.candle=this.add.circle(155,62,9,0xffd896,.22).setBlendMode(Phaser.BlendModes.ADD);this.tweens.add({targets:this.candle,alpha:.08,scale:.8,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  this.candle=this.add.circle(160,65,9,0xffd896,.22).setBlendMode(Phaser.BlendModes.ADD);this.tweens.add({targets:this.candle,alpha:.08,scale:.8,duration:700,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   // 主角：先站在蒲团上，开始后坐下（打坐图用 RobeTex 重映射袍色）
   this.sx=160;this.sy=232;
   this.sitTex=new Robe.RobeTex(this,'sit_src','sit_mask','hero_sit',{fw:32,fh:42,n:2,cols:2});this.sitTex.apply(Robe.cur,Robe.cur,1);

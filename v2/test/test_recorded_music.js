@@ -244,3 +244,29 @@ test('小院重试按钮属于现有导航按钮组，继承上层遮罩规则',
  test('预解锁和公开曲目不包含退出运行的心经，独立目录按来源去重',()=>{
  const b=boot();b.A.primeMusic();assert.equal(b.media.length,5);assert.equal(b.A.RECORDED_MUSIC,undefined);assert.equal(b.A.RECORDED_TRACKS.xinjing,undefined);assert.equal(b.A.RECORDED_CATALOG.length,5);assert.equal(new Set(Array.from(b.A.RECORDED_CATALOG,x=>x.src)).size,5);const copy=b.A.RECORDED_CATALOG.find(x=>x.src.endsWith('/copy-loop-v1.mp3'));assert.deepEqual(Array.from(copy.scenes).sort(),['copy','east']);
 });
+
+test('系统暂停当前录音后提示轻触，手势恢复原进度且不重载媒体',()=>{
+ const b=boot();b.A.music('court');const track=b.media[0];track.currentTime=51;track.pause();track.onpause();
+ assert.equal(b.A.recordedMusic.status,'awaiting-gesture');assert.equal(track.playCount,1);
+ b.A.muted=true;b.A.retryMusic(true);assert.equal(track.paused,true);
+ b.A.muted=false;b.A.retryMusic(true);b.A.retryMusic();
+ assert.equal(b.A.recordedMusic.status,'playing');assert.equal(track.paused,false);assert.equal(track.currentTime,51);
+ assert.equal(track.srcSetCount,1);assert.equal(track.playCount,2);
+ // 暂停事件仍在队列中时，先到达的手势也能恢复，忽略迟到的暂停。
+ track.pause();b.A.retryMusic();track.onpause();assert.equal(track.playCount,3);assert.equal(b.A.recordedMusic.status,'playing');
+});
+test('主动暂停、隐藏页面和已切走的旧录音都不得被手势抢先恢复',()=>{
+ const b=boot();b.A.music('dao');const old=b.media[0],stale=old.onpause;
+ b.A.pauseMusicRecording(true);old.onpause();b.A.retryMusic();assert.equal(b.A.recordedMusic.status,'paused-for-practice');
+ b.A.pauseMusicRecording(false);b.context.document.hidden=true;b.events.visibilitychange();old.onpause();b.A.retryMusic();
+ assert.equal(old.paused,true);b.context.document.hidden=false;b.events.visibilitychange();assert.equal(old.paused,false);
+ b.A.music('home');assert.equal(old.onpause,null);stale();b.A.retryMusic();
+ assert.equal(old.paused,true);assert.equal(b.A.recordedMusic.id,'home');assert.equal(b.A.recordedMusic.status,'playing');
+});
+test('录音启动期间被系统暂停不记为坏文件，重试中的第二个手势不重复播放',async()=>{
+ const b=boot({deferred:true});b.A.music('muyu');const track=b.media[0];track.pause();
+ track.reject(Object.assign(Error('pause'),{name:'AbortError'}));await Promise.resolve();
+ assert.equal(b.A.recordedMusic.status,'awaiting-gesture');assert.equal(track.src,'audio/bgm/dabei-loop.mp3');
+ b.A.retryMusic();b.A.retryMusic();assert.equal(track.playCount,2);
+ track.resolve();await Promise.resolve();assert.equal(b.A.recordedMusic.status,'playing');
+});

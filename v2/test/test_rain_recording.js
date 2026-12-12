@@ -7,7 +7,7 @@ function boot(storedMute=false){
  const node=kind=>{const n={kind,links:[],gain:param(),frequency:param(),Q:param(),connect(x){this.links.push(x);return x},disconnect(){this.disconnected=true},start(){this.started=true},stop(){this.stopped=true}};nodes.push(n);return n};
  class Context{constructor(){this.sampleRate=100;this.currentTime=0;this.state='running';this.destination={name:'destination'}}createGain(){return node('gain')}createBufferSource(){return node('bufferSource')}createOscillator(){return node('oscillator')}createBiquadFilter(){return node('filter')}createBuffer(c,n){return{getChannelData:()=>new Float32Array(n)}}decodeAudioData(data){return Promise.resolve({decoded:data})}resume(){this.state='running'}suspend(){this.state='suspended'}}
  const context={console,Math,Float32Array,AbortController,AudioContext:Context,Store:{get:k=>k==='mute'?storedMute:false,set(){}},Game:{started:true},document:{dispatchEvent(){},addEventListener:(name,fn)=>events[name]=fn},CustomEvent:class{},setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id},clearTimeout(id){timers.delete(id)},setInterval(){return ++timerId},clearInterval(){},fetch(url,options){const d=deferred();requests.push({url,options,...d});return d.promise}};context.window=context;vm.createContext(context);vm.runInContext(source,context);
- return{A:context.Sfx,nodes,requests,timers,events,timeout(){for(const [id,t] of timers)if(t.ms===10000){timers.delete(id);t.fn();return}throw Error('missing rain timeout')},async flush(){for(let i=0;i<12;i++)await Promise.resolve()},ok(r){r.resolve({ok:true,arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))})}};
+ return{A:context.Sfx,nodes,requests,timers,events,document:context.document,timeout(){for(const [id,t] of timers)if(t.ms===10000){timers.delete(id);t.fn();return}throw Error('missing rain timeout')},async flush(){for(let i=0;i<12;i++)await Promise.resolve()},ok(r){r.resolve({ok:true,arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))})}};
 }
 test('等待第3段录音时不混合成雨，就绪后静音仍生效',async()=>{
  const b=boot();b.A.unlock();b.A.setMuted(true);b.A.ambient('rain');
@@ -52,4 +52,18 @@ test('保存的静音不会被普通真实输入或恢复逻辑擅自清除',()=
 });
 test('仅真实输入恢复已开启的声音，合成事件不能解锁',()=>{
  const b=boot();b.A.unlock();b.A.ctx().state='interrupted';b.events.pointerdown({isTrusted:false});assert.equal(b.A.ctx().state,'interrupted');b.events.pointerdown({isTrusted:true});assert.equal(b.A.ctx().state,'running');assert.equal(b.A.muted,false);
+});
+
+test('有静音存档时在恢复音频时钟前将总增益置零',()=>{
+ const b=boot(true);b.A.unlock();const ac=b.A.ctx(),gain=b.A.out().gain;
+ ac.state='suspended';gain.value=1;let firstGain;
+ ac.resume=()=>{firstGain=gain.value;ac.state='running'};
+ b.A.unlock();assert.equal(firstGain,0);assert.equal(b.A.muted,true);
+});
+test('触摸抬起可恢复中断的音频，隐藏页面、模拟触摸及静音不触发恢复',()=>{
+ const b=boot();b.A.unlock();const ac=b.A.ctx();ac.state='interrupted';
+ b.document.hidden=true;b.events.touchend({isTrusted:true});assert.equal(ac.state,'interrupted');b.document.hidden=false;
+ b.events.touchend({isTrusted:false});assert.equal(ac.state,'interrupted');
+ b.A.setMuted(true);b.events.touchend({isTrusted:true});assert.equal(ac.state,'interrupted');
+ b.A.setMuted(false);ac.state='interrupted';b.events.touchend({isTrusted:true});assert.equal(ac.state,'running');
 });

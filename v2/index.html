@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#163d34">
 <title>山中半日 · 云栖小院</title>
 <link rel="icon" type="image/svg+xml" href="assets/yunqi.svg">
+<link rel="preload" href="assets/cloud-rest.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="css/style.css?v=mountain2">
 </head><body>
 <div id="stage"><div id="game"></div></div>
@@ -147,6 +148,12 @@
 <script>
 (function(){
  function fail(){document.getElementById('loadProgress').hidden=false;document.getElementById('loadStatus').hidden=false;window.__scriptLoadFailed=true;document.getElementById('loadRetry').hidden=true;document.getElementById('loadReload').hidden=false;document.getElementById('loadProgress').removeAttribute('value');document.getElementById('loadStatus').textContent='游戏文件未能载入，请检查网络后刷新页面';const enter=document.getElementById('enter');enter.disabled=true;enter.textContent='暂时无法进入';document.getElementById('startFresh').disabled=true}
+ // 弱网或图片解码卡住时提供手动重载，避免自动刷新丢失输入。
+ setTimeout(function(){
+  if(window.__booted||window.__scriptLoadFailed)return;
+  document.getElementById('loadStatus').textContent='加载时间较长，可以继续等候或重新载入。';
+  document.getElementById('loadReload').hidden=false;
+ },15000);
  window.__reportScriptLoadFailure=fail;
  window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src)fail()},true);
 })();

@@ -25,6 +25,11 @@
    this.cv.addEventListener('pointermove',e=>this.move(e));
    this.cv.addEventListener('pointerup',e=>this.up(e));
    this.cv.addEventListener('pointercancel',e=>this.up(e,true));
+   this.cv.addEventListener('lostpointercapture',e=>this.up(e,true));
+   // 系统手势和切到后台有时不再派发 pointerup，保留当前缩放并丢弃旧手势。
+   const cancel=()=>this.cancelGesture();
+   for(const type of ['blur','pagehide','resize'])window.addEventListener(type,cancel);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
    document.getElementById('mapZoomIn').onclick=()=>this.zoomAt(1.25,this.cv.clientWidth/2,this.cv.clientHeight/2);
    document.getElementById('mapZoomOut').onclick=()=>this.zoomAt(.8,this.cv.clientWidth/2,this.cv.clientHeight/2);
    document.getElementById('mapReset').onclick=()=>this.reset();
@@ -48,7 +53,8 @@
    this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next){const fold=next.closest?.('details');if(fold)fold.open=true;next.focus({preventScroll:true})}}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
   updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=HomeAccess.remaining(item.id,Robe.days),status=remaining?'再登录 '+remaining+' 天':'已解锁 · 家园入口';b.textContent=(remaining?'🔒 ':'')+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)});const future=document.getElementById('mapFuture'),summary=future?.querySelector?.('summary');if(summary){const left=locks.filter(item=>HomeAccess.remaining(item.id,Robe.days)>0).length;summary.textContent=left===2?'以后可去 · 家园与田':left?'家园与田 · 还有待解锁去处':'家园与田 · 均已解锁'}},
-  reset(redraw=true){this.zoom=1;this.ox=0;this.oy=0;this.pointers.clear();this.gesture=null;if(redraw)this.draw()},
+  cancelGesture(){this.pointers.clear();this.gesture=null},
+  reset(redraw=true){this.zoom=1;this.ox=0;this.oy=0;this.cancelGesture();if(redraw)this.draw()},
   point(e){const r=this.cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}},
   base(){return Math.min(this.cv.clientWidth/W,this.cv.clientHeight/H)*.95},
   origin(){const s=this.base()*this.zoom;return{x:(this.cv.clientWidth-W*s)/2+this.ox,y:(this.cv.clientHeight-H*s)/2+this.oy,s}},
@@ -57,14 +63,19 @@
    const o=this.origin();this.ox+=x-(o.x+wx*o.s);this.oy+=y-(o.y+wy*o.s);this.clamp();this.draw()},
   clamp(){const b=this.base()*this.zoom;const maxX=Math.max(0,(W*b-this.cv.clientWidth)/2+this.cv.clientWidth*.35),maxY=Math.max(0,(H*b-this.cv.clientHeight)/2+this.cv.clientHeight*.35);
    this.ox=Math.max(-maxX,Math.min(maxX,this.ox));this.oy=Math.max(-maxY,Math.min(maxY,this.oy))},
-  down(e){e.preventDefault();this.cv.setPointerCapture(e.pointerId);const p=this.point(e);this.pointers.set(e.pointerId,p);
+  down(e){if(e.button>0||this.pointers.size>=2)return;e.preventDefault();
+   try{this.cv.setPointerCapture(e.pointerId)}catch{return}
+   const p=this.point(e);this.pointers.set(e.pointerId,p);
    if(this.pointers.size===1)this.gesture={start:p,last:p,moved:false};
    else if(this.pointers.size===2){const a=[...this.pointers.values()];this.gesture={pinch:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),moved:true}}},
   move(e){if(!this.pointers.has(e.pointerId))return;const p=this.point(e);this.pointers.set(e.pointerId,p);const g=this.gesture;if(!g)return;
    if(this.pointers.size===2){const a=[...this.pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};if(g.pinch)this.zoomAt(d/g.pinch,mid.x,mid.y);g.pinch=d;g.moved=true}
-   else if(this.pointers.size===1&&g.last){this.ox+=p.x-g.last.x;this.oy+=p.y-g.last.y;g.last=p;if(Math.hypot(p.x-g.start.x,p.y-g.start.y)>5)g.moved=true;this.clamp();this.draw()}},
-  up(e,cancel){if(!this.pointers.has(e.pointerId))return;const p=this.point(e),g=this.gesture;this.pointers.delete(e.pointerId);
-   if(!cancel&&this.pointers.size===0&&g&&!g.moved){const o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;const item=nodes.find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item){this.select(item);this.draw()}}
+   else if(this.pointers.size===1&&g.last){
+    if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<=5)return;
+    g.moved=true;this.ox+=p.x-g.last.x;this.oy+=p.y-g.last.y;g.last=p;this.clamp();this.draw()}},
+  up(e,cancel){if(!this.pointers.has(e.pointerId))return;const g=this.gesture;this.pointers.delete(e.pointerId);
+   if(!cancel&&this.pointers.size===0&&g&&!g.moved){const p=this.point(e),o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;
+    const item=Math.hypot(p.x-g.start.x,p.y-g.start.y)<=5&&nodes.find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item){this.select(item);this.draw()}}
    if(this.pointers.size===1){const q=[...this.pointers.values()][0];this.gesture={start:q,last:q,moved:true}}else if(!this.pointers.size)this.gesture=null},
   select(item){this.selected=item;const box=document.getElementById('mapSelection');box.replaceChildren();box.scrollTop=0;
    if(item.days){const remaining=HomeAccess.remaining(item.id,Robe.days);box.append(document.createTextNode('我的家园 · '+item.title+(remaining?' · 还差 '+remaining+' 天，明天再来':' · 已解锁')));
@@ -81,7 +92,7 @@
   },
   draw(){const cv=this.cv;if(!cv||!cv.clientWidth||!cv.clientHeight)return;
    const dpr=Math.min(2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;
-   if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+   if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);this.clamp()}
    const c=this.ctx,o=this.origin();
    // 远山画在地形层，图标、路径和命中区域共用同一个平移缩放坐标系。
    c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#ece3c8';c.fillRect(0,0,cw,ch);

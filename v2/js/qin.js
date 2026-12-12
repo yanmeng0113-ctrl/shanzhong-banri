@@ -14,8 +14,8 @@ class QinScene extends CopyScene{
  }
  fit(){
   if(!this._paperMode){super.fit();return}
-  const w=this.scale.width,h=this.scale.height,z=Math.max(w/320,h/320),cam=this.cameras.main;
-  const deskY=h*(w>=740 ? .79 : .48);
+  const w=this.scale.width,h=this.scale.height,z=Math.max(w/320,h/364),cam=this.cameras.main;
+  const deskY=h*(w>=740 ? .79 : h>=640 ? .56 : .48);
   cam.setZoom(z);cam.centerOn(160,239+(h/2-deskY)/z);
   this._prayerDeskY=deskY;
  }
@@ -29,16 +29,14 @@ class QinScene extends CopyScene{
   const g=this.add.graphics?.();if(!g)return;
   const rect=(color,x,y,w,h)=>g.fillStyle(color).fillRect(x,y,w,h);
   const poly=(color,pts)=>g.fillStyle(color).fillPoints(pts.map(([x,y])=>({x,y})),true);
-  // Rebuild the foreground tabletop in the source palette, retaining the original window, hills and table legs.
-  poly(0x51382c,[[42,223],[277,223],[296,258],[30,258]]);
-  poly(0x72503a,[[44,224],[275,224],[292,254],[33,254]]);
-  poly(0x664634,[[42,228],[277,228],[282,237],[39,237]]);
-  poly(0x724e39,[[38,238],[282,238],[288,249],[35,249]]);
-  for(const [x,y,w] of [[48,227,63],[117,229,59],[185,226,33],[248,231,19],[61,235,84],[109,239,56],[175,244,66],[228,247,47],[61,249,125],[193,251,46]])rect(0x79553d,x,y,w,1);
-  rect(0x876149,52,253,222,1);rect(0x4c352a,38,255,245,1);
+  // 祈愿桌已经画在底图中。竖屏需要在桌下补出石砖，抄写时再铺纸笔。
   if(!copy){
-   rect(0x716859,0,320,320,102);
-   for(let row=0;row<5;row++){const y=320+row*20;rect(row%2?0x766c5d:0x6e6557,0,y,320,20);rect(0x61584c,0,y,320,1);for(let x=24-(row%2)*22;x<320;x+=49)rect(0x63594e,x,y,1,20)}
+   for(let row=0;row<7;row++){
+    const y=320+row*20;
+    rect(row%2?0x473839:0x4b3b39,0,y,320,20);
+    rect(0x32272b,0,y,320,1);
+    for(let x=24-(row%2)*22;x<320;x+=49)rect(0x382e30,x,y,1,20);
+   }
   }
   if(copy){
    poly(0x3e2d24,[[119,237],[166,233],[180,251],[126,254]]);

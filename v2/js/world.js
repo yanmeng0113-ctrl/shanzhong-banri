@@ -165,25 +165,21 @@ class WorldScene extends Phaser.Scene{
   this.target=null;this.stepT=0;
   // 指针：短按=点地移动；拖动=虚拟摇杆
   this.joy=null;
-  const releaseJoy=p=>{
-   const j=this.joy;if(!j||(p&&p.id!==j.id))return null;
-   this.joy=null;
-   if(this.hero.body)this.hero.setVelocity(0,0);
-   Game.ui.joyHide();
-   return j;
-  };
-  const clearJoy=()=>releaseJoy();
+  const clearJoy=()=>this.releaseJoy();
   const {BLUR,HIDDEN}=Phaser.Core.Events;
   this.game.events.on(BLUR,clearJoy).on(HIDDEN,clearJoy);
   this.events.on('sleep',clearJoy);
   this.events.once('shutdown',()=>{this.game.events.off(BLUR,clearJoy).off(HIDDEN,clearJoy);this.events.off('sleep',clearJoy);clearJoy()});
   this.input.on('pointerdown',p=>{if(Dialog.open){if(Dialog.canAdvance())Dialog.next();return}if(this.joy||Game.ui.blocked()||!Game.onCanvas(p)||performance.now()-(Dialog.closedAt||0)<400)return;Game.cancelTaskGuide();this.joy={sx:p.x,sy:p.y,id:p.id,on:false,t:this.time.now}});
-  this.input.on('pointermove',p=>{const j=this.joy;if(!j||p.id!==j.id||!p.isDown)return;const dx=p.x-j.sx,dy=p.y-j.sy;
+  this.input.on('pointermove',p=>{const j=this.joy;if(!j||p.id!==j.id||!p.isDown)return;
+    if(Game.ui.blocked()){clearJoy();return}
+    const dx=p.x-j.sx,dy=p.y-j.sy;
     if(!j.on&&Math.hypot(dx,dy)>12){j.on=true;Game.ui.joyShow(j.sx,j.sy);this.target=null}
     if(j.on){const m=Math.min(1,Math.hypot(dx,dy)/45),a=Math.atan2(dy,dx);j.vx=Math.cos(a)*m;j.vy=Math.sin(a)*m;Game.ui.joyKnob(Math.cos(a)*m*32,Math.sin(a)*m*32)}});
   // Phaser 也通过 pointerup 投递被取消的触摸，wasCanceled 用于排除这类短按。
-  this.input.on('pointerup',p=>{const j=releaseJoy(p);if(!j||p.wasCanceled)return;
-    if(!j.on&&this.time.now-j.t<400){
+  this.input.on('pointerup',p=>{const j=this.releaseJoy(p);if(!j||p.wasCanceled||Game.ui.blocked())return;
+    // 抬手可能早于最后一次移动事件。弹层下方或远离按下点的松手不能预约寻路。
+    if(!j.on&&this.time.now-j.t<400&&Math.hypot(p.x-j.sx,p.y-j.sy)<=12){
      const x=p.worldX,y=p.worldY;
      const hit=this.hots.filter(s=>s.npc?Math.abs(x-(s.x+s.w/2))<21&&y>s.y-42&&y<s.y+s.h+4:x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h)
       .sort((a,b)=>Math.hypot(x-(a.x+a.w/2),y-(a.y+a.h/2))-Math.hypot(x-(b.x+b.w/2),y-(b.y+b.h/2)))[0];
@@ -191,7 +187,7 @@ class WorldScene extends Phaser.Scene{
      if(hit)this.navigateHot(hit,!!(hit.npc||hit.to||hit.game));else this.navigateTo(x,y);
     }});
   // Phaser 在画布外松手会发另一事件；只结束所属摇杆，不执行短按导航。
-  this.input.on('pointerupoutside',releaseJoy);
+  this.input.on('pointerupoutside',p=>this.releaseJoy(p));
   this.cameras.main.fadeIn(350,20,24,20);
   Game.ui.setPlace(M.name);Sfx.ambient(M.ambient);Sfx.music(M.music||this.mapId);
   // Z6：可互动处脚下光斑，走近时头顶出「！」
@@ -208,7 +204,16 @@ class WorldScene extends Phaser.Scene{
   this.hot=null;this._selectedHot=null;this.preparePortalEntries();Game.ui.setAct(null);window.__world=this;
   this.events.emit('ready');Game.onWorldReady&&Game.onWorldReady(this);
  }
+ releaseJoy(p){
+  const j=this.joy;if(!j||(p&&p.id!==j.id))return null;
+  this.joy=null;
+  if(this.hero.body)this.hero.setVelocity(0,0);
+  Game.ui.joyHide();
+  return j;
+ }
  fitCamera(){const W=this.scale.width,H=this.scale.height;
+  // 转屏后，旧的屏幕坐标已无法代表原先的摇杆方向。
+  this.releaseJoy();
   // 竖屏：可视宽约 270 原生像素（主角约占屏宽 1/6）；横屏：铺满宽度，至少显示约 300 高
   const z=Math.max(W/this.M.w,Math.min(W/270,H/300));this.cameras.main.setZoom(z)}
  signControlBounds(cam,v){
@@ -278,6 +283,7 @@ class WorldScene extends Phaser.Scene{
  }
  update(time,dt){
   Mini.tick(time);this.updateSigns(time);
+  if(this.joy&&Game.ui.blocked())this.releaseJoy();
   const h=this.hero,k=this.keys,sp=72;let vx=0,vy=0;
   // 自动门加载时停在门口；持续按住原方向不取消，新的操作仍可中断。
   const loading=this._routeTransition;
