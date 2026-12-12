@@ -53,15 +53,26 @@ class SweepScene extends Phaser.Scene{
    l.x=Phaser.Math.Clamp(l.x,100,340);l.y=Phaser.Math.Clamp(l.y,370,530);l.setDepth(300+l.y);
    if(Phaser.Math.Distance.Between(l.x,l.y,this.pile.x,this.pile.y)<this.pile.r+12){this.collect(l,t)}});
  }
- collect(l,t){l.got=true;this.got++;Sfx.rustle();const n=this.heap.length;
+ collect(l,t){if(l.got||this.done)return;l.got=true;this.got++;Sfx.rustle();const n=this.heap.length;
   this.tweens.add({targets:l,x:this.pile.x+(Math.random()-.5)*14,y:this.pile.y-2-Math.min(6,n*.4)+(Math.random()-.5)*4,scale:.8,duration:260,ease:'Quad.easeOut'});l.setDepth(420+n);this.heap.push(l);
   const p=this.add.circle(this.pile.x,this.pile.y,4).setStrokeStyle(1,0xffd896,.9).setDepth(500);this.tweens.add({targets:p,radius:14,alpha:0,duration:400,onComplete:()=>p.destroy()});
-  if(this.got>=this.total){this.done=true;const sec=Math.max(1,Math.round((t-(this.t0||t))/1000));const best=Store.get('sweep_best',0);if(!best||sec<best)Store.set('sweep_best',sec);
-   const clean=Store.get('sweep_clean',0)+1;Store.set('sweep_clean',clean);
+  if(this.got>=this.total){
+   this.done=true;
+   const sec=Math.max(1,Math.round((t-(this.t0||t))/1000));
+   const cleanRead=Store.read('sweep_clean'),prior=cleanRead.found?cleanRead.value:0;
+   const clean=Number.isSafeInteger(prior)&&prior>=0?prior+1:NaN;
+   const saved=cleanRead.ok&&Number.isSafeInteger(clean)&&Store.set('sweep_clean',clean)===true;
+   const bestRead=Store.read('sweep_best'),best=bestRead.found?bestRead.value:0;
+   const freshBest=saved&&bestRead.ok&&Number.isSafeInteger(best)&&best>=0&&(!best||sec<best);
+   const bestSaved=freshBest&&Store.set('sweep_best',sec)===true;
+   if(saved)Tasks.hit('sweep',{quiet:true});
+   const record=saved?'庭院清净 +1（累计 '+clean+'）':'本轮清扫未能保存';
+   const timing='用时 '+sec+' 秒'+(bestSaved?'（最快一次）':freshBest?'（最快记录未能保存）':'');
    const L=(Dao.daily&&Dao.daily.lines)||[];let hh=2166136261;const day=Store.localDate();for(const c of 'sw-'+day)hh=Math.imul(hh^c.charCodeAt(0),16777619);const line=L.length?L[(hh>>>0)%L.length]:null;
    const zen=line?'「'+line.text+'」':'院子清清爽爽的。';
-   this.result='落叶扫净了 · 庭院清净 +1（累计 '+clean+'）· 用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':'')+' · '+zen+'（只当寄语）';Sfx.chime();Tasks.hit('sweep',{quiet:true});Game.ui.mgBtns([{id:'again',label:'再扫一次'}]);Game.renderBag&&Game.renderBag();
-    Game.ui.result({ok:true,why:'落叶扫净了',got:['庭院清净 +1（累计 '+clean+'）','用时 '+sec+' 秒'+((!best||sec<best)?'（最快一次）':''),'寄语：'+zen+'（只当寄语）'],taskId:'sweep'});
+   this.result='落叶扫净了 · '+record+' · '+timing+' · '+zen+'（只当寄语）';
+   Sfx.chime();Game.ui.mgBtns([{id:'again',label:'再扫一次'}]);Game.renderBag&&Game.renderBag();
+   Game.ui.result({ok:true,why:'落叶扫净了',got:[record,timing,'寄语：'+zen+'（只当寄语）'],taskId:'sweep'});
    for(let i=0;i<10;i++){const a=i/10*Math.PI*2,q=this.add.rectangle(this.pile.x,this.pile.y-6,2,2,i%2?0xe9b440:0xd0573c).setDepth(600);this.tweens.add({targets:q,x:this.pile.x+Math.cos(a)*24,y:this.pile.y-6+Math.sin(a)*14,alpha:0,duration:700,onComplete:()=>q.destroy()})}}
   this.counter()}
 }

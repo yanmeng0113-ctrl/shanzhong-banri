@@ -210,27 +210,32 @@ class WorldScene extends Phaser.Scene{
  fitCamera(){const W=this.scale.width,H=this.scale.height;
   // 竖屏：可视宽约 270 原生像素（主角约占屏宽 1/6）；横屏：铺满宽度，至少显示约 300 高
   const z=Math.max(W/this.M.w,Math.min(W/270,H/300));this.cameras.main.setZoom(z)}
- updateSigns(time){const cam=this.cameras.main,v=cam.worldView,pad=4/cam.zoom;
-  (this.signs||[]).forEach(t=>{if(t.portal){const s=t.portal,near=this.portalDistance(s)<110,blocked=this._portalBlocked&&this._portalBlocked.has(s.id),text=portalCueLabel(s,near,blocked);if(t.text!==text)t.setText(text)}});
-  (this.portalMarks||[]).forEach(m=>{const near=this.portalDistance(m.s)<110,pulse=.72+Math.sin(time/700)*.18;m.glow.setAlpha(near?pulse:.35);m.arrow.setVisible(near).setAlpha(pulse)});
-  // 把可见的 HUD 控件转换为世界坐标，路牌优先留在原位，重叠时移到附近空位。
+ signControlBounds(cam,v){
   const canvas=this.game.canvas.getBoundingClientRect(),sx=cam.zoom*canvas.width/this.scale.width,sy=cam.zoom*canvas.height/this.scale.height;
-  const controls=['#who','#hud .btns','#act','#hint'].map(selector=>{const el=document.querySelector(selector);if(!el)return null;
+  return ['#who','#hud .btns','#act','#hint'].map(selector=>{const el=document.querySelector(selector);if(!el)return null;
    const style=getComputedStyle(el),r=el.getBoundingClientRect();
    return style.display==='none'||style.visibility==='hidden'||+style.opacity===0||!r.width||!r.height?null:
     {left:v.left+(r.left-canvas.left)/sx,right:v.left+(r.right-canvas.left)/sx,top:v.top+(r.top-canvas.top)/sy,bottom:v.top+(r.bottom-canvas.top)/sy};
   }).filter(Boolean);
+ }
+ updateSigns(time){const cam=this.cameras.main,v=cam.worldView,pad=4/cam.zoom;
+  (this.signs||[]).forEach(t=>{if(t.portal){const s=t.portal,near=this.portalDistance(s)<110,blocked=this._portalBlocked&&this._portalBlocked.has(s.id),text=portalCueLabel(s,near,blocked);if(t.text!==text)t.setText(text)}});
+  (this.portalMarks||[]).forEach(m=>{const near=this.portalDistance(m.s)<110,pulse=.72+Math.sin(time/700)*.18;m.glow.setAlpha(near?pulse:.35);m.arrow.setVisible(near).setAlpha(pulse)});
+  // 仅在本帧有可见路牌时读取 HUD 布局。原位无遮挡时不搜索其他位置。
+  let controls;
   (this.signs||[]).forEach(t=>{const a=t.signAnchor,w=t.displayWidth,h=t.displayHeight,ox=t.originX,oy=t.originY;
    const left=a.x-ox*w,right=a.x+(1-ox)*w,top=a.y-oy*h,bottom=a.y+(1-oy)*h;
    const near=right>=v.left-pad&&left<=v.right+pad&&bottom>=v.top-pad&&top<=v.bottom+pad;
    t.setVisible(near);if(!near)return;
    const minX=v.left+pad+ox*w,maxX=v.right-pad-(1-ox)*w,minY=v.top+pad+oy*h,maxY=v.bottom-pad-(1-oy)*h;
    const x=Phaser.Math.Clamp(a.x,minX,maxX),y=Phaser.Math.Clamp(a.y-1-Math.sin(time/900*Math.PI)*1,minY,maxY);
+   if(!controls)controls=this.signControlBounds(cam,v);
+   const overlaps=(cx,cy)=>controls.some(c=>cx-ox*w<c.right&&cx+(1-ox)*w>c.left&&cy-oy*h<c.bottom&&cy+(1-oy)*h>c.top);
+   if(!overlaps(x,y)){t.setPosition(x,y);return}
    const xs=[x],ys=[y];controls.forEach(c=>{xs.push(c.left-(1-ox)*w-pad,c.right+ox*w+pad);ys.push(c.top-(1-oy)*h-pad,c.bottom+oy*h+pad)});
    let best=null;xs.forEach(cx=>ys.forEach(cy=>{if(cx<minX||cx>maxX||cy<minY||cy>maxY)return;
-    const l=cx-ox*w,r=cx+(1-ox)*w,top=cy-oy*h,b=cy+(1-oy)*h;
-    if(controls.some(c=>l<c.right&&r>c.left&&top<c.bottom&&b>c.top))return;
-    const dist=(cx-x)**2+(cy-y)**2;if(!best||dist<best.dist)best={x:cx,y:cy,dist};
+    const dist=(cx-x)**2+(cy-y)**2;
+    if((!best||dist<best.dist)&&!overlaps(cx,cy))best={x:cx,y:cy,dist};
    }));
    t.setPosition(best?best.x:x,best?best.y:y)});
  }

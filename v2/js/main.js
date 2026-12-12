@@ -80,7 +80,7 @@ const Game={
   qin:'选一位对象，点烛后上滑或点击送纸；也可另抄一句《道德经》。',
   jingshi:'点「坐上蒲团」静坐，起身时记录本次秒数。',
   hut:'先选纪念品，再点小屋里的位置摆放。',
-  field:'先选种子，再点地块；浇水后到次日收获。',
+  field:'先选种子，再点空地。种下后次日可收，也可以浇水照料。',
   trail:'左摇杆或点地移动；右侧大按钮或 J 挥杖，K 或 Shift 闪避。看见地上预警先让开，失败不扣纪念。'
  },
  startupNotice(){
@@ -396,9 +396,13 @@ const Game={
    if(had){const next=[...$('tripTasks').querySelectorAll('button')].find(b=>b.dataset.id===id)||$('tripSkip');next.focus({preventScroll:true})}}
   if(showResult&&(Game._resultViewDate!==date||Game._resultViewVerified!==view.verified))Game.ui.renderResultTask(Game._resultTaskDetails,view);
  },
- refreshFish(){const book=Store.get('fishbook',{});const n=FISH.filter(f=>book[f.id]).length;$('fishSub').textContent='已收集 '+n+' / '+FISH.length+' 种（在小院池塘钓鱼）';
-  const G=$('fishList');GameHTML.into(G).value='<div class="fishgrid"></div>';const g=G.firstChild;
-  FISH.forEach(f=>{const e=book[f.id];const c=document.createElement('div');c.className='fc'+(e?'':' un');c.appendChild(fishImg(f,!e));
+ refreshFish(){const record=Store.read('fishbook'),book=record.found?record.value:{}, G=$('fishList');
+  if(!record.ok||!book||typeof book!=='object'||Array.isArray(book)||Object.values(book).some(entry=>
+   !entry||!Number.isSafeInteger(entry.n)||entry.n<0||!Number.isSafeInteger(entry.max)||entry.max<0)){
+   $('fishSub').textContent='图鉴暂时无法读取';G.replaceChildren();return}
+  const n=FISH.filter(f=>book[f.id]?.n>0).length;$('fishSub').textContent='已收集 '+n+' / '+FISH.length+' 种（在小院池塘钓鱼）';
+  GameHTML.into(G).value='<div class="fishgrid"></div>';const g=G.firstChild;
+  FISH.forEach(f=>{const e=book[f.id]?.n>0?book[f.id]:null;const c=document.createElement('div');c.className='fc'+(e?'':' un');c.appendChild(fishImg(f,!e));
    c.insertAdjacentHTML('beforeend','<div>'+(e?f.name:'？？？')+'</div><small>'+(e?'钓到 '+e.n+' 次 · 最大 '+e.max+'cm':(f.rare>=3?'稀有':'尚未遇见'))+'</small>');g.appendChild(c)})},
  onCanvas(p){const t=p&&p.event&&p.event.target;return !t||t.tagName==='CANVAS'}, // 只认落在画布上的点按（DOM 按钮上的按下不算）
  pointerWorld(scene,p){
@@ -418,7 +422,9 @@ const Game={
    const anchor=()=>{const p=w.hero.body&&w.hero.body.position;return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:w.hero};
    const x=anchor().x,y=anchor().y,version=Game._navVersion,hot=w.hot;
    Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<(id==="trail"&&hot?.game===id&&w.hot===hot?6:2),()=>Game.startMinigame(id),{world:w});return}
-  Game.clearAssetNotice();Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();if(w)Game.ui.clearToast(w._introToastScope);const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);const tripEl=document.getElementById('trip');if(tripEl)tripEl.classList.add('hidden');sc.sleep('World');sc.run(Game.MG[id])},
+  Game.clearAssetNotice();Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();if(w)Game.ui.clearToast(w._introToastScope);
+  if(!$('coach').classList.contains('hidden'))Game.coachDone();
+  const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);const tripEl=document.getElementById('trip');if(tripEl)tripEl.classList.add('hidden');sc.sleep('World');sc.run(Game.MG[id])},
  endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();sc.wake('World');
   const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.M.music||w.mapId);w.hot=null;if(w.M.plots)w.drawPlots();if(w.M.fieldBeds)w.drawHomeField()},
  exit(){Game.cancelAssetWait();Game.clearAssetNotice();Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;Game.saveLocation();Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;(sc.isActive('World')||(sc.isPaused&&sc.isPaused('World')))&&sc.stop('World');Game._hiddenGuidePause=null;Game._hiddenResumeOwner=null;Game._hiddenPausedMg=null;Game._hiddenPausedAudio=null;Game._hiddenPausedClock=null;clearTimeout(Game._coachTimer);Sfx.suspend();['bag','map','qian','slip','result','journal','daoGuide','coach','trip','exitConfirm','lookPicker','lookTools'].forEach(id=>$(id).classList.add('hidden'));Game._journalDate=null;Game._journalReturnFocus=null;Game._exitDate=null;Game._mapOpen=false;Game._mapPausedMg=null;Game._mapPausedAudio=null;Game._mapPausedClock=null;Game._exitPausedMg=null;Game._exitPausedAudio=null;Game._exitPausedClock=null;Game._exitReturnFocus=null;Game.ui.setAct(null);Game.ui.showLogin();$('enter').focus()},

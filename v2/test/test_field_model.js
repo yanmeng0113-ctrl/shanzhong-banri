@@ -156,7 +156,7 @@ test('恢复待处理事务遇到库存溢出保留原地块，已入账事务�
 
 function sceneHarness(file, extras={}) {
   const fs=require('node:fs'),vm=require('node:vm'),window={},events=[];
-  const ui={blocked:()=>false,toast:s=>events.push(['toast',s]),result:o=>events.push(['result',o]),mgInfo:()=>{},mgBtns:()=>{}};
+  const ui={blocked:()=>false,toast:(s,ms,scope)=>events.push(['toast',s,scope]),clearToast:scope=>events.push(['clearToast',scope]),result:o=>events.push(['result',o]),mgInfo:()=>{},mgBtns:()=>{}};
   const context={window,Phaser:{Scene:class{}},Farm:require('../js/farm.js'),Game:{ui,onCanvas:()=>true,pointerWorld:()=>({x:50,y:100}),renderBag:()=>events.push(['bag'])},
     Dao:{HERBS:{mint:{name:'薄荷'}},plots:()=>[null,null,null],plotStage:p=>p?'ready':'empty',today:()=> '2026-11-12',count:()=>0},
     Sfx:{rustle:()=>events.push(['rustle']),chime:()=>events.push(['chime']),soft:()=>{},splash:()=>events.push(['splash'])},
@@ -198,7 +198,9 @@ test('私人田种下和收获均显示统一结果卡', () => {
   const {window,events}=sceneHarness('field',{Store:store,Dao:dao,crypto:{randomUUID:()=> 'field-result'},globalThis:{}});
   const scene={showIntro:false,error:{ok:true},selected:'mint',farm:{hitPlot:()=>0,plant:()=>{state.field_plots[0]={herb:'mint',date:'2026-11-12',water:false};return true}},refresh:()=>{}};
   window.FieldScene.prototype.tap.call(scene,{});assert.equal(events.filter(([k])=>k==='result').length,1);
+  window.FieldScene.prototype.tap.call(scene,{});assert.equal(events.find(([k])=>k==='toast')[2],scene);
   state.field_plots[0].date='2026-11-11';window.FieldScene.prototype.tap.call(scene,{});assert.equal(events.filter(([k])=>k==='result').length,2);
+  assert.equal(events.find(([k])=>k==='clearToast')[1],scene);
 });
 
 test('锁定私人田时直接运行场景会停止自身，且仅在无其他小游戏时唤醒沉睡的世界', () => {

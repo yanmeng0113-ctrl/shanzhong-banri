@@ -44,11 +44,13 @@ class DanScene extends Phaser.Scene{
   for(const [k,n] of Object.entries(Dao.GOODS[g].need)){v.herbs[k]-=n;if(v.herbs[k]===0)delete v.herbs[k]}v.goods[g]=count+1;
   if(!Store.set('inv',v)){this.retry('成品没有保存，请检查浏览器存储后重试。');return}
   this.state='done';this.sew.setVisible(false);Game.ui.mgBtns([]);Game.renderBag&&Game.renderBag();
-  Dao.recoverPending();const totalText='山中记 +1（累计做了 '+event.total+' 份）';Sfx.chime();
+  const recorded=Dao.recoverPending();
+  const totalText=recorded?'山中记 +1（累计做了 '+event.total+' 份）':'成品已保存，山中记待补写';
+  Sfx.chime();
   Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:[totalText,'可以送给知了、松云师父或阿墨'],taskId:'dan'});
   const im=this.add.image(this.workX,this.workY,Dao.GOODS[g].tex).setScale(.5).setDepth(30);this.tweens.add({targets:im,y:this.workY-40,scale:2,duration:700,ease:'Back.easeOut'});
   this.tweens.add({targets:this.fire,alpha:0,duration:1500});
-  this.time.delayedCall(900,()=>{Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，放进山中记<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',4000);
+  this.time.delayedCall(900,()=>{Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，已放入成品库存<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',4000);
    this.time.delayedCall(1400,()=>{im.destroy();this.state='pick';this.draw()})})}
  retry(message){this.state='retry';Game.ui.mgInfo(message);Game.ui.mgBtns([{id:'retry',label:'重试保存'},{id:'cancel',label:'返回选方子',ghost:true}])}
 }

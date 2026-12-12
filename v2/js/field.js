@@ -7,7 +7,7 @@ const Field={beds,canEnter:()=>Farm.unlocked(Robe.days,7),recover:()=>tx.recover
  seen(){const r=Store.read('field_seen');return r.ok&&(!r.found||typeof r.value==='boolean')?{ok:true,value:r.found?r.value:false}:{ok:false}},
  markSeen(){const r=this.seen();return r.ok&&(r.value||Store.set('field_seen',true))}};
 window.Field=Field;
-function reportHarvest(herb,recovered){Game.renderBag&&Game.renderBag();Game.ui.result({ok:true,why:(recovered?'已恢复收获：':'收获了')+Dao.HERBS[herb].name,got:['药材 +2，已放入山中记','可以拿去丹房']})}
+function reportHarvest(herb,recovered,growthToastScope){Game.ui.clearToast(growthToastScope);Game.renderBag&&Game.renderBag();Game.ui.result({ok:true,why:(recovered?'已恢复收获：':'收获了')+Dao.HERBS[herb].name,got:['药材 +2，已放入山中记','可以拿去丹房']})}
 class FieldScene extends Phaser.Scene{
  constructor(){super('Field')}
  create(){if(!Field.canEnter()){Game.ui.toast('再登录 '+Math.max(0,7-Number(Robe.days||0))+' 天可以照看自己的田');if(Game.mg==='field'){
@@ -16,19 +16,19 @@ class FieldScene extends Phaser.Scene{
   }else{this.scene.stop();const scenes=Game.game.scene;if(!Game.mg&&scenes.isSleeping('World')){Game.ui.mgClose();scenes.wake('World')}}return}
   this.selected=null;this.items=[];this.land=this.add.graphics();this.intro=Field.seen();this.showIntro=this.intro.ok&&!this.intro.value;this.error=Field.recover();
   this.farm=Farm.create({beds,read:()=>{const r=Field.read();return r.ok?r.value:null},write:p=>Store.set('field_plots',p),today:()=>Dao.today(),stage:p=>Dao.plotStage(p),isUnlocked:()=>Field.canEnter()});
-  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);if(window.__field===this)delete window.__field});
-  Game.ui.mgOpen('我的田','',[]);Game.ui.onMgBtn=id=>this.button(id);this.input.on('pointerdown',p=>this.tap(p));this.refresh();window.__field=this;if(this.error.ok&&this.error.herb)reportHarvest(this.error.herb,true);
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);Game.ui.clearToast(this);if(window.__field===this)delete window.__field});
+  Game.ui.mgOpen('我的田','',[]);Game.ui.onMgBtn=id=>this.button(id);this.input.on('pointerdown',p=>this.tap(p));this.refresh();window.__field=this;if(this.error.ok&&this.error.herb)reportHarvest(this.error.herb,true,this);
  }
  fit(){const w=this.scale.width,h=this.scale.height,z=Math.max(.1,Math.min(w/320,(h-185)/300));this.cameras.main.setZoom(z);this.cameras.main.centerOn(160,150-28/z)}
- button(id){if(id==='retry'){this.error=Field.recover();this.refresh();if(this.error.ok&&this.error.herb)reportHarvest(this.error.herb,true);return}
+ button(id){if(id==='retry'){this.error=Field.recover();this.refresh();if(this.error.ok&&this.error.herb)reportHarvest(this.error.herb,true,this);return}
   if(this.showIntro){if(id==='welcome'||id==='skip'){if(!Field.markSeen()){Game.ui.toast('田的记录保存失败，请检查浏览器存储');return}this.showIntro=false;this.refresh()}return}
   if(!this.error.ok)return;
   if(id==='water'){const r=Field.read();if(!r.ok){Game.ui.toast('田的存档暂时无法读取');return}const needed=r.value.some(p=>p&&!p.water&&Dao.plotStage(p)!=='ready');if(!needed){Game.ui.toast('没有需要浇水的地');return}const n=this.farm.water();Game.ui.toast(n?'浇过水了 · 明天可以收':'保存没有成功，请检查浏览器存储');this.refresh();return}
   if(id.startsWith('seed:')){const herb=id.slice(5);if(Object.hasOwn(Dao.HERBS,herb))this.selected=herb;this.refresh()}}
  tap(p){if(this.showIntro||!this.error.ok||Game.ui.blocked(true)||!Game.onCanvas(p))return;const w=Game.pointerWorld(this,p),i=this.farm.hitPlot(w.x,w.y);if(i<0)return;const r=Field.read();if(!r.ok){Game.ui.toast('田的存档暂时无法读取');return}const plot=r.value[i],stage=Dao.plotStage(plot);
   if(stage==='empty'){if(!this.selected){Game.ui.toast('先选一种草，再点空地');return}if(!this.farm.plant(i,this.selected)){Game.ui.toast('保存没有成功，请检查浏览器存储');return}Sfx.rustle();Game.ui.result({ok:true,why:'种下了'+Dao.HERBS[this.selected].name,got:['苗已经冒出来了','明天北京时间 0:00 后可以收']})}
-  else if(stage==='ready'){const result=tx.harvest(i,plot);if(!result.ok){this.error=result;Game.ui.toast(result.reason);this.refresh();return}Sfx.rustle();Sfx.chime();reportHarvest(plot.herb,false)}
-  else{Sfx.soft();Game.ui.toast(Dao.HERBS[plot.herb].name+'还小，明天北京时间 0:00 后可以收')}
+  else if(stage==='ready'){const result=tx.harvest(i,plot);if(!result.ok){this.error=result;Game.ui.toast(result.reason);this.refresh();return}Sfx.rustle();Sfx.chime();reportHarvest(plot.herb,false,this)}
+  else{Sfx.soft();Game.ui.toast(Dao.HERBS[plot.herb].name+'还小，明天北京时间 0:00 后可以收',3200,this)}
   this.refresh()}
  refresh(){const r=Field.read();this.draw(r.ok?r.value:Array(6).fill(null));if(!this.intro.ok||!r.ok){Game.ui.mgInfo('田的存档暂时无法读取，请检查浏览器存储。');Game.ui.mgBtns([]);return}
   if(!this.error.ok){Game.ui.mgInfo(this.error.reason);Game.ui.mgBtns([{id:'retry',label:'重试保存'}]);return}

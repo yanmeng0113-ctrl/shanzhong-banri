@@ -50,11 +50,14 @@ class TaijiScene extends Phaser.Scene{
   this.tweens.add({targets:this.hero,y:{from:458,to:456},duration:220,ease:'Quad.easeOut'})}
  say(t){Game.ui.mgInfo(t)}
  glow(){for(let k=0;k<2;k++){const c=this.add.ellipse(240,452,16,5).setStrokeStyle(1,0xfff3d6,.8).setDepth(40);this.tweens.add({targets:c,scaleX:3.4,scaleY:3.4,alpha:0,delay:k*160,duration:800,onComplete:()=>c.destroy()})}}
- finish(){this.state='done';this.pad.style.display='none';this.cue.replaceChildren();this.dao.setFrame(4);this.hero.setFrame(this.ok?4:0);
-  const n=this.ok,tot=this.SEQ.length;Store.set('taiji_total',Store.get('taiji_total',0)+1);
+ finish(){if(this.state!=='play')return;
+  this.state='done';this.pad.style.display='none';this.cue.replaceChildren();this.dao.setFrame(4);this.hero.setFrame(this.ok?4:0);
+  const n=this.ok,tot=this.SEQ.length,r=Store.read('taiji_total'),prior=r.found?r.value:0;
+  const saved=r.ok&&Number.isSafeInteger(prior)&&prior>=0&&Number.isSafeInteger(prior+1)&&Store.set('taiji_total',prior+1)===true;
+  const saveNotice=saved?'':' · 本轮累计未保存';
   if(n>=5)Tasks.hit('taiji',{quiet:true});
-  Game.ui.mgInfo('一套做完 · 跟上 '+n+' / '+tot+' 拍'+(n>=5?'。道长点点头：“明天再来。”':'。道长说：“不急，跟着走就好。”'));
+  Game.ui.mgInfo('一套做完 · 跟上 '+n+' / '+tot+' 拍'+(n>=5?'。道长点点头：“明天再来。”':'。道长说：“不急，跟着走就好。”')+saveNotice);
   Sfx.qin(196,{vol:.14,glide:2});Game.ui.mgBtns([{id:'go',label:'再来一套'}]);
-  Game.ui.result({ok:n>=5,why:n>=5?'一套做完，道长点点头：“明天再来。”':'一套做完，道长说：“不急，跟着走就好。”',got:['跟上 '+n+' / '+tot+' 拍'],taskId:'taiji'})}
+  Game.ui.result({ok:n>=5,why:(n>=5?'一套做完，道长点点头：“明天再来。”':'一套做完，道长说：“不急，跟着走就好。”')+saveNotice,got:['跟上 '+n+' / '+tot+' 拍'],taskId:'taiji'})}
  update(){if(this.state==='play'&&this.cur&&!this.cur.done){const b=this.cue.querySelector('.bar i');if(b)b.style.width=Math.max(0,100-(this.time.now-this.cur.t0)/this.WIN*100)+'%'}}
 }

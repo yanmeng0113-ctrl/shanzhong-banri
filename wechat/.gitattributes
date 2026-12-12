@@ -1,0 +1,6 @@
+*.cjs text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+
+# Keep the original bytes of the verified map renderer in the build.
+src/map-view.js -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

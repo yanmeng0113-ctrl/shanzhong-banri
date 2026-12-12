@@ -675,7 +675,12 @@ _keysAxis(){
   const s=this.state;if(!s)return '';
   if(this._note)return this._note;
   if(s.phase==='defeat')return '先歇一歇，没有扣除纪念，可以立刻再走一遭。';
-  if(s.phase==='victory')return '山径走通了。山行册已记下这次相遇，岭影风铃会在小屋等你。';
+  if(s.phase==='victory'){
+   const grant=s.winGrant||{};
+   if(grant.official===false)return '山径走通了。试玩记录未写入正式纪念。';
+   if(!grant.granted&&!grant.already)return '山径走通了。首通摆件未能保存，可以再走一遭。';
+   return '山径走通了。岭影风铃会在小屋等你。';
+  }
   if(s.phase==='prep')return '先看一眼操作与行装。点「开始探险」后，路上的生灵才会靠近。WASD 或点地移动，J 或「挥杖」普攻（可按住连挥），K / Shift 或「闪避」。出现预警带时先让到带外。失败不扣纪念。';
   if(s.paused)return '先停在这里。合上行装、行囊或地图后，点「继续探路」再走。关闭期间不会积算伤害。';
   const names={mist:'雾团兽',frog:'岩背蛙',boss:'苔石巨兽'};
@@ -902,7 +907,9 @@ _keysAxis(){
    const first=!!grant.granted&&!grant.already;
    const got=ok?[
     '山行册：雾团兽 '+(book.mist&&book.mist.n||0)+'、岩背蛙 '+(book.frog&&book.frog.n||0)+'、苔石巨兽 '+(book.boss&&book.boss.n||0),
-    first?'小屋摆件「岭影风铃」已就绪（首次获得，不会重复）':(grant.official===false?'试玩记录未写入正式纪念':'记录已写下')
+    first?'小屋摆件「岭影风铃」已就绪（首次获得，不会重复）':
+     grant.official===false?'试玩记录未写入正式纪念':
+     grant.already?'小屋摆件「岭影风铃」此前已收录':'首通摆件未能保存，可以再走一遭'
    ]:[];
    Game.ui.result({ok,title:ok?'走通了林下小径':'先回到岔路口歇一歇',why:ok?'预警后的冲撞、跳砸、横扫和落石都走过去了。':'没有扣除已有纪念，体力会在再进时回满，干粮也会重新带上。',got,leave:false,extra:'可以再走一次，或点结束活动回到山脚。'});
   }

@@ -318,7 +318,20 @@ test('再次胜利结果文案不再写首次获得',()=>{
  const got=(ui.results&&ui.results[0]&&ui.results[0].got||[]).join(' ');
  assert.equal(scene.state.winGrant.already,true);
  assert.doesNotMatch(got,/首次获得/);
- assert.match(got,/记录已写下/);
+ assert.match(got,/岭影风铃.*此前已收录/);
+});
+
+test('打赢但首通摆件写失败，结果卡和关卡提示都告知可重跑',()=>{
+ const ui=loadUi();
+ const x=loadTrail(ui);
+ const scene=stubScene(x,ui,'victory');
+ scene.state.winGrant=x.Trail.grantFirstWin({...x.Store,set:()=>false});
+ scene.update(0,16);
+ assert.equal(scene.state.winGrant.ok,false);
+ assert.equal(x.Store.get('trail_win'),undefined);
+ assert.match(ui.results[0].got.join(' '),/首通摆件未能保存，可以再走一遭/);
+ assert.match(scene._info(),/首通摆件未能保存，可以再走一遭/);
+ assert.doesNotMatch(scene._info(),/岭影风铃会在小屋等你/);
 });
 
 test('重复绑定输入不累加指针，离开后释放键盘捕获',()=>{

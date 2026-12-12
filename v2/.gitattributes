@@ -1,0 +1,2 @@
+# Preserve the bytes of Web and shared WeChat build inputs across checkouts.
+* text=auto eol=lf
