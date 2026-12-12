@@ -23,12 +23,14 @@ function splitPlacements(placements){
 function migrateTrailBell(placements){
  const next={...placements};
  const trailR=readKey(TRAIL_LAYOUT,{v:1,placements:{}});
- const trailPl=(trailR.ok&&trailR.value&&trailR.value.placements&&typeof trailR.value.placements==='object'&&!Array.isArray(trailR.value.placements))?{...trailR.value.placements}:{};
+ if(!trailR.ok||trailR.value?.v!==1||!trailR.value.placements||typeof trailR.value.placements!=='object'||Array.isArray(trailR.value.placements))return {ok:false};
+ const trailPl={...trailR.value.placements};
  if(!next.trail_bell)return {ok:true,placements:next,trailPl,wrote:false};
  trailPl.trail_bell=next.trail_bell;
  delete next.trail_bell;
- if(!Store.set('hut_layout',{v:1,placements:next}))return {ok:false};
+ // 先复制到新位置。若第二步失败，下次读取仍可用旧记录重试。
  if(!Store.set(TRAIL_LAYOUT,{v:1,placements:trailPl}))return {ok:false};
+ if(!Store.set('hut_layout',{v:1,placements:next}))return {ok:false};
  return {ok:true,placements:next,trailPl,wrote:true};
 }
 function read(){const r=readKey('hut_layout',{v:1,placements:{}});if(!r.ok)return {ok:false};

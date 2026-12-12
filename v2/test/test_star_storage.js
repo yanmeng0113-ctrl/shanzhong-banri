@@ -45,3 +45,26 @@ test('行囊读不到星图时提示未知，不显示零进度',()=>{
  x.Dao.renderTab();assert.match(x.elements.daoBox.innerHTML,/星图 <small>暂时无法读取/);
  assert.doesNotMatch(x.elements.daoBox.innerHTML,/已点亮 0 \/ 28/);
 });
+
+test('异常库存不会中断进入或覆盖原值',()=>{
+ for(const old of ['{}','null','broken','{"herbs":{"ai":-1},"goods":{}}']){
+  const x=setup({yq2_inv:old});x.Dao.renderTab();
+  assert.match(x.elements.daoBox.textContent,/原记录已保留/);
+  assert.equal(x.data.get('yq2_inv'),old);
+ }
+});
+
+test('按需加载星图，合并同时请求，拒绝缺失数据，失败后允许重试',async()=>{
+ let calls=0;
+ const ok=JSON.parse(fs.readFileSync('v2/texts/xiu28.json','utf8'));
+ const box={window:{},AbortController,setTimeout,clearTimeout,fetch:async()=>{
+  calls++;if(calls===1)throw Error('offline');
+  return {ok:true,json:async()=>calls===2?{groups:[]}:ok};
+ }};
+ vm.createContext(box);vm.runInContext(fs.readFileSync('v2/js/dao.js','utf8'),box);
+ const D=box.window.Dao;
+ assert.equal(calls,0);assert.deepEqual(await Promise.all([D.loadStars(),D.loadStars()]),[false,false]);
+ assert.equal(calls,1);assert.equal(await D.loadStars(),false);assert.equal(D.xiu,null);
+ assert.equal(await D.loadStars(),true);assert.equal(await D.loadStars(),true);
+ assert.equal(D.xiu,ok);assert.equal(calls,3);
+});

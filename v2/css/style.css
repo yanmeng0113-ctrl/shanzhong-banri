@@ -497,3 +497,18 @@ body{height:100vh;height:100dvh}
 }
 
 #trip .trip-card p{clear:both}
+
+/* 低矮横屏让画布和地点列表并排，确保目录、家园入口可触达。 */
+#map.panel{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media (orientation:landscape) and (max-height:600px){
+ #map.panel{display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto minmax(66px,1fr) auto auto auto;column-gap:12px;padding:8px 12px}
+ #map .mapTtl{grid-column:1/-1;padding-right:120px}
+ .mapViewport,.mapZoom{grid-area:2/1/6/2;min-height:0}
+ .mapViewport{margin-bottom:40px}
+ .mapZoom{align-self:end;justify-self:center;margin:0}
+ .mapGuide{display:none}
+ #mapSelection,#mapFuture,#mapDirectoryToggle,#mapBody{grid-column:2;min-width:0}
+ #mapSelection{max-height:none;min-height:0}
+ #mapDirectoryToggle{justify-self:start}
+ #mapBody{min-height:64px;max-height:24dvh}
+}

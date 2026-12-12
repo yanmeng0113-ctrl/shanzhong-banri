@@ -28,7 +28,6 @@
    document.getElementById('mapLockField').onclick=()=>this.select(locks[1]);
    document.getElementById('mapDirectoryToggle').onclick=e=>{const b=e.currentTarget,body=document.getElementById('mapBody'),open=b.getAttribute('aria-expanded')==='true';body.classList.toggle('hidden',open);b.setAttribute('aria-expanded',String(!open));b.textContent=open?'展开全部地点':'收起全部地点';this.draw()};
    document.getElementById('mapMute').onclick=()=>Sfx.setMuted(!Sfx.muted);
-   document.getElementById('mapExit').onclick=()=>{document.getElementById('map').classList.add('hidden');Game._mapOpen=false;Game.exit()};
    document.addEventListener('mute',()=>this.syncMute());
    window.addEventListener('storage',e=>{
     if(e.key!==null&&e.key!==Store.NS+'visited')return;
@@ -40,12 +39,12 @@
   },
   invalidateVisits(){this._visited=null},
   visited(){if(!this._visited){const saved=Store.get('visited',[]);this._visited=new Set(Array.isArray(saved)?saved:[])}return this._visited},
-  open(){this.selected=null;this.invalidateVisits();this.reset();const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute()},
+  open(){this.selected=null;this.invalidateVisits();this.reset(false);const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute();this.draw()},
   refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
    this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next){const fold=next.closest?.('details');if(fold)fold.open=true;next.focus({preventScroll:true})}}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
   updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=HomeAccess.remaining(item.id,Robe.days),status=remaining?'再登录 '+remaining+' 天':'已解锁 · 家园入口';b.textContent=(remaining?'🔒 ':'')+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)});const future=document.getElementById('mapFuture'),summary=future?.querySelector?.('summary');if(summary){const left=locks.filter(item=>HomeAccess.remaining(item.id,Robe.days)>0).length;summary.textContent=left===2?'以后可去 · 家园与田':left?'家园与田 · 还有待解锁去处':'家园与田 · 均已解锁'}},
-  reset(){this.zoom=1;this.ox=0;this.oy=0;this.pointers.clear();this.gesture=null;this.draw()},
+  reset(redraw=true){this.zoom=1;this.ox=0;this.oy=0;this.pointers.clear();this.gesture=null;if(redraw)this.draw()},
   point(e){const r=this.cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}},
   base(){return Math.min(this.cv.clientWidth/W,this.cv.clientHeight/H)*.95},
   origin(){const s=this.base()*this.zoom;return{x:(this.cv.clientWidth-W*s)/2+this.ox,y:(this.cv.clientHeight-H*s)/2+this.oy,s}},

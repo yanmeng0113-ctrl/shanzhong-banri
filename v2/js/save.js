@@ -2,7 +2,7 @@
 (function(){
 const tag='YQ2.1.',limit=512000, own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const badKeys=new Set(['__proto__','prototype','constructor']);
-const counts=new Set('visits copied qin_copied copy_idx qin_idx bell_total dan_total sit_total sweep_best sweep_clean taiji_total star_group zen_mins rain_mins js_mins'.split(' '));
+const counts=new Set('visits copied qin_copied copy_idx qin_idx bell_total dan_total sit_total sweep_best sweep_clean taiji_total zen_mins rain_mins js_mins'.split(' '));
 const bools=new Set('mute field_seen hut_seen js_breath js_read sweep_guide_seen trail_win zen_breath'.split(' '));
 const collections=new Set('login_dates visited robe_seen activity_tips_seen stars slipbook field_plots plots'.split(' '));
 const obj=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
@@ -27,6 +27,8 @@ function checks(k,x){
  if(collections.has(k)&&!Array.isArray(x))return false;
  if(k==='nick')return typeof x==='string'&&x.trim()&&[...x].length<=12;
  if(k==='login_dates')return x.every(date);
+ if(k==='robe_seen')return x.every(id=>typeof id==='string');
+ if(k==='star_group')return count(x)&&x<4; // 二十八宿按四象分组
  if(k==='visited')return x.every(a=>typeof a==='string'&&own(MAPS,a));
  if(k==='look')return obj(x)&&typeof x.id==='string'&&typeof x.gender==='string'&&typeof x.skin==='string';
  if(k==='last_pos')return obj(x)&&typeof x.map==='string'&&own(MAPS,x.map)&&Number.isFinite(x.x)&&Number.isFinite(x.y)&&x.x>=0&&x.y>=0&&x.x<=MAPS[x.map].w&&x.y<=MAPS[x.map].h&&['up','down','left','right'].includes(x.face);
@@ -47,10 +49,11 @@ function validate(v){
  if(!obj(v)||v.app!=='shanzhong-banri'||v.v!==1||!obj(v.data)||!jsonSafe(v)||Object.keys(v.data).length>200)throw Error('这不是可识别的《山中半日》存档。');
  if(!own(v.data,'nick')||!own(v.data,'login_dates')||!Array.isArray(v.data.login_dates)||!v.data.login_dates.length)throw Error('存档不完整，原记录未改动。');
  for(const [k,x] of Object.entries(v.data))if(!/^[a-z][a-z0-9_]{0,55}$/.test(k)||!checks(k,x))throw Error('存档记录不完整或异常，原记录未改动。');
- return v.data;
+ // 旧备份可能重复记录同一登录日，按首次出现顺序去重，保留本机原数据。
+ return {...v.data,login_dates:[...new Set(v.data.login_dates)]};
 }
 function encode(data){
- const v={app:'shanzhong-banri',v:1,data};validate(v);
+ const v={app:'shanzhong-banri',v:1,data};v.data=validate(v);
  const bytes=new TextEncoder().encode(JSON.stringify(v));
  if(bytes.length>limit*.73)throw Error('存档过大，无法生成复制码。');
  let bin='';for(let i=0;i<bytes.length;i+=4096)bin+=String.fromCharCode(...bytes.subarray(i,i+4096));

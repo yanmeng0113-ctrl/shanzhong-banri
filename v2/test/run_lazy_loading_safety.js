@@ -7,6 +7,23 @@ const base=new URL(process.argv[2]||'http://127.0.0.1:18949/');
 assert.equal(base.protocol,'http:');assert(['127.0.0.1','localhost'].includes(base.hostname));
 assert.equal(base.pathname,'/');assert(!base.search&&!base.hash&&!base.username&&!base.password,'仅允许本机根地址');
 const monitoredRecordingPath='/audio/bgm/copy-loop-v1.mp3';
+const daoRecording='/audio/bgm/kongshan-gui.mp3';
+// 从道观进入丹房或观星台会主动销毁原播放器。只有网络、元素和切场记录都能对上才算主动取消。
+function confirmedDaoRelease(r,R,base){
+ if(!['activity-star','activity-dan'].includes(R.caseName)||r.resourceType!=='media'||r.error!=='net::ERR_ABORTED'||
+    r.url!==new URL(daoRecording,base).href||!['activity-entering','activity-running'].includes(r.phase))return false;
+ const {network,operations}=R.mediaEvidence;
+ const requests=network.filter(t=>t.event==='requestWillBeSent'&&t.url===r.url);
+ if(requests.length!==1||requests[0].redirect||R.requests.filter(t=>t.url===r.url).length!==1)return false;
+ const events=network.filter(t=>t.requestId===requests[0].requestId);
+ const failed=events.find(t=>t.event==='Network.loadingFailed'&&t.canceled&&t.errorText===r.error);
+ if(!failed||!events.some(t=>t.event==='Network.responseReceived'&&[200,206].includes(t.status)))return false;
+ const old=operations.find(t=>t.event==='remove-src-before'&&t.state.currentSrc===r.url&&t.state.paused&&t.state.readyState>=2);
+ if(!old||failed.estimatedWallTimeMs<old.wallTimeMs-5||failed.estimatedWallTimeMs-old.wallTimeMs>1000)return false;
+ const after=operations.filter(t=>t.id===old.id&&t.wallTimeMs>=old.wallTimeMs);
+ const released=after.some(t=>t.event==='load-before'&&t.state.src===null)&&after.some(t=>t.event==='abort'&&t.state.src===null&&!t.errorCode)&&!after.some(t=>t.event==='error');
+ return released&&R.timeline.some(t=>t.phase==='activity-entering'&&t.musicId==='dao')&&R.timeline.some(t=>t.phase==='activity-running'&&'activity-'+t.musicId===R.caseName);
+}
 const views={desktop:[1280,800],mobile390:[390,844],mobile375:[375,667],wide1024:[1024,572]},view=process.env.VIEW||'desktop';
 assert(views[view],'未知视口');const [width,height]=views[view],mobile=width<500;
 const out=path.join(__dirname,'../../shots');fs.mkdirSync(out,{recursive:true});
@@ -28,12 +45,12 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
   browser=await chromium.launch();
   const run=async(name,seed,work)=>{
    if(!selected.has(name))return;
-   const R=report.cases[name]={ok:false,errors:[],expectedErrors:[],teardownErrors:[],requests:[],responses:[],teardownResponses:[],finishedRequests:[],failedRequests:[],teardownFailures:[],unsettledRequests:[],audioAbortUnresolved:[],timeline:[],screenshots:{}};active=R;let phase='opening',sequence=0,lastNonMediaChange=performance.now(),closing=false;const requestIds=new WeakMap(),pending=new Map();
+   const R=report.cases[name]={caseName:name,ok:false,errors:[],expectedErrors:[],teardownErrors:[],requests:[],responses:[],teardownResponses:[],finishedRequests:[],failedRequests:[],teardownFailures:[],unsettledRequests:[],audioAbortUnresolved:[],timeline:[],screenshots:{}};active=R;let phase='opening',sequence=0,lastNonMediaChange=performance.now(),closing=false;const requestIds=new WeakMap(),pending=new Map();
    context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});page=await context.newPage();page.setDefaultTimeout(15000);
    // 媒体诊断仅记录浏览器原生调用与 CDP 时间戳；不重写 URL、不拦截媒体，也不据此自动放过错误。
    R.mediaEvidence={instrumentation:'HTMLMediaElement.load/removeAttribute 透传原 this、参数、返回值和异常；在首次观察到元素时监听 abort/emptied/error；CDP 与页面时钟均换算为 Unix 毫秒。记录可能带来少量观测开销，不能由同 URL 或时间相近单独认定请求对应。',operations:[],network:[]};
    const cdp=await context.newCDPSession(page),mediaRequestIds=new Map();await cdp.send('Network.enable');
-   cdp.on('Network.requestWillBeSent',e=>{try{if(new URL(e.request.url).origin!==base.origin||new URL(e.request.url).pathname!==monitoredRecordingPath)return;mediaRequestIds.set(e.requestId,{timestamp:e.timestamp,wallTime:e.wallTime});R.mediaEvidence.network.push({event:'requestWillBeSent',requestId:e.requestId,url:e.request.url,type:e.type,monotonicSeconds:e.timestamp,wallTimeMs:e.wallTime*1000,redirect:!!e.redirectResponse})}catch(_){}});
+   cdp.on('Network.requestWillBeSent',e=>{try{if(new URL(e.request.url).origin!==base.origin||![monitoredRecordingPath,daoRecording].includes(new URL(e.request.url).pathname))return;mediaRequestIds.set(e.requestId,{timestamp:e.timestamp,wallTime:e.wallTime});R.mediaEvidence.network.push({event:'requestWillBeSent',requestId:e.requestId,url:e.request.url,type:e.type,monotonicSeconds:e.timestamp,wallTimeMs:e.wallTime*1000,redirect:!!e.redirectResponse})}catch(_){}});
    for(const event of ['Network.responseReceived','Network.loadingFinished','Network.loadingFailed'])cdp.on(event,e=>{const start=mediaRequestIds.get(e.requestId);if(start)R.mediaEvidence.network.push({event,requestId:e.requestId,monotonicSeconds:e.timestamp,estimatedWallTimeMs:(start.wallTime+e.timestamp-start.timestamp)*1000,errorText:e.errorText??null,canceled:e.canceled??null,status:e.response?.status??null,mimeType:e.response?.mimeType??null})});
    await page.addInitScript(()=>{
     const proto=HTMLMediaElement.prototype,originalLoad=proto.load,originalRemove=proto.removeAttribute,ids=new WeakMap(),trace=window.__lazyMediaTrace=[];let next=0;
@@ -50,7 +67,12 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
    page.on('requestfinished',r=>{const atMs=performance.now();R.finishedRequests.push({id:requestIds.get(r)??null,url:r.url(),resourceType:r.resourceType(),atMs,phase});if(pending.delete(r))lastNonMediaChange=atMs});
    page.on('requestfailed',r=>{const atMs=performance.now(),entry={id:requestIds.get(r)??null,url:r.url(),error:r.failure()?.errorText||'unknown',resourceType:r.resourceType(),atMs,phase,expected:allowed(r.url())};(closing?R.teardownFailures:R.failedRequests).push(entry);if(pending.delete(r))lastNonMediaChange=atMs});
    await page.addInitScript(values=>{for(const [key,value] of Object.entries(values))localStorage.setItem('yq2t_'+key,JSON.stringify(value))},seed);
-   const click=async sel=>{const el=page.locator(sel).first();await el.waitFor({state:'visible'});if(mobile)await el.tap();else await el.click()};
+   const click=async sel=>{
+    if(sel.startsWith('#mapBody ')){
+     await page.locator('#map').waitFor({state:'visible'});
+     if(await page.locator('#mapDirectoryToggle').getAttribute('aria-expanded')==='false')await click('#mapDirectoryToggle');
+    }
+    const el=page.locator(sel).first();await el.waitFor({state:'visible'});if(mobile)await el.tap();else await el.click()};
    const shot=async label=>{const file=path.join(out,`${prefix}${name}-${label}.png`);await page.screenshot({path:file});R.screenshots[label]=file};
    const mark=async label=>{phase=label;const atMs=performance.now(),musicId=await page.evaluate(()=>window.Sfx?.musicId??null).catch(()=>null);R.timeline.push({phase:label,atMs,musicId,observedAtMs:performance.now()})};
    const classifyAudioAbort=()=>{const phases=new Set(['activity-entering','activity-running','activity-exiting','world-after-activity','exit-entering','exit-confirm','exit-accepting','after-exit']);R.audioAbortUnresolved=R.failedRequests.filter(r=>{try{const u=new URL(r.url);return !r.expected&&u.origin===base.origin&&u.pathname===monitoredRecordingPath&&r.resourceType==='media'&&r.error==='net::ERR_ABORTED'&&phases.has(r.phase)}catch{return false}})};
@@ -70,7 +92,8 @@ const lookValues={m_short:'male',m_band:'male',f_buns:'female',f_long:'female'};
     R.mediaEvidence.operations=await page.evaluate(()=>window.__lazyMediaTrace||[]).catch(()=>[]);
     // 最后一次 await 之后同步完成分类、断言和收尾标记，避免异步空档漏掉请求失败。
     classifyAudioAbort();assert.deepEqual(R.errors,[],'不得有非预期 console/pageerror');assert(!R.responses.some(r=>r.status>=400&&!r.expected),'不得有非预期 HTTP 错误');
-    assert(!R.failedRequests.some(r=>!r.expected&&!R.audioAbortUnresolved.includes(r)),'不得有其他非预期网络失败');
+    R.releasedMedia=R.failedRequests.filter(r=>confirmedDaoRelease(r,R,base));
+    assert(!R.failedRequests.some(r=>!r.expected&&!R.releasedMedia.includes(r)&&!R.audioAbortUnresolved.includes(r)),'不得有其他非预期网络失败');
     if(R.audioAbortUnresolved.length){R.error='切场期间录音媒体请求中止原因未决，需进一步查证';R.status='audioAbortUnresolved'}else R.ok=true;
     closing=true;phase='teardown'}
    catch(e){R.error=String(e.stack||e);R.errorAtMs=performance.now();R.failureState=await state().catch(()=>null);if(name==='activity-failure-retry')R.validTrace=await page.evaluate(()=>window.__lazyValidTrace||[]).catch(()=>[]);if(name.startsWith('walking-to-slow-'))R.inputTrace=await page.evaluate(()=>window.__lazyWalkingInputs||[]).catch(()=>[]);if(name==='failure-clear-exit-login')R.exitClickTrace=await page.evaluate(()=>window.__lazyExitClick||[]).catch(()=>[]);await shot('failure').catch(()=>{});await settleNonMedia().catch(error=>{R.settleError=String(error);R.unsettledRequests=[...pending.values()]});R.mediaEvidence.operations=await page.evaluate(()=>window.__lazyMediaTrace||[]).catch(()=>[]);classifyAudioAbort();closing=true;phase='teardown'}

@@ -101,3 +101,21 @@ test('库存加减遇写入失败、数量不足或超出安全整数时返回 f
  x.records.inv.herbs.mint=Number.MAX_SAFE_INTEGER;const max=structuredClone(x.records.inv);
  assert.equal(x.Dao.add('herbs','mint',1),false);assert.deepEqual(x.records.inv,max);
 });
+
+test('风铃迁移任一步失败均保留原布局，再次读取可安全完成',()=>{
+ for(const key of ['hut_layout_trail','hut_layout']){
+  const {records,errors,Hut}=setup(),original={v:1,placements:{fish:{x:1,y:2},trail_bell:{x:2,y:3}}};
+  records.hut_layout=structuredClone(original);errors.write.add(key);
+  assert.equal(Hut.read().ok,false);assert.deepEqual(records.hut_layout,original);
+  errors.write.clear();assert.deepEqual(JSON.parse(JSON.stringify(Hut.read().value)),original);
+  assert.equal(records.hut_layout.placements.trail_bell,undefined);
+  assert.deepEqual(records.hut_layout_trail.placements.trail_bell,original.placements.trail_bell);
+ }
+});
+test('读取风铃布局失败时不允许覆盖旧摆件',()=>{
+ const {records,errors,Hut}=setup();
+ records.hut_layout_trail={v:1,placements:{trail_bell:{x:1,y:2}}};
+ errors.read.add('hut_layout_trail');assert.equal(Hut.read().ok,false);
+ assert.equal(Hut.place('tea_mint',1,2).ok,false);
+ assert.equal(records.hut_layout,undefined);
+});

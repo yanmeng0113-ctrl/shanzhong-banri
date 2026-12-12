@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('./dom-vm.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
 function setup(){
- const ids=['login','bag','map','lookPicker','trip','exitConfirm','qian','slip','result','journal','daoGuide','overlayControls','mapControls','lookTools','worldActions','mini'];
+ const ids=['login','bag','map','lookPicker','trip','exitConfirm','qian','slip','result','journal','daoGuide','overlayControls','mapControls','lookTools','worldActions','mini','mg'];
  const nodes=new Map();
  function node(id,hidden=true){const classes=new Set(hidden?['hidden']:[]);return {id,classList:{contains:x=>classes.has(x),toggle:(x,v)=>{if(v)classes.add(x);else classes.delete(x)},add:x=>classes.add(x),remove:x=>classes.delete(x)}}}
  for(const id of ids)nodes.set(id,node(id));
@@ -19,3 +19,9 @@ test('结果和札记使用上层按钮，关闭后恢复活动按钮',()=>{for(
 
 
 test('首访卡仅保留自己的静音离开，关闭后顶栏恢复',()=>{const x=setup();x.show('trip');x.sync();assert.equal(x.under('hudButtons'),true);assert.equal(x.under('mgControls'),true);assert.equal(x.under('tripTools'),false);assert.equal(x.nodes.get('overlayControls').classList.contains('hidden'),true);x.hide('trip');x.sync();assert.equal(x.under('hudButtons'),false)});
+test('地图下的活动和离开确认下的地图都不能接收焦点，取消后恢复',()=>{
+ const x=setup();x.show('map');x.sync();assert.equal(x.nodes.get('mg').inert,true);
+ x.show('exitConfirm');x.sync();assert.equal(x.nodes.get('map').inert,true);
+ x.hide('exitConfirm');x.sync();assert.equal(x.nodes.get('map').inert,false);
+ x.hide('map');x.sync();assert.equal(x.nodes.get('mg').inert,false);
+});

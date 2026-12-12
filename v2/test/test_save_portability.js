@@ -77,3 +77,9 @@ test('损坏或误指向测试区的活动指针不能回退后覆盖正式档',
   assert.deepEqual(a.data,before);
  }
 });
+
+test('重复的本地登录日期不会提前解锁，未跨日也不写回原档',()=>{
+ const {Store}=boot(),d=Store.localDate();
+ Store.set('login_dates',[d,d,d]);
+ assert.equal(Store.recordLogin(),1);assert.deepEqual([...Store.get('login_dates')],[d,d,d]);
+});

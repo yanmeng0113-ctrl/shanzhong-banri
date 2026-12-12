@@ -71,3 +71,21 @@ for (const muted of [false, true]) {
     assert.equal(c.Sfx.out().gain.value, muted ? 0 : 1);
   });
 }
+
+test('后台和音频暂停时不排队合成乐音，恢复后继续正常调度', () => {
+  const {c, nodes} = boot(false);
+  const timers = [];
+  c.setTimeout = fn => timers.push(fn);
+  c.Sfx.music('foot');
+  const tick = () => timers.splice(0).forEach(fn => fn());
+  const count = nodes.length;
+  c.document.hidden = true;
+  tick();
+  c.document.hidden = false;
+  c.Sfx.ctx().state = 'suspended';
+  tick();
+  assert.equal(nodes.length, count);
+  c.Sfx.ctx().state = 'running';
+  tick();
+  assert.ok(nodes.length > count);
+});

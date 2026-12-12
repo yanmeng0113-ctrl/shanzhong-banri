@@ -45,6 +45,15 @@ function prepareSitting(scene,id,fast=false,mins=0){
 function advance(scene,id,seconds){const dt=id==='zen'?1000:50,count=seconds*1000/dt;for(let n=0;n<count;n++)scene.update(n*dt,dt)}
 
 for(const [file,cls,id,method] of [['zen.js','ZenScene','zen','rise'],['rain.js','RainScene','rain','end'],['jingshi.js','JingshiScene','jingshi','end']]){
+ test(id+' 切后台保存整秒，紧接着 pagehide 不重记，恢复后保留小数余量',()=>{
+  const {scene,Sit,Store}=makeScene(file,cls,id);Sit.beginSession(scene);Sit.advanceSession(scene,9.7,id);
+  const main=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
+  const handler=main.slice(main.indexOf('function saveBeforeBackground()'),main.indexOf("window.addEventListener('pagehide',saveBeforeBackground)"));
+  const Game={started:true,mg:id,saveLocation(){},MG:{[id]:cls},game:{scene:{getScene:()=>scene}}};
+  const save=vm.runInNewContext(handler+';saveBeforeBackground',{Game});
+  save();save();assert.equal(Store.get('sit_total'),9);assert.equal(Store.get('sit_by')[id],9);
+  Sit.advanceSession(scene,.4,id);scene[method](false);assert.equal(Store.get('sit_total'),10);
+ });
  for(const seconds of [1.65,10,59.9,60])test(`${id} 结束显示已计入的整秒 ${seconds}`,()=>{
   const {scene,results,Sit,Store}=makeScene(file,cls,id);Sit.beginSession(scene);Sit.advanceSession(scene,seconds,id);scene[method](false);
   const credited=Store.get('sit_total',0),result=results.at(-1);

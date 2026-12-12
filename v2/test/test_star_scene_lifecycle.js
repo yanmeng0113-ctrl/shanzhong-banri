@@ -67,3 +67,10 @@ test('存档读取失败时点击不推进或显示成功',()=>{
  const {scene,setNight,setReadable,lit,results}=setup();setNight(true);setReadable(false);scene.create();
  scene.tap(26,36);assert.equal(scene.k,0);assert.deepEqual(lit,[]);assert.equal(results.length,0);
 });
+
+test('另一页完成当前宿后从下一宿的首颗开始，不使用过期点位',()=>{
+ const {scene,setNight,lit,results}=setup();setNight(true);scene.create();
+ scene.tap(26,36);scene.tap(36,28);assert.equal(scene.k,2);
+ lit.push('角');scene.tap(100,36);
+ assert.deepEqual(lit,['角','亢']);assert.equal(results.length,1);
+});

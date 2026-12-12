@@ -107,7 +107,7 @@ const ENV={
 function loopNoise(ac,bus,{f,q,vol,lfo,depth,brown,type='lowpass'}){const s=ac.createBufferSource();s.buffer=noiseBuf(ac,6,brown);s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
  const g=ac.createGain();g.gain.value=vol;const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=lfo;lg.gain.value=vol*depth;l.connect(lg).connect(g.gain);
  s.connect(fl).connect(g).connect(bus);s.start();l.start();return{stop(){try{s.stop();l.stop()}catch(e){}}}}
-function every(min,max,fn,first){let alive=true,h;const go=()=>{if(!alive)return;fn();h=setTimeout(go,(min+Math.random()*(max-min))*1000)};h=setTimeout(go,(first!=null?first:min*.5)*1000);return{stop(){alive=false;clearTimeout(h)}}}
+function every(min,max,fn,first){let alive=true,h;const go=()=>{if(!alive)return;if(A.canScheduleAmbient())fn();h=setTimeout(go,(min+Math.random()*(max-min))*1000)};h=setTimeout(go,(first!=null?first:min*.5)*1000);return{stop(){alive=false;clearTimeout(h)}}}
 // —— 对外接口 ——
 function synthMusic(id){const ac=A.ctx();if(id===undefined)return;if(!(id in SCENES))return;const S=SCENES[id];if(!S)return;   // null：沿用当前
  if(cur&&cur.id===id)return;A.musicOff(2);A.musicId=id;if(!ac)return;
@@ -119,7 +119,7 @@ function synthMusic(id){const ac=A.ctx();if(id===undefined)return;if(!(id in SCE
   const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=700;dg.connect(fl).connect(bus);lf.start();parts.push({stop(){os.forEach(o=>{try{o.stop()}catch(e){}});try{lf.stop()}catch(e){}}})}
  if(S.mel){let step=S.mel.lo+Math.floor(Math.random()*(S.mel.hi-S.mel.lo));
   parts.push(every(S.mel.gap[0],S.mel.gap[1],()=>{step+=[-2,-1,-1,1,1,2,0][Math.floor(Math.random()*7)];step=Math.max(S.mel.lo,Math.min(S.mel.hi,step));voice(S,bus,hz(S.base,step),S.mel.vol*(.7+Math.random()*.3));A.musicNotes=(A.musicNotes||0)+1;
-   if(Math.random()<.2)setTimeout(()=>cur&&cur.bus===bus&&voice(S,bus,hz(S.base,step+(Math.random()<.5?2:-2)),S.mel.vol*.6),700)},1.5))}
+   if(Math.random()<.2)setTimeout(()=>cur&&cur.bus===bus&&A.canScheduleAmbient()&&voice(S,bus,hz(S.base,step+(Math.random()<.5?2:-2)),S.mel.vol*.6),700)},1.5))}
  (S.env||[]).forEach(e=>parts.push(ENV[e](ac,bus)));
  cur={id,bus,parts}};
 function stopPart(c){if(!c||c.stopped)return;c.stopped=true;fading.delete(c);c.parts.forEach(p=>p.stop());try{c.bus.disconnect()}catch(e){}}

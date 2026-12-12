@@ -63,8 +63,9 @@ const S={P,TEST,NS,slotKey,
  // 记录今天登录（上海日期去重），返回累计天数；?days=N 覆盖为 N 用于测试
  recordLogin(){if(!current())return null;const r=S.read('login_dates');if(!r.ok)return null;const a=r.found?r.value:[];
   if(!Array.isArray(a)||a.some(d=>typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d)))return null;
-  const t=S.localDate();if(!a.includes(t)){const next=[...a,t];if(!S.set('login_dates',next))return null;return P.has('days')?Math.max(1,parseInt(P.get('days'))||1):next.length}
-   return P.has('days')?Math.max(1,parseInt(P.get('days'))||1):a.length}
+  const dates=new Set(a),t=S.localDate();
+  if(!dates.has(t)){dates.add(t);if(!S.set('login_dates',[...dates]))return null}
+  return P.has('days')?Math.max(1,parseInt(P.get('days'))||1):dates.size}
 };
 window.Store=S;
 })();

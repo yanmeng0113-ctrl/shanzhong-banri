@@ -11,7 +11,7 @@ function boot({unlocked=true,deferred=false}={}){
  const hud={children:[],appendChild(el){el.parent=this;this.children.push(el)},querySelector(selector){return selector==='.btns'?controls:null}};
  const makeElement=()=>({style:{},listeners:{},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this.listeners[k]=fn},remove(){if(this.parent)this.parent.children=this.parent.children.filter(el=>el!==this);this.parent=null},click(){this.onclick?.({stopPropagation(){}})}});
  const context={Audio,console,Set,Float32Array,Math,setTimeout(fn,delay){const t={fn,delay,id:++timerId,cancelled:false};timers.push(t);return t.id},clearTimeout(id){const t=timers.find(x=>x.id===id);if(t)t.cancelled=true},document:{hidden:false,addEventListener:(k,fn)=>{events[k]=fn},getElementById:id=>id==='hud'?hud:null,createElement:makeElement},Game:{started:true,ui:{toast:t=>notices.push(t)}}};
- context.window=context;context.addEventListener=(k,fn)=>{events[k]=fn};context.Sfx={ctx:()=>unlocked?ac:null,out:()=>unlocked?master:null,suspend(){suspended++},qin(f,opts){qin.push({f,opts})}};
+ context.window=context;context.addEventListener=(k,fn)=>{events[k]=fn};context.Sfx={canScheduleAmbient:()=>unlocked&&!context.document.hidden&&ac.state==='running',ctx:()=>unlocked?ac:null,out:()=>unlocked?master:null,suspend(){suspended++},qin(f,opts){qin.push({f,opts})}};
  vm.createContext(context);vm.runInContext(music,context);
  return {A:context.Sfx,context,media,timers,events,notices,master,ac,nodes,qin,hud,controls,get suspended(){return suspended},flush(){const pending=timers.splice(0);pending.filter(t=>!t.cancelled).forEach(t=>t.fn())},expire(delay){const t=timers.find(x=>x.delay===delay&&!x.cancelled);assert(t);t.cancelled=true;t.fn()}};
 }

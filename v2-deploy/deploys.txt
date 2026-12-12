@@ -6,3 +6,4 @@ M5b dpl_Eaxhqkuw7c1fwR1fBuRWxgqtSCEQ 2026-11-11 18:23:50 jingshi+qin free+hum ca
 M5c dpl_AENdp8UDk8mFhRZUxuFfgBzE4S7m 2026-11-11 22:42:27 real chant candidates (static only)
 P0z 2026-11-12 11:23 dpl_FewssMJDiJ2TVD8bDcdVaktLHKxL yunqi-shanzhong-v2 production herb+sweep+slip+timezone index sha 4305a06cff446ae9c67bd53e8b78574988dd6130
 P1s 2026-11-12 11:42 dpl_9rNGjgS6u9rxyFwHj4zxa7oXYBxD yunqi-shanzhong-v2 production Z5-Z8+regress+slip-stamp index sha bc4b54843c289fb1764edd0828fc3fd64b633e3a
+2026-12-12 21:19 +0800 H5 build for yunqi-shanzhong-v2-play / yunqi-shanzhong-v2 | base fa8f2712 | index sha256 0b1f5d9dd35f6eb61198c9be9c36ef92b3760f411cfb50a4a2abf62f3c01d20b | revision in /release.json

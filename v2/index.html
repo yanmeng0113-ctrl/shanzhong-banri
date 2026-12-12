@@ -27,8 +27,8 @@
 </div>
 <div id="joy" class="hidden"><div id="knob"></div></div>
 <!-- 地图：场景列表 + 一键前往 -->
-<div id="map" class="panel hidden">
-  <button class="x" data-close="map" aria-label="关闭">×</button>
+<div id="map" class="panel hidden" role="dialog" aria-modal="true" aria-label="山中地图">
+  <button class="x" id="mapClose" data-close="map" aria-label="关闭">×</button>
   <div id="mapControls"><button id="mapMute" type="button" aria-pressed="false">静音</button><button id="mapExit" type="button">离开</button></div>
   <div class="mapTtl">山中地图 <small id="mapSub"></small></div>
   <div id="mapSelection" aria-live="polite">点选地图中的地点，或从下面选择活动</div>

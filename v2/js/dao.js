@@ -15,7 +15,7 @@ const REACT={
  amo:g=>g.startsWith('tea')?['（阿墨凑过来嗅了嗅'+GOODS[g].name+'，打了个喷嚏）','（它把头蹭在你手心里，像是在说谢谢）']:['（阿墨盯着'+GOODS[g].name+'上的穗子，伸爪拨了一下）','（拨了好几下，它满意地趴下了）']};
 const $=id=>document.getElementById(id);
 const validDaily=d=>object(d)&&Array.isArray(d.lines)&&d.lines.length>0&&d.lines.every(l=>object(l)&&Number.isInteger(l.ch)&&l.ch>=1&&l.ch<=81&&typeof l.text==='string'&&!!l.text.trim());
-let dailyRequest=null;
+let dailyRequest=null,starRequest=null;
 // 成品和新增赠礼记录共同写入 inv，避免赠礼过程中两次写入只成功一次。
 // 旧版 giftbook 仍保留并参与读取；小屋布局读取失败时不能消费预留物品。
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -63,7 +63,7 @@ const D={HERBS,GOODS,GIFT_NPC,
  today(){return Store.P.get('date')||Store.localDate()},
  hour(){const q=Store.P.get('hour');return q!==null&&q!==''?+q:Store.shanghaiHour()},
  isNight(){const h=D.hour();return h>=19||h<5},
- inv(){return Store.get('inv',{herbs:{},goods:{}})},
+ inv(){return safeInv()||{herbs:{},goods:{}}},
  add(kind,id,n=1){const v=safeInv(),types=kind==='herbs'?HERBS:kind==='goods'?GOODS:null;
   if(!v||!types||!Object.prototype.hasOwnProperty.call(types,id)||!Number.isSafeInteger(n))return false;
   const current=v[kind][id]===undefined?0:v[kind][id];if(!Number.isSafeInteger(current)||current<0)return false;
@@ -93,6 +93,17 @@ const D={HERBS,GOODS,GIFT_NPC,
   Store.set('wild_date',v.wildDate);D.recoverPending();Game.renderBag&&Game.renderBag();return {ok:true,id}},
  // 星图
  xiu:null,
+ loadStars(){
+  if(D.xiu)return Promise.resolve(true);
+  if(starRequest)return starRequest;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  starRequest=fetch('texts/xiu28.json',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error('star data');return r.json()}).then(data=>{
+   const groups=data?.groups;
+   if(!Array.isArray(groups)||groups.length!==4||!groups.every(g=>typeof g?.dir==='string'&&typeof g.xiang==='string'&&Array.isArray(g.xiu)&&g.xiu.length===7&&g.xiu.every(x=>typeof x==='string'&&x.trim()))||new Set(groups.flatMap(g=>g.xiu)).size!==28)return false;
+   D.xiu=data;return true
+  }).catch(()=>false).finally(()=>{clearTimeout(timer);starRequest=null});
+  return starRequest
+ },
  starState(){const r=Store.read('stars');if(!r.ok)return {ok:false,stars:[]};const a=r.found?r.value:[];
   if(!Array.isArray(a)||a.some(x=>typeof x!=='string'||!x.trim())||new Set(a).size!==a.length)return {ok:false,stars:[]};
   return {ok:true,stars:a.slice()}},
@@ -133,16 +144,20 @@ const D={HERBS,GOODS,GIFT_NPC,
   const qn=$('qianNote');if(qn)qn.textContent='纸签寄语，仅供放松。每天按日期换一句。';
   Slips.fillStamp($('qianStamp'),Slips.safeRank(rec));
   $('qian').classList.remove('hidden');Sfx.qin&&Sfx.qin(196,{vol:.16});Tasks.hit('qian');Game.renderBag&&Game.renderBag()},
- renderTab(){const v=D.inv(),n=Object.values(v.herbs).reduce((a,b)=>a+b,0);
+ renderTab(){const v=safeInv();
+  if(!v||![...Object.values(v.herbs),...Object.values(v.goods)].every(n=>Number.isSafeInteger(n)&&n>=0)){
+   $('daoBox').textContent='行囊暂时无法读取，原记录已保留。请检查浏览器存储或恢复备份。';return
+  }
+  const n=Object.values(v.herbs).reduce((a,b)=>a+b,0);
   const herb=Object.entries(HERBS).map(([k,h])=>'<div class="it'+(v.herbs[k]?'':' un')+'"><img src="assets/spr/'+h.tex.slice(4)+'.png"><b>'+h.name+'</b><small>× '+(v.herbs[k]||0)+'</small></div>').join('');
   const goods=Object.entries(GOODS).map(([k,g])=>'<div class="it'+(v.goods[k]?'':' un')+'"><img src="assets/spr/'+g.tex.slice(4)+'.png"><b>'+g.name+'</b><small>× '+(v.goods[k]||0)+'</small></div>').join('');
   const starState=D.starState(),lit=starState.stars;let stars='';if(starState.ok&&D.xiu)stars=D.xiu.groups.map(g=>'<div class="xg"><b>'+g.dir+g.xiang+'</b> '+g.xiu.map(x=>'<span class="'+(lit.includes(x)?'on':'')+'">'+x+'</span>').join('')+'</div>').join('');
   const b=D.gifts();const gift=Object.entries(GIFT_NPC).map(([id,nm])=>'<div class="gr"><b>'+nm+'</b>'+Object.entries(GOODS).map(([k,g])=>'<span class="'+(b[id+':'+k]?'on':'')+'">'+(b[id+':'+k]?g.name:'？')+'</span>').join('')+'</div>').join('');
-  const q=Store.get('qian',null);const qd=q&&q.date===D.today()?'<div class="qline">'+Slips.badge(Slips.safeRank(q))+'「'+Slips.escape(q.text)+'」<small>《道德经》第 '+q.ch+' 章 · 仅供放松</small></div>':'<div class="qline un">今天还没去香炉前取一句</div>';
+  const q=Store.get('qian',null);const qd=q&&q.date===D.today()&&Slips.validRecord(q)?'<div class="qline">'+Slips.badge(Slips.safeRank(q))+'「'+Slips.escape(q.text)+'」<small>《道德经》第 '+q.ch+' 章 · 仅供放松</small></div>':'<div class="qline un">今天还没去香炉前取一句</div>';
   const gn=Object.keys(b).length,tot=Object.keys(GIFT_NPC).length*Object.keys(GOODS).length;
   GameHTML.into($('daoBox')).value='<h4>今日一句</h4>'+qd+'<h4>药材 <small>共 '+n+' 份</small></h4><div class="items">'+herb+'</div><h4>成品</h4><div class="items">'+goods+'</div>'+
    '<h4>星图 <small>'+(starState.ok?'已点亮 '+lit.length+' / 28 宿':'暂时无法读取')+'</small></h4>'+stars+'<h4>赠礼图鉴 <small>'+gn+' / '+tot+'</small></h4>'+gift}
 };
-fetch('texts/xiu28.json').then(r=>r.json()).then(d=>D.xiu=d).catch(()=>{});
+
 window.Dao=D;
 })();

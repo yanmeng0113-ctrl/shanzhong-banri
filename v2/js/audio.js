@@ -21,12 +21,27 @@ function recordedRain(){
 }
 const A={
  muted:false,
- unlock(){ if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.connect(ac.destination);effects=ac.createGain();effects.gain.value=muyuOnly?0:1;effects.connect(master);}
+ unlock(){
+   // 某些浏览器虽提供 AudioContext，音频设备不可用时构造仍会抛错。允许无声进入，下次进入再试。
+   if(!ac){
+     const C=window.AudioContext||window.webkitAudioContext;
+     try{
+       if(C){ac=new C();master=ac.createGain();master.connect(ac.destination);effects=ac.createGain();effects.gain.value=muyuOnly?0:1;effects.connect(master)}
+       else A.contextError={name:'NotSupportedError'};
+     }catch(e){
+       A.contextError={name:e.name,message:e.message};
+       try{ac?.close()?.catch(()=>{})}catch(_){}
+       ac=master=effects=null;
+     }
+   }
+   if(!ac){A.muted=!!Store.get('mute',false);document.dispatchEvent(new CustomEvent('mute',{detail:A.muted}));return null}
    A.resumeContext();A.setMuted(Store.get('mute',false));A.primeMusic&&A.primeMusic();return ac },
  resumeContext(){if(!ac||ac.state==='closed')return Promise.resolve(false);A.contextError=null;
   try{return Promise.resolve(ac.state==='running'?null:ac.resume()).then(()=>ac.state==='running',e=>{A.contextError={name:e.name,message:e.message};return false})}
   catch(e){A.contextError={name:e.name,message:e.message};return Promise.resolve(false)}},
  ctx(){return ac},
+ // 暂停时音频时钟不再前进，跳过定时器节拍，避免恢复时积压的鸟鸣和乐音一起响起。
+ canScheduleAmbient(){return !A.muted&&!document.hidden&&ac?.state==='running'},
  out(){return master},
  setMuted(m){A.muted=m;Store.set('mute',m);if(master)master.gain.setTargetAtTime(m?0:1,ac.currentTime,0.05);if(!m){A.resumeContext();A.retryMusic&&A.retryMusic(true)}document.dispatchEvent(new CustomEvent('mute',{detail:m}))},
  // 佛堂只允许木鱼：关闭效果总线（包括此前排程的声音），保留 master 的静音控制。
@@ -67,7 +82,7 @@ const A={
  ambient(kind){A.stopAmbient();A.ambKind=ac?kind:null;if(!ac)return;if(kind==='rain')return recordedRain();const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+0.02*(Math.random()*2-1))/1.02;d[i]=last*3}
    const s=ac.createBufferSource();s.buffer=b;s.loop=true;const fl=ac.createBiquadFilter();fl.type='lowpass';const quiet=kind==='hall'||kind==='zen';fl.frequency.value=quiet?300:700;const g=ac.createGain();g.gain.value=kind==='zen'?0.035:quiet?0.05:0.09;
    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=.04;lfo.connect(lg).connect(g.gain);lfo.start();s.connect(fl).connect(g).connect(master);s.start();
-   const birds=quiet?null:setInterval(()=>{if(Math.random()<.5){const f=2200+Math.random()*1400;for(let k=0;k<2+Math.random()*3;k++)A.tone(f+Math.random()*300,.09,{vol:.025,at:k*.12,to:f*1.25})}},2600);
+   const birds=quiet?null:setInterval(()=>{if(A.canScheduleAmbient()&&Math.random()<.5){const f=2200+Math.random()*1400;for(let k=0;k<2+Math.random()*3;k++)A.tone(f+Math.random()*300,.09,{vol:.025,at:k*.12,to:f*1.25})}},2600);
    amb={s,lfo,birds,g}},
  // 雨：褐噪声（积分后的噪声，能量集中在低频）经两级低通做雨幕，不再有高频白噪声；另叠一层檐下滴水（随机「嗒、滴」）
  rainAmb(){const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=(last+0.04*(Math.random()*2-1))/1.04;d[i]=last*3.2}

@@ -25,14 +25,14 @@ const M={
   ['pointerdown','touchstart','mousedown'].forEach(t=>this.el.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
   this.setCollapsed(!!Store.get('mini_min',0),true)},
  setCollapsed(v,quiet){this.el.classList.toggle('min',v);document.getElementById('miniTog').textContent=v?'地图 ▾':'–';if(!quiet)Store.set('mini_min',v?1:0)},
- setWorld(w){this.w=w;this.img=w.textures.get(w.M.key).getSourceImage();this.t=0;this.draw(this.cv,true)},
+ setWorld(w){this.w=w;this.img=w.textures.get(w.M.key).getSourceImage();this.t=0;if(this.cv.clientWidth)this.draw(this.cv,true)},
  // 当前要指的目标：第一件没做完的今日小事。返回 {x,y,label,far}（far=要先出这张图）
  target(view){const w=this.w;if(!w)return null;view=view||Tasks.dailyView();if(!view.verified)return null;const t=view.tasks.find(t=>!t.done&&TASK[t.id]);if(!t)return null;const [map,key]=TASK[t.id];
   if(map!==w.mapId){const h=nextHop(w.mapId,map);if(!h)return null;return{x:h.x+h.w/2,y:h.y+h.h/2,label:t.name,far:true}}
   if(!key)return null;
   if(key.startsWith('npc:')){const n=(w.M.npcs||[]).find(n=>n.id===key.slice(4));return n?{x:n.x,y:n.y-10,label:t.name}:null}
   const h=w.M.hotspots.find(h=>h.id===key);return h?{x:h.x+h.w/2,y:h.y+h.h/2,label:t.name}:null},
- tick(time){if(!this.w||this.el.classList.contains('min'))return;if(time-this.t<90)return;this.t=time;this.draw(this.cv)},
+ tick(time){if(!this.w||this.el.classList.contains('min'))return;if(time-this.t<90)return;this.t=time;if(this.cv.clientWidth)this.draw(this.cv)},
  // 画到任意 canvas（小地图 / 大图共用）
  draw(cv,resize){const w=this.w;if(!w||!this.img)return;const Mp=w.M,big=cv.id!=='miniCv';
   const cssW=cv.clientWidth||(big?320:88),cssH=Math.round(cssW*Mp.h/Mp.w),dpr=Math.min(3,window.devicePixelRatio||1);
