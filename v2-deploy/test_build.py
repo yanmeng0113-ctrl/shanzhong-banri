@@ -73,6 +73,11 @@ process.stdout.write(JSON.stringify([...found]));
             'css/style.css': '@font-face{font-family:test;src:url("../assets/font/lxgw-wenkai-subset.woff2")}body{}',
             'js/main.js': 'window.ready=true;',
             'lib/phaser.min.js': 'window.Phaser={};',
+            'lib/PHASER-LICENSE.md': 'Phaser MIT',
+            'assets/font/OFL.txt': 'OFL',
+            'third-party/pixelfx/LICENSE': 'PixelFX MIT',
+            'third-party/pixelfx/NOTICE.md': 'PixelFX notices',
+            'data/CREDITS.md': 'Public credits',
             'data/copy_lines.json': '{}',
             'texts/daily_lines.json': '{}',
             'texts/qin_lines.json': '{}',
@@ -114,7 +119,7 @@ process.stdout.write(JSON.stringify([...found]));
         (src / 'assets' / 'fish').mkdir()
         for name in ('jil', 'jin', 'ji', 'qing', 'mo'):
             (src / 'assets' / 'fish' / f'fish_{name}.png').write_bytes(b'fish')
-        (src / 'assets' / 'font').mkdir()
+        (src / 'assets' / 'font').mkdir(exist_ok=True)
         (src / 'assets' / 'font' / 'lxgw-wenkai-subset.woff2').write_bytes(b'font')
         (src / 'audio' / 'chant' / 'xinjing' / 'seg01.mp3').write_bytes(b'audio')
         (src / 'audio' / 'ambient').mkdir()
@@ -166,6 +171,34 @@ process.stdout.write(JSON.stringify([...found]));
             self.assertEqual(base64.b64decode(Path(files['assets/hero_sheet.png']['b64']).read_text()), asset)
             html = (deploy / 'site' / 'index.html').read_text(encoding='utf-8')
             self.assertIn('window.ready=true;', html)
+
+    def test_source_notes_stay_private_and_notice_bytes_are_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            private = ('audio/bgm/README.md', 'audio/chant/README.md', 'data/sources.md')
+            for rel in private:
+                (src / rel).write_bytes(b'internal-only')
+                for output in ('site', 'dist'):
+                    old = deploy / output / rel
+                    old.parent.mkdir(parents=True, exist_ok=True)
+                    old.write_bytes(b'previous build')
+            result = self.run_build(deploy, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = json.loads((deploy / 'manifest.json').read_text(encoding='utf-8'))
+            files = {item['file']: item for item in manifest}
+            for rel in private:
+                self.assertEqual((src / rel).read_bytes(), b'internal-only')
+                self.assertNotIn(rel, files)
+                self.assertFalse((deploy / 'b64' / (rel.replace('/', '__') + '.b64')).exists())
+                for output in ('site', 'dist'):
+                    self.assertFalse((deploy / output / rel).exists())
+            for rel in ('data/CREDITS.md', 'assets/font/OFL.txt', 'lib/PHASER-LICENSE.md',
+                        'third-party/pixelfx/LICENSE', 'third-party/pixelfx/NOTICE.md'):
+                expected = (src / rel).read_bytes()
+                self.assertIn(rel, files)
+                self.assertEqual(base64.b64decode(Path(files[rel]['b64']).read_bytes()), expected)
+                for output in ('site', 'dist'):
+                    self.assertEqual((deploy / output / rel).read_bytes(), expected)
 
     def test_rejected_hum_candidates_are_not_published(self):
         """已否决素材保留在源码，构建产物仅排除指定音频子树。"""
@@ -407,6 +440,8 @@ process.stdout.write(JSON.stringify([...found]));
 
     def test_missing_input_fails_without_touching_previous_output(self):
         missing = ('assets', 'audio', 'data', 'lib', 'texts', 'index.html',
+                   'data/CREDITS.md', 'assets/font/OFL.txt', 'lib/PHASER-LICENSE.md',
+                   'third-party/pixelfx/LICENSE', 'third-party/pixelfx/NOTICE.md',
                    'css/style.css', 'js/main.js', 'lib/phaser.min.js',
                    'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/court_south_gate_front.png',
                    'assets/foot_home_path.png', 'assets/foot_home_gate_front.png',

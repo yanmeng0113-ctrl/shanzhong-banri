@@ -5,7 +5,10 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC=os.path.join(ROOT,'v2');D=os.path.join(ROOT,'v2-deploy')
 # 三份旧心经保留在源码作原件/回退参考，不随当前运行版本发布。
 SOURCE_ONLY_AUDIO=('audio/bgm/xinjing.mp3','audio/bgm/xinjing-trim40.mp3','audio/bgm/xinjing-trim40-loop-v2.mp3')
-source_only_relative={os.path.normcase(os.path.normpath(p)) for p in SOURCE_ONLY_AUDIO}
+# 录音制作、私人素材位置和内部验收记录留在仓库。公开署名独立维护。
+SOURCE_ONLY_NOTES=('audio/bgm/README.md','audio/chant/README.md','data/sources.md')
+source_only_relative={os.path.normcase(os.path.normpath(p)) for p in SOURCE_ONLY_AUDIO+SOURCE_ONLY_NOTES}
+PIXELFX_NOTICES=('third-party/pixelfx/LICENSE','third-party/pixelfx/NOTICE.md')
 
 # 校验发生在清理旧产物之前；缺失目录不能让 os.walk 静默打包出不完整版本。
 def require_file(path):
@@ -50,6 +53,7 @@ required+=['assets/spr/d_'+name+'.png' for name in BOOT_DECOR]
 required+=['assets/fish/fish_'+name+'.png' for name in BOOT_FISH]
 required+=['assets/looks/'+look+'_'+kind+'.png' for look in BOOT_LOOKS for kind in BOOT_POSES]
 required+=list(BOOT_TRAIL)
+required+=['data/CREDITS.md','assets/font/OFL.txt','lib/PHASER-LICENSE.md',*PIXELFX_NOTICES]
 required+=['audio/chant/'+name+'/manifest.json' for name in ['xinjing','wangsheng','qingjing']]
 for path in required:require_file(os.path.join(SRC,path))
 
@@ -100,6 +104,8 @@ def rep(m):
   return '<script>\n'+open(SRC+'/'+p,encoding='utf8').read().replace('</script','<\\/script')+'\n</script>'
 h=re.sub(r'<script src="([^"]+)"></script>',rep,h)
 files={'index.html':h.encode('utf8')}
+for rel in PIXELFX_NOTICES:
+  with open(os.path.join(SRC,rel),'rb') as notice:files[rel]=notice.read()
 for top in ['assets','audio','data','lib']:
   for r,dirs,fs in os.walk(SRC+'/'+top):
     # 已否决的哼唱候选保留在源码中，但不进入任何发布产物。
