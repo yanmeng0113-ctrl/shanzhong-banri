@@ -117,7 +117,16 @@ const PrayerPanel=(()=>{
   }
   form.onsubmit=e=>{e.preventDefault();if(!active()||disposed)return;if(empty()){nameError('请先写下名字或称呼。');return}const r=Prayer.choose(name.value,relation.value);if(!r.ok){tell(r.reason);return}set(r.p.id);candle.focus()};
   recent.onchange=()=>{if(!active()||disposed)return;const p=Prayer.list()?.find(x=>String(x.id)===recent.value);if(p){name.value=p.name;relation.value=p.relation;set(p.id);candle.focus()}};
-  ledger.ontoggle=draw;
+  ledger.ontoggle=()=>{
+   if(disposed)return;
+   draw();
+   // 只在展开时滚动祈福面板。计数刷新不能打断用户翻阅后面的记录。
+   if(!ledger.open||!list.firstElementChild)return;
+   const first=list.firstElementChild.getBoundingClientRect();
+   const top=root.getBoundingClientRect().top+root.clientTop,bottom=top+root.clientHeight;
+   if(first.top<top)root.scrollTop+=first.top-top;
+   else if(first.bottom>bottom)root.scrollTop+=Math.min(first.top-top,Math.ceil(first.bottom-bottom)+8);
+  };
   if(paper){
    const swipe=(target,chosen)=>{target.onpointerdown=e=>{if(!lit||!canAct()||!e.isPrimary||e.button!==0)return;gesture={id:e.pointerId,y:e.clientY,x:e.clientX};target.setPointerCapture?.(e.pointerId)};
     target.onpointercancel=disarm;target.onlostpointercapture=disarm;target.onpointerup=e=>{const g=gesture;gesture=null;if(!g||g.id!==e.pointerId||Math.hypot(g.x-e.clientX,g.y-e.clientY)<20)return;

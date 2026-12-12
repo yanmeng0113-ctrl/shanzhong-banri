@@ -10,3 +10,4 @@ P1s 2026-11-12 11:42 dpl_9rNGjgS6u9rxyFwHj4zxa7oXYBxD yunqi-shanzhong-v2 product
 2026-12-12 22:17 +0800 H5 art + UI build for yunqi-shanzhong-v2-play / yunqi-shanzhong-v2 | base 74ee5e1b | index sha256 1d130ceffdce15fb43a0057274dde32b3b8f8f955df4d326f50869b5403fe693 | revision in /release.json
 2026-12-12 22:57 +0800 H5 mobile and rooms build for yunqi-shanzhong-v2-play / yunqi-shanzhong-v2 | base 19c4c016 | index sha256 0fc5f21f5a237b39f0a3b5dca539aa8615f24ce1717681cd1507ae579df999be | revision in /release.json
 2026-12-12 23:27 +0800 H5 character art and buttons build for yunqi-shanzhong-v2-play / yunqi-shanzhong-v2 | base 0586e4d4 | index sha256 1df9337d267e84a897914d6c1d657d9783f6886c3f50df73990b1df410925152 | revision in /release.json
+2026-12-13 00:38 +0800 H5 prayer ledger visibility fix for yunqi-shanzhong-v2-play / yunqi-shanzhong-v2 | base 87020df7 | index sha256 a2dc5d21420dd9ef0e3142d1cc822ca0c894a5c1f78e9f6d502d598fd0ff2722 | revision in /release.json
