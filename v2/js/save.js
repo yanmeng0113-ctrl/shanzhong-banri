@@ -76,7 +76,17 @@ function setup(prefix,withExport){
  by(prefix+'Preview').onclick=()=>{clear();try{prepared=decode(area.value);tell('可导入：「'+prepared.nick+'」，已记录 '+new Set(prepared.login_dates).size+' 个登录日。导入需刷新，当前记录仍可恢复。');confirm.hidden=false;confirm.focus()}catch(e){tell(e.message)}};
  confirm.onclick=()=>{if(!prepared)return;try{Store.importSnapshot(prepared);clear();go()}catch(e){tell(e.message)}};
  restore.onclick=()=>{if(!window.confirm('恢复导入前的那份存档？本次存档仍可切回。'))return;try{Store.restoreSnapshot();go()}catch(e){tell(e.message)}};
- window.addEventListener('storage',e=>{if(e.key===Store.slotKey&&!Store.slotStatus().current){clear();tell('另一标签页已切换存档。请刷新此页再继续。')}});
+ function checkSlot(){
+  if(Store.slotStatus().current)return;
+  const message='存档已切换或无法读取，此页已停止保存。请刷新后继续。';
+  clear();restore.hidden=true;tell(message);
+  if(withExport&&!document.hidden){
+   if(window.Game?.started)Game.ui.toast(message,10000);
+   else by('nickErr').textContent=message;
+  }
+ }
+ window.addEventListener('storage',e=>{if(e.key===Store.slotKey||e.key===null)checkSlot()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSlot()});
  panel.addEventListener('keydown',e=>{if(e.target===area)e.stopPropagation()});
 }
 window.GameSave={init(){setup('save',true);setup('loginSave',false)},encode,decode};

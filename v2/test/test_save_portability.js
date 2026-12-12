@@ -36,3 +36,44 @@ test('上一份可恢复，测试档不能带走生产档，也不覆盖它',()=
  assert.throws(()=>b.Store.importSnapshot(good),/刷新/);
 });
 
+test('导入后旧页面的离开回写、导出和再次导入不会改动保留档',()=>{
+ const a=boot(),old={...good.last_pos,x:19};
+ a.Store.set('nick','旧山客');a.Store.set('last_pos',old);a.Store.recordLogin();
+ const other=boot(a.data);other.Store.importSnapshot(good);
+ for(const stale of [a,other]){
+  assert.equal(stale.Store.set('last_pos',{...old,x:260}),false);
+  assert.equal(stale.Store.recordLogin(),null);
+  assert.equal(stale.Store.slotStatus().current,false);
+  assert.throws(()=>stale.Store.snapshot(),/刷新/);
+  assert.throws(()=>stale.Store.importSnapshot(good),/刷新/);
+ }
+ const active=boot(a.data);assert.equal(active.Store.snapshot().last_pos.x,good.last_pos.x);
+ active.Store.restoreSnapshot();
+ assert.equal(boot(a.data).Store.get('last_pos').x,19);
+});
+test('反复切回同一槽位时只准新会话写入，兼容旧格式指针',()=>{
+ const a=boot();a.Store.importSnapshot(good);
+ const original=JSON.parse(a.data.get(a.Store.slotKey));
+ a.data.set(a.Store.slotKey,JSON.stringify({active:original.active,previous:original.previous}));
+ const before=boot(a.data);
+ assert.equal(before.Store.set('nick','第一次'),true);
+ before.Store.restoreSnapshot();
+ boot(a.data).Store.restoreSnapshot();
+ assert.equal(before.Store.set('nick','迟到的改动'),false);
+ assert.throws(()=>before.Store.restoreSnapshot(),/刷新/);
+ const after=boot(a.data);assert.equal(after.Store.get('nick'),'第一次');
+ assert.equal(after.Store.set('nick','新会话'),true);
+});
+test('损坏或误指向测试区的活动指针不能回退后覆盖正式档',()=>{
+ for(const value of ['{','null','',JSON.stringify({active:'yq2t_'}),JSON.stringify({active:'yq2_',previous:'yq2_'})]){
+  const a=boot();a.Store.set('nick','保留');a.data.set(a.Store.slotKey,value);
+  const b=boot(a.data),before=new Map(a.data);
+  for(const page of [a,b]){
+   assert.equal(page.Store.set('nick','误写'),false);
+   assert.throws(()=>page.Store.importSnapshot(good));
+   assert.throws(()=>page.Store.snapshot());
+  }
+  assert.equal(b.Store.read('nick').ok,false);
+  assert.deepEqual(a.data,before);
+ }
+});
