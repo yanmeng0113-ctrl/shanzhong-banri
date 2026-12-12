@@ -5,7 +5,9 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC=os.path.join(ROOT,'v2');D=os.path.join(ROOT,'v2-deploy')
 # 三份旧心经保留在源码作原件/回退参考，不随当前运行版本发布。
 SOURCE_ONLY_AUDIO=('audio/bgm/xinjing.mp3','audio/bgm/xinjing-trim40.mp3','audio/bgm/xinjing-trim40-loop-v2.mp3')
-source_only_relative={os.path.normcase(os.path.normpath(p)) for p in SOURCE_ONLY_AUDIO}
+# 内部制作记录留在仓库，只打包公开署名。
+SOURCE_ONLY_NOTES=('audio/bgm/README.md','audio/chant/README.md','data/sources.md')
+source_only_relative={os.path.normcase(os.path.normpath(p)) for p in SOURCE_ONLY_AUDIO+SOURCE_ONLY_NOTES}
 
 # 校验发生在清理旧产物之前；缺失目录不能让 os.walk 静默打包出不完整版本。
 def require_file(path):
@@ -24,7 +26,7 @@ for directory in ['assets','audio','data','lib','texts']:
   path=os.path.join(SRC,directory)
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
 fx_notices=('third-party/pixelfx/LICENSE','third-party/pixelfx/NOTICE.md')
-required=['index.html','css/style.css','lib/phaser.min.js','lib/PHASER-LICENSE.md','data/copy_lines.json',
+required=['index.html','css/style.css','lib/phaser.min.js','lib/PHASER-LICENSE.md','data/CREDITS.md','data/copy_lines.json',
           'assets/fx/fireflies.png','assets/fx/rain.png','assets/font/OFL.txt',*fx_notices,
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json',
           'audio/ambient/rain-loop.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3',
