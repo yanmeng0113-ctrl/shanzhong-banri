@@ -17,7 +17,7 @@ class StarScene extends Phaser.Scene{
   this.pick=document.createElement('div');this.pick.id='mgPick';document.getElementById('mg').appendChild(this.pick);
   // 背景小星
   this.tw=[];const r=this.rng('bg');for(let i=0;i<150;i++){const s=this.add.rectangle(r()*320,-300+r()*490,1,1,0xdfe8ff,.25+r()*.4).setDepth(2);this.tw.push(s)}
-  const go=()=>{if(this.starRun!==run)return;this.X=Dao.xiu;this.gi=this.savedGroup();Tasks.hit('star');this.build();if(!this.night)this.day();this.draw();if(this.short)this.fit()};
+  const go=()=>{if(this.starRun!==run)return;this.X=Dao.xiu;this.gi=this.savedGroup();Tasks.hit('star');this.build();if(!this.night)this.day();this.draw();this.fit()};
   const load=async()=>{
    Game.ui.mgInfo('正在载入星图…');Game.ui.mgBtns([]);
    const ok=await Dao.loadStars();if(this.starRun!==run)return;
@@ -34,25 +34,29 @@ class StarScene extends Phaser.Scene{
   this.input.on('pointerdown',p=>{if(!Game.onCanvas(p))return;if(!this.night){Game.ui.toast('星宿要入夜后才能看清，北京时间 19:00 后再来');return}
    const w=Game.pointerWorld?Game.pointerWorld(this,p):{x:p.worldX,y:p.worldY};this.tap(w.x,w.y)});window.__star=this;
  }
- // 手机竖屏：台基底边贴到页脚上方（选组按钮浮在台面上），天空整块露出来，星图按可见天空的高度往下铺满；星点放大 1.5 倍。电脑端不变。
- fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;
-  if(!por){this.por=false;this.sk=1;cam.setZoom(Math.max(W/320,H/320)*.95);cam.centerOn(160,112);this.sky=null}
-  else{const z=W/320;let bot=H-6;
-   // 短屏（高宽比 < 1.9，如 375×667）：台基底边改贴到选组按钮上沿，按钮落在台基下方的暗地面上，不压屋檐和台面；长屏不变
-   this.short=H/W<1.9;if(this.short){const pk=document.getElementById('mgPick'),cv=this.game.canvas.getBoundingClientRect();
-    const r=pk&&pk.childElementCount&&pk.style.display!=='none'?pk.getBoundingClientRect():null;bot=r?r.top-cv.top-6:H-150}
-   const top=Math.min(320-bot/z,-100);cam.setZoom(z);cam.centerOn(160,top+H/2/z);this.por=true;this.sk=1.5;
-   const st=top+125/z,sb=150;this.sky=sb-st>=170?[st,sb]:null}
-  if(this.X){this.build();this.draw()}}
+ // 以画面中的可用天空排布星图。标题与组别选择都在画布外层，超宽屏也要给它们留位置。
+ fit(){
+  const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H,z=W/320;
+  const canvas=this.game.canvas.getBoundingClientRect(),info=document.getElementById('mgInfo');
+  const header=Math.max(120,(info?.getBoundingClientRect().bottom||0)-canvas.top+8);
+  const bottom=this.pick?.childElementCount?this.pick.getBoundingClientRect().top-canvas.top-6:H-126;
+  const top=por?Math.min(320-(H-8)/z,-120):92-H/(2*z);
+  cam.setZoom(z);cam.centerOn(160,top+H/(2*z));
+  this.por=por;this.short=H/W<1.9;this.sk=Math.max(.65,Math.min(1.6,2.4/z));this.z=z;
+  const start=top+header/z,end=Math.min(171,top+bottom/z);
+  this.sky=[start,Math.max(start+24,end)];
+  if(this.X){this.build();this.draw()}
+ }
  rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
  day(){const h=Dao.hour();this.preview=true;this.add.rectangle(160,0,960,500,h<12?0xbfd6e6:0xe6cfa8,.5).setDepth(5);window.__star=this;
   const n=Dao.lit().length;Game.ui.mgInfo('星宿要入夜后才能看清，北京时间 19:00 后再来 · 下面是星图灰色剪影 · 已点亮 '+n+' / 28 宿')}
  build(){// 每个四象一组 7 宿：分两排排开；每宿 3–5 颗星，位置由名字决定（固定，风格化）
   // 手机上天空够高时改成 3/2/2 三排，排距按天空高度均分，每宿上下展开也随之放大
-  const sky=this.sky,tall=sky&&sky[1]-sky[0]>=330,ROWS=tall?[3,2,2]:[4,3],rh=sky?(sky[1]-sky[0])/ROWS.length:78,sp=sky?Math.min(28,rh*.26):16,hw=sky?20:16;
-  this.lab=sp+(sky?14:8);
+  const sky=this.sky,ROWS=sky[1]-sky[0]>=330?[3,2,2]:[4,3],
+   rh=(sky[1]-sky[0])/ROWS.length,sp=Math.min(28,rh*.24),hw=20;
+  this.lab=sp+Math.min(14,Math.max(8/this.z,rh*.14));
   this.S={};this.X.groups.forEach(g=>g.xiu.forEach((x,j)=>{const r=this.rng('xiu-'+x),n=3+Math.floor(r()*3);let row=0,col=j;while(col>=ROWS[row]){col-=ROWS[row];row++}
-   let cx,cy;if(!sky){cx=row?75+col*85:42+col*79;cy=row?(this.short?108:118):(this.short?36:40)}/* 短屏两排各上移，宿名不碰屋脊 */else{const nc=ROWS[row],w=320/nc;cx=w*(col+.5)+(nc===2?(row%2?-18:18):0);cy=sky[0]+rh*row+rh*.42}
+   const nc=ROWS[row],w=320/nc,cx=w*(col+.5)+(nc===2?(row%2?-18:18):0),cy=sky[0]+rh*(row+.37);
    const pts=[];let px=cx-hw,py=cy+(r()*16-8)*sp/16;
    for(let k=0;k<n;k++){pts.push([Math.round(px),Math.round(py)]);px+=2*hw/(n-1)+(r()*6-3);py+=(r()*22-11)*sp/16;py=Math.max(cy-sp,Math.min(cy+sp,py))}
    this.S[x]={pts,cx,cy}}))}
@@ -67,18 +71,18 @@ class StarScene extends Phaser.Scene{
  }
  draw(){const state=Dao.starState(),g=this.g,lit=state.stars,G=this.group(),nx=this.trackTarget(state),preview=!state.ok||this.preview||!this.night;g.clear();this.labels.forEach(l=>l.destroy());this.labels=[];
   G.xiu.forEach(x=>{const s=this.S[x],on=lit.includes(x),act=!preview&&x===nx;const pts=s.pts;
-   if(preview){g.lineStyle(this.sk,0x3d4650,.55);for(let k=1;k<pts.length;k++)g.lineBetween(pts[k-1][0],pts[k-1][1],pts[k][0],pts[k][1]);
-    pts.forEach(p=>g.fillStyle(on?0x8a9080:0x5a6570,on?.7:.5).fillCircle(p[0],p[1],2*this.sk))}
+   if(preview){g.lineStyle(this.sk,0xd0deea,.7);for(let k=1;k<pts.length;k++)g.lineBetween(pts[k-1][0],pts[k-1][1],pts[k][0],pts[k][1]);
+    pts.forEach(p=>g.fillStyle(on?0xffe1a3:0xd4e1e8,on?1:.85).fillCircle(p[0],p[1],2*this.sk))}
    else{
     if(on){g.lineStyle(this.sk,0xe9c98a,.85);for(let k=1;k<pts.length;k++)g.lineBetween(pts[k-1][0],pts[k-1][1],pts[k][0],pts[k][1])}
     else if(act&&this.k>0){g.lineStyle(this.sk,0xe9c98a,.85);for(let k=1;k<this.k;k++)g.lineBetween(pts[k-1][0],pts[k-1][1],pts[k][0],pts[k][1])}
     pts.forEach((p,k)=>{const lightK=on||(act&&k<this.k);g.fillStyle(lightK?0xfff2c8:0xb8c6e0,lightK?1:(act?.9:.45)).fillCircle(p[0],p[1],(lightK?2.6:2)*this.sk)})}
-   const t=this.add.text(s.cx,s.cy+this.lab,x,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:(this.sky?13:12)+'px',color:preview?(on?'#6a7060':'#4a5560'):(on?'#ffe2a0':'#7f8aa6'),resolution:8}).setOrigin(.5).setDepth(11);this.labels.push(t)});
+   const t=this.add.text(s.cx,s.cy+this.lab,x,{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:Math.max(14/this.z,Math.min(13,21/this.z))+'px',color:on?'#ffe2a0':'#ebeff5',stroke:'#182b3e',strokeThickness:2/this.z,resolution:6}).setOrigin(.5).setDepth(11);this.labels.push(t)});
   const n=lit.length;
-  GameHTML.into(this.pick).value=this.X.groups.map((q,i)=>{const m=state.ok?q.xiu.filter(x=>lit.includes(x)).length:'--';return'<div class="pk'+(i===this.gi?' sel':'')+'" data-i="'+i+'"><span class="star-lbl">'+q.dir+q.xiang+'</span> <small>'+m+'/7</small></div>'}).join('');
-  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.gi=+e.dataset.i;Store.set('star_group',this.gi);this.k=0;this.draw()}});
+  GameHTML.into(this.pick).value=this.X.groups.map((q,i)=>{const m=state.ok?q.xiu.filter(x=>lit.includes(x)).length:'--';return'<button type="button" aria-pressed="'+(i===this.gi)+'" class="pk'+(i===this.gi?' sel':'')+'" data-i="'+i+'"><span class="star-lbl">'+q.dir+q.xiang+'</span> <small>'+m+'/7</small></button>'}).join('');
+  this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.gi=+e.dataset.i;Store.set('star_group',this.gi);this.k=0;this.draw();this.pick.querySelector('[data-i="'+this.gi+'"]')?.focus({preventScroll:true})}});
   if(!state.ok) Game.ui.mgInfo('星图暂时无法读取，请检查浏览器存储后重试');
-  else if(preview) Game.ui.mgInfo('星宿要入夜后才能看清，北京时间 19:00 后再来 · 灰色剪影是星图预览 · 已点亮 '+n+' / 28 宿');
+  else if(preview) Game.ui.mgInfo('星图预览 · 北京时间 19:00 后可连线 · 已点亮 '+n+' / 28 宿');
   else Game.ui.mgInfo(nx?G.dir+G.xiang+' · 轻触发亮的那颗星，把「'+nx+'」宿连起来 · 全图 '+n+' / 28':G.dir+G.xiang+'七宿都点亮了 · 全图 '+n+' / 28'+(n<28?'，换一组看看':'，二十八宿全亮了'))}
  tap(x,y){if(!this.X||this.preview||!this.night||Game.ui.blocked(true))return;const state=Dao.starState();if(!state.ok){this.draw();return}const nx=this.trackTarget(state);if(!nx)return;this.k=this.k||0;const pts=this.S[nx].pts,p=pts[this.k],distance=Math.hypot(x-p[0],y-p[1]);
   // 命中区可重叠；当点击更靠近已点过的星时，不把它当作下一颗。

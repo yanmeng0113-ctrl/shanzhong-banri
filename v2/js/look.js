@@ -58,7 +58,7 @@ const Look={choices,skins,original,current,tintSkin,sourceKey,draft:null,mode:'e
   Look.skin=Look.draft?Look.draft.skin:'light';Look.previewRow=0;
   el('lookTitle').textContent=mode==='bag'?'更换访客形象':'选择访客形象';
   el('lookSkip').classList.toggle('hidden',!(mode==='enter'&&old));
-  el('lookCancel').classList.toggle('hidden',mode!=='bag');
+  el('lookCancel').classList.remove('hidden');el('lookCancel').textContent=mode==='bag'?'取消':'返回';
   picker().classList.remove('hidden');Look.render();
   const first=picker().querySelector('.look-choice');if(first)first.focus();
  },
@@ -87,8 +87,8 @@ const Look={choices,skins,original,current,tintSkin,sourceKey,draft:null,mode:'e
  },
  renderPreview(){
   const canvas=el('lookPreview'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,48,48);
-  const item=Look.draft&&(byId(Look.draft.id)||original);
-  el('lookPreviewLabel').textContent=item?(item.name||'访客·原貌'):'请选择访客形象';
+  const item=Look.draft?(byId(Look.draft.id)||original):choices[0];
+  el('lookPreviewLabel').textContent=Look.draft?item.name:'点下方形象试一试';
   for(const button of el('lookDirections').querySelectorAll('button'))button.setAttribute('aria-pressed',Number(button.dataset.row)===Look.previewRow?'true':'false');
   if(!item)return;
   const source=Game.game.textures.get(sourceKey('hero_src',item)).getSourceImage(),mask=Game.game.textures.get('hero_mask').getSourceImage();
@@ -110,7 +110,9 @@ el('lookDirections').addEventListener('click',event=>{const button=event.target.
 el('lookConfirm').onclick=()=>{if(Look.draft)Look.save({...Look.draft,skin:Look.skin})};
 el('lookSkip').onclick=()=>Look.save({...original});
 el('lookCancel').onclick=()=>{picker().classList.add('hidden');if(Look.returnFocus)Look.returnFocus.focus()};
-picker().addEventListener('keydown',event=>{if(event.key!=='Tab')return;
+picker().addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&Look.mode==='enter'){event.stopPropagation();event.preventDefault();el('lookCancel').click();return}
+ if(event.key!=='Tab')return;
  const buttons=[...picker().querySelectorAll('button:not([disabled])')].filter(button=>button.offsetParent!==null);
  if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1];
  if(event.shiftKey&&(document.activeElement===first||!picker().contains(document.activeElement))){event.preventDefault();last.focus()}

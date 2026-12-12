@@ -115,7 +115,7 @@ class WorldScene extends Phaser.Scene{
    const copyThreshold=this.add.ellipse(240,306,76,14,0xffd78a,.12)
     .setStrokeStyle(2,0xffd995,.65).setDepth(3).setBlendMode(Phaser.BlendModes.ADD);
    this.tweens.add({targets:copyThreshold,alpha:{from:.55,to:.9},duration:1300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-   // 银杏同样烘焙在底图；透明前景取自原图树叶和树干，脚位越过树根后角色才走到树前。
+   // 东院新底图留出树位，复用独立的银杏前景。脚位越过树根后角色才走到树前。
    // 不添加树冠碰撞，避免改变下方通路；透明区域保留树枝间的空隙。
    this.ginkgoOccluder=this.add.image(0,0,'east_ginkgo_front').setOrigin(0).setDepth(510);
    // 前景遮住角色时，在树层之上显示脚下定位圈；原画面与角色排序不变。
@@ -148,6 +148,7 @@ class WorldScene extends Phaser.Scene{
    return [t]});
   // 家园锁定提示直接放在入口前；累计登录日与自然经过天数不同。
   if(this.mapId==='home')M.hotspots.filter(h=>h.game==='hut'||h.game==='field').forEach(h=>{
+   if(HomeAccess.canEnter(h.game,Robe.days))return;
    const t=this.add.text(h.x+h.w/2,h.y+h.h+18,HomeAccess.entryHint(h.game,Robe.days),{fontFamily:'"LXGW WenKai Sub","KaiTi",serif',fontSize:'9px',color:'#fff3d6',backgroundColor:'#3a2c22cc',padding:{x:3,y:2},resolution:8}).setOrigin(.5,0).setDepth(9000);
    t.signAnchor={x:t.x,y:t.y};this.signs.push(t);
   });
@@ -362,7 +363,7 @@ class WorldScene extends Phaser.Scene{
   for(let k=0;k<3;k++){const g=this.add.circle(h.x,h.y-20,6,0xfff2c8,0).setStrokeStyle(2,k?c:0xfff2c8,.9).setDepth(9500);this.tweens.add({targets:g,radius:30+k*8,alpha:0,delay:k*220,duration:900,ease:'Cubic.easeOut',onComplete:()=>g.destroy()})}
   const glow=this.add.circle(h.x,h.y-20,22,0xfff2c8,.35).setDepth(h.depth-2).setBlendMode(Phaser.BlendModes.ADD);this.tweens.add({targets:glow,alpha:0,scale:1.6,duration:1500,onComplete:()=>glow.destroy()});
   for(let k=0;k<16;k++){const a=k/16*Math.PI*2,p=this.add.rectangle(h.x,h.y-20,2,2,k%2?c:0xfff2c8).setDepth(9501);this.tweens.add({targets:p,x:h.x+Math.cos(a)*26,y:h.y-28+Math.sin(a)*20,alpha:0,duration:1000+Math.random()*400,ease:'Quad.easeOut',onComplete:()=>p.destroy()})}
-  this.tweens.add({targets:h,y:h.y-3,yoyo:true,duration:180,repeat:1});
+  // 庆贺只作用于光效，移动角色碰撞体会让加载中的活动误判为玩家离开。
   Sfx.chime();Game.setRobe(last,true);
  }
  robeTween(from,to){const o={t:0};this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.easeInOut',onUpdate:()=>this.robe.apply(from,to,o.t)})}

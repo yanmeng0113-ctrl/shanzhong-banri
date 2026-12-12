@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#1d231d">
+<meta name="theme-color" content="#163d34">
 <title>山中半日 · 云栖小院</title>
-<link rel="icon" type="image/png" href="assets/spr/fern_pot.png">
-<link rel="stylesheet" href="css/style.css?v=prayer1">
+<link rel="icon" type="image/svg+xml" href="assets/yunqi.svg">
+<link rel="stylesheet" href="css/style.css?v=mountain2">
 </head><body>
 <div id="stage"><div id="game"></div></div>
 <!-- 顶栏 -->
@@ -42,7 +42,7 @@
 <div id="coach" class="hidden" role="status"><span id="coachTxt"></span><button id="coachOk" type="button" tabindex="-1" hidden>知道了</button></div>
 <div id="trip" class="hidden" role="region" aria-labelledby="tripTitle"><div class="trip-card">
   <div class="trip-tools"><button id="tripMute" type="button">静音</button><button id="tripExit" type="button">离开</button></div>
-  <h2 id="tripTitle">今天想去哪儿</h2><p>随便走走也很好，或者选一件小事：</p>
+  <h2 id="tripTitle">今天想去哪儿</h2><p>选一件小事，自动带路。</p>
   <div id="tripTasks"></div><button id="tripSkip" type="button">先随便走走</button>
 </div></div>
 <div id="exitConfirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="exitTitle"><div class="trip-card">
@@ -51,7 +51,7 @@
   <div class="confirm-actions"><button id="exitCancel" type="button">继续逛逛</button><button id="exitAccept" type="button">离开</button></div>
 </div></div>
 <!-- 山中记 -->
-<div id="bag" class="panel hidden" aria-labelledby="bagTitle">
+<div id="bag" class="panel hidden" role="dialog" aria-labelledby="bagTitle">
   <button class="x" data-close="bag" aria-label="关闭">×</button>
   <h2 id="bagTitle">山中记</h2>
   <div class="tabs" aria-label="山中记分类"><button data-tab="robe" class="on">袍色</button><button data-tab="fish">图鉴</button><button data-tab="task">每日</button><button data-tab="dao">道观</button><button data-tab="slip">签文册</button><button data-tab="save">存档</button></div>
@@ -107,36 +107,37 @@
   <div id="mgBtnRow"></div>
 </div>
 <!-- 登录 -->
-<div id="login">
+<div id="login" aria-labelledby="mountainTitle">
+  <div class="autumn" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="card">
-    <h1>山中半日</h1>
-    <div class="tag">云栖小院 · 走走、听听、坐一会儿</div>
+    <div class="title-print"><h1 id="mountainTitle"><img src="assets/halfdays.svg" width="408" height="104" alt="山中半日"></h1><span class="yunqi-seal" aria-label="云栖小院">云栖<br>小院</span></div>
+    <div class="tag">入山听松，偷得半日闲</div>
     <progress id="loadProgress" max="100" value="0" aria-label="游戏加载进度"></progress>
     <div id="loadStatus" role="status" aria-live="polite">正在准备山中风景…</div>
     <button id="loadRetry" type="button" hidden>重试未完成的素材</button>
     <button id="loadReload" type="button" hidden onclick="location.reload()">重新载入游戏文件</button>
-    <label for="nick">给自己取个昵称</label>
-    <input id="nick" maxlength="12" placeholder="例如：山中客" autocomplete="off">
+    <label for="nick">怎么称呼你？</label>
+    <div class="nickname-row"><input id="nick" maxlength="12" placeholder="取个昵称" autocomplete="off" enterkeyhint="go" aria-describedby="nickErr"><button id="suggestNick" type="button" aria-label="随机取一个山中昵称">随缘取名</button></div>
     <div class="err" id="nickErr" role="status" aria-live="polite"></div>
     <button id="enter" type="button" disabled aria-describedby="loadStatus">正在加载…</button>
     <button id="startFresh" class="hidden" type="button" disabled>从岔路口开始</button>
     <details id="loginSaveTools" class="save-panel login-save">
-      <summary>已有存档？恢复上次记录</summary>
+      <summary>从存档恢复</summary>
       <p>换过设备或网址？把之前复制的存档串粘贴到这里，不需要先取昵称。</p>
       <label for="loginSaveCode">存档串</label>
       <textarea id="loginSaveCode" spellcheck="false" autocomplete="off" maxlength="512000" rows="3" placeholder="粘贴完整存档串"></textarea>
       <div class="save-actions"><button type="button" id="loginSavePreview">检查存档</button><button type="button" id="loginSaveConfirm" hidden>确认导入</button><button type="button" id="loginSaveUndo" hidden>恢复上一份</button></div>
       <p id="loginSaveStatus" role="status" aria-live="polite"></p>
     </details>
-    <div class="small">只存在这台设备的浏览器里，不需要手机号和密码。<br>进入后才会播放声音，可随时静音。</div>
+    <div class="small">进度保存在当前浏览器 · 入山后可静音</div>
   </div>
 </div>
 <div id="lookPicker" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
   <div class="look-card">
     <div id="lookTools" class="hidden"><button id="lookMute" type="button">静音</button><button id="lookExit" type="button">离开</button></div>
     <h2 id="lookTitle">选择访客形象</h2>
-    <p>挑一个喜欢的游客形象，之后可以在山中记里更换。</p>
-    <div class="look-preview"><canvas id="lookPreview" width="48" height="48" aria-label="所选形象预览"></canvas><div><div id="lookPreviewLabel">请选择访客形象</div><div id="lookDirections" class="look-directions" aria-label="预览方向"><button type="button" data-row="0">正面</button><button type="button" data-row="1">侧面</button><button type="button" data-row="3">背面</button></div></div></div>
+    <p>以后可以在「山中记」里更换。</p>
+    <div class="look-preview"><canvas id="lookPreview" width="48" height="48" aria-label="所选形象预览"></canvas><div><div id="lookPreviewLabel" aria-live="polite">请选择访客形象</div><div id="lookDirections" class="look-directions" aria-label="预览方向"><button type="button" data-row="0">正面</button><button type="button" data-row="1">侧面</button><button type="button" data-row="3">背面</button></div></div></div>
     <div id="lookChoices" class="look-choices"></div>
     <div class="look-skin-label">肤色</div><div id="lookSkins" class="look-skins"></div>
     <div class="look-actions"><button id="lookSkip" type="button" class="hidden">跳过，保留原貌</button><button id="lookCancel" type="button" class="hidden">取消</button><button id="lookConfirm" type="button" disabled>选好了</button></div>

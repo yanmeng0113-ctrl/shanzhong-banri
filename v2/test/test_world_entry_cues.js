@@ -98,3 +98,13 @@ test('master marker retains the actual foot anchor and allows the existing breat
  assert.equal(b.y,294);assert.equal(n.y-46,306);assert.equal(n.y-46*1.03,304.62);
  // Browser must judge the glyph's painted bounds; Node confirms no guessed sprite scale or top anchor.
 });
+
+test('home keeps the countdown only at entrances still locked',()=>{
+ for(const [days,remaining] of [[1,[2,6]],[3,[4]],[7,[]]]){
+  const c=context(),{w}=createHarness(c);
+  c.Robe.days=days;w.init({map:'home'});w.create();
+  const signs=Array.from(w.signs).filter(t=>!('portal' in t));
+  assert.equal(signs.length,remaining.length);
+  signs.forEach((t,i)=>assert.ok(t.text.includes('还差 '+remaining[i]+' 天')));
+ }
+});

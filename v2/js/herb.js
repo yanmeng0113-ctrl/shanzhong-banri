@@ -29,12 +29,21 @@ class HerbScene extends Phaser.Scene{
  prepare(){const recovered=this.tx.recover();if(!recovered.ok){this.fail(recovered);return}const started=this.tx.starter();if(!started.ok){this.fail(started);return}
   this.storageError=false;Game.ui.mgBtns([{id:'water',label:'浇水'}]);this.draw();
   if(recovered.kind==='harvest'){Game.renderBag&&Game.renderBag();Game.ui.result({ok:true,why:'已恢复收获：'+Dao.HERBS[recovered.herb].name,got:['药材 +2，已放入山中记','可以拿去丹房煮茶或缝香囊'],taskId:'herb'})}
-  if(recovered.kind==='starter'||started.kind==='starter')this.time.delayedCall(400,()=>Game.ui.toast('明溪道长递来一小篮草药：薄荷、菊、艾草、金银花各一份<br><span style="font-size:12px;opacity:.85">可以先拿去丹房试试</span>',4200));
+  if(recovered.kind==='starter'||started.kind==='starter')this.time.delayedCall(400,()=>Game.ui.toast('明溪道长赠草药各一份 · 可去丹房试试',2800));
  }
  fail(result){this.storageError=true;Game.ui.mgInfo(result.reason);Game.ui.mgBtns([{id:'retry',label:'重试保存'}]);if(this.pick)this.pick.replaceChildren();Game.ui.toast(result.reason)}
- fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H,wide=!por&&W>=700,z=por?Math.max(W/320,H/320)*1.1:H/300,viewW=wide?Math.min(W,480*z):W,left=W-viewW;cam.setViewport(left,0,viewW,H);cam.setZoom(z);cam.centerOn(wide?viewW/(2*z):this.cx,por?this.cy:this.cy+6);if(this.side)this.side.style.width=left+'px';
-  // 字号：手机竖屏照旧；横屏 / 大屏按屏幕像素定（标签约 14px、空地约 15px），不再随缩放变大
-  this.fs=por?[8,9]:[Math.min(10,14/z),Math.min(9,15/z)];if(this.pick)this.draw()}
+ fit(){
+  // 将三畦置于标题和下方操作之间。竖屏右侧留出选种区，宽屏的选种区在左侧。
+  const W=this.scale.width,H=this.scale.height,cam=this.cameras.main,por=W<H;
+  const top=Math.min(H*.4,H<480?110:137),base=H-(H<480?50:68);
+  const z=Math.max(.45,Math.min((base-top)/216,H/278,W/180));
+  const side=W>=700&&H>=470?124:0,viewW=Math.min(W-side,480*z);
+  const left=W>=700?Math.max(side,(W-viewW)/2):Math.max(0,(W-viewW)/2);
+  cam.setViewport(left,0,viewW,H);cam.setZoom(z);
+  cam.centerOn(por?Math.max(viewW/(2*z),73+48/z):viewW/(2*z),472+(H-top-base)/(2*z));
+  if(this.side)this.side.style.width=left+'px';
+  this.fs=[Math.min(15,14/z),Math.min(16,15/z)];if(this.pick)this.draw()
+ }
  draw(){if(this.storageError)return;const r=this.tx.readPlots();if(!r.ok){this.fail({reason:'药圃存档暂时无法读取，请检查浏览器存储后重试'});return}const P=r.value;this.imgs.forEach(i=>i.destroy());this.imgs=[];
   this.beds.forEach(([x0,y0,x1,y1],i)=>{const p=P[i],st=Dao.plotStage(p);
    if(p&&p.water&&st!=='empty'){const wet=this.add.ellipse((x0+x1)/2,(y0+y1)/2+2,(x1-x0)*.92,(y1-y0)*.72,0x2a160c,.48);this.imgs.push(wet)}
@@ -46,7 +55,7 @@ class HerbScene extends Phaser.Scene{
   GameHTML.into(this.pick).value=Object.entries(Dao.HERBS).map(([k,h])=>'<button type="button" class="pk'+(k===this.sel?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===this.sel)+'"><img alt="" src="assets/spr/'+h.tex.slice(4)+'.png">'+h.name+' <small>'+Dao.count('herbs',k)+'</small></button>').join('');
   this.pick.querySelectorAll('.pk').forEach(e=>{e.addEventListener('pointerdown',ev=>ev.stopPropagation());e.onclick=ev=>{ev.stopPropagation();Sfx.ui();this.sel=e.dataset.k;this.draw();const selected=this.pick.querySelector('[data-k="'+this.sel+'"]');if(selected)selected.focus({preventScroll:true})}});
   const n=P.filter(p=>Dao.plotStage(p)==='ready').length;
-  Game.ui.mgInfo('今天 '+Dao.today()+' · 选择一种草，再点空地种下（种子道长管够）。种下的要到明天（北京时间 0:00 后）才能收'+(n?' · 有 '+n+' 块地可以收了，点一下就收':'')+(this.sel?' · 已选 '+Dao.HERBS[this.sel].name:''))}
+  Game.ui.mgInfo((this.sel?'已选'+Dao.HERBS[this.sel].name+'，点空地种下':'选草药，再点空地')+' · 北京时间次日 0:00 可收'+(n?' · '+n+' 块已成熟':''))}
  hitPlot(x,y){return this.farm.hitPlot(x,y)}
  tapPlot(i){if(this.storageError||Game.ui.blocked(true))return;const r=this.tx?this.tx.readPlots():{ok:true,value:Dao.plots()};if(!r.ok){this.fail({reason:'药圃存档暂时无法读取，请检查浏览器存储后重试'});return}const P=r.value,p=P[i],st=Dao.plotStage(p);
   if(st==='empty'){if(!this.sel){Game.ui.toast('先选择一种种子');return}if(!this.farm.plant(i,this.sel)){Game.ui.toast('种植没有成功，请检查存档后重试');this.draw();return}Sfx.rustle();this.dirt(i);Tasks.hit('herb',{quiet:true});Game.ui.toast('种下'+Dao.HERBS[this.sel].name);Game.renderBag&&Game.renderBag();

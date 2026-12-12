@@ -9,6 +9,7 @@
 ## 画面与声音
 
 - 人物和场景包含 Agnes 辅助生成、手工调整和程序绘制的像素画。
+- 开场山景、家园、东院、静室和林下小径由 OpenAI 图像生成工具辅助绘制。
 - 竹林雨声选自 Ylmir 的 [Rain (loopable)](https://opengameart.org/content/rain-loopable) 第三段，采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。
 - 山门外、家园及东院的配乐由豆包音频生成模型辅助创作。云栖小院与佛堂使用《大悲咒》选段，青崖小观与静室使用《空山归》。
 

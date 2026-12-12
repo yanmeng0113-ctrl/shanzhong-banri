@@ -28,7 +28,7 @@ const activityAssets=id=>{
  if(id==='herb'||id==='taiji')files.push(mapAssets('dao')[0]);
  if(id==='fishing')FISH.forEach(f=>files.push({key:'fish_'+f.id,url:'assets/fish/fish_'+f.id+'.png'}));
  if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:56,frameHeight:56}});
- const props={muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion','xianglu','fern_pot'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
+ const props={hut:['fern_pot','xianglu'],field:['d_shrub','d_rocks','d_grass','d_fern','d_flower_w','d_flower_p','p_basket'],muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion','xianglu','fern_pot'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
  files.push(...propAssets(props.map(k=>'spr_'+k)));
  if(id==='herb'||id==='field')files.push(...gardenAssets());
  if(id==='trail'){
@@ -153,7 +153,7 @@ const Game={
     $('enter').disabled=!ready;
     $('startFresh').disabled=!ready;
     $('enter').textContent=failed?'暂时无法进入':!ready?'正在加载…':saved?'继续上次位置':'从岔路口开始';
-    $('startFresh').classList.toggle('hidden',!saved);document.querySelector('#login h1').textContent='山中半日'},
+    $('startFresh').classList.toggle('hidden',!saved)},
   setPlace(p){$('place').textContent='· '+p},
   activityTip(id=Game.mg){const el=$('activityTip');if(!el)return;const text=Game.ACTIVITY_TIPS[id];
     el.textContent='';el.classList.add('hidden');if(!text)return;
@@ -186,7 +186,7 @@ const Game={
   clearToast(scope){if(!scope||Game.ui._toastScope!==scope)return;const el=$('toast');clearTimeout(Game.ui._tt);Game.ui._tt=null;Game.ui._toastScope=null;
     el.style.transition='none';el.classList.remove('on');void el.offsetWidth;el.style.transition=''},
   hint(t){const h=$('hint');if(!t){h.classList.add('hidden');return}h.textContent=t;h.classList.remove('hidden')},
-  mgOpen(title,info,btns){$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('');Game.ui.activityTip();Game.ui.refreshMusic()},
+  mgOpen(title,info,btns){if($('mg').dataset)$('mg').dataset.activity=Game.mg||'';$('mg').classList.remove('hidden');$('mgTitle').textContent=title;Game.ui.mgInfo(info);Game.ui.mgBtns(btns);$('hud').classList.add('hidden');$('act').classList.add('hidden');Game.ui.hint('');Game.ui.activityTip();Game.ui.refreshMusic()},
   room(kind){$('mg').classList.toggle('hall-room',kind==='hall')},
   mgInfo(t){$('mgInfo').textContent=t},
   mgBtns(list){const r=$('mgBtnRow');if(!r)return;list=list||[];
@@ -201,7 +201,7 @@ const Game={
       if(b.className)e.classList.add(...String(b.className).split(/\s+/).filter(Boolean));
       const cur=r.children[i];if(cur!==e)r.insertBefore(e,cur||null);
     })},
-  mgClose(){$('mg').classList.add('hidden');$('subtitle').replaceChildren();const tip=$('activityTip');if(tip){tip.textContent='';tip.classList.add('hidden')}Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
+  mgClose(){if($('mg').dataset)delete $('mg').dataset.activity;$('mg').classList.add('hidden');$('subtitle').replaceChildren();const tip=$('activityTip');if(tip){tip.textContent='';tip.classList.add('hidden')}Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
  },
  enter(mode){
   if(window.__scriptLoadFailed){$('nickErr').textContent='游戏文件未能载入，请检查网络后刷新页面';return}
@@ -254,7 +254,8 @@ const Game={
   $('exitSummary').textContent='今日静坐 '+Sit.fmt(s.sitSeconds)+' · 钓到 '+s.fish+' 条鱼（从本次更新开始记录）';Game.renderJournal($('exitJournal'),s,true)},
  renderTripTasks(view=Tasks.dailyView()){const box=$('tripTasks');box.replaceChildren();Game._tripViewDate=Tasks.today();Game._tripViewVerified=view.verified;
   if(!view.verified){const p=document.createElement('p');p.textContent='今日小事待存档恢复后确认';box.appendChild(p);return}
-  view.tasks.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=(t.done?'✓ ':'')+t.name+' · 带我去';b.dataset.id=t.id;b.onclick=()=>{Sfx.ui();Game.closeTrip();Game.goTask(t.id)};box.appendChild(b)})},
+  view.tasks.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;b.dataset.id=t.id;b.dataset.done=t.done?'yes':'no';
+   b.setAttribute?.('aria-label',t.name+(t.done?'，今日已完成，带我再去':'，带我去'));b.onclick=()=>{Sfx.ui();Game.closeTrip();Game.goTask(t.id)};box.appendChild(b)})},
  openTrip(){Game.renderTripTasks();$('trip').classList.remove('hidden');$('tripSkip').focus?.({preventScroll:true})},
  closeTrip(){$('trip').classList.add('hidden');setTimeout(()=>{if(Game.started&&!Game.ui.blocked())$('btnMap').focus?.({preventScroll:true})},0)},
  cancelTaskGuide(options={}){const g=Game._taskGuide;if(!g)return false;Game._taskGuide=null;Game._navVersion++;const w=window.__world;
@@ -283,8 +284,8 @@ const Game={
  requestExit(){if(!Game.started||!$('exitConfirm').classList.contains('hidden'))return;Game.cancelAssetWait();Game.cancelTaskGuide();Game._exitReturnFocus=Game._mapOpen?$('mapExit'):document.activeElement;Game.renderExitJournal();Game.pauseMinigame('exit');$('exitConfirm').classList.remove('hidden');$('exitCancel').focus()},
  cancelExit(){$('exitConfirm').classList.add('hidden');Game._exitDate=null;Game.resumeMinigame('exit');const previous=Game._exitReturnFocus;Game._exitReturnFocus=null;requestAnimationFrame(()=>{if(previous&&previous.isConnected&&!previous.disabled&&previous.getClientRects().length)previous.focus();else if(Game.started)$('btnMap').focus()})},
  // —— 地图地点按山路顺序排开；没有去过的地点可沿路引导 ——
- PLACES:[{id:'dao',name:'青崖小观',sub:'道观',route:'山脚右路上山'},{id:'foot',name:'山脚岔路口',sub:'左路去佛寺，右路去道观',route:'山门外往下走'},
-  {id:'outer',name:'山门外',sub:'佛寺「云栖小院」门前',route:'起点'},{id:'court',name:'云栖小院',sub:'佛寺院子',route:'山门外往上进山门'},{id:'east',name:'东院',sub:'抄经堂、禅堂、竹林雨亭',route:'小院右侧往东'},{id:'home',name:'我的家园',sub:'小屋与屋后的田',route:'从山脚岔路口进入'}],
+ PLACES:[{id:'dao',name:'青崖小观',sub:'道观',route:'山脚右路上山'},{id:'foot',name:'山脚岔路口',sub:'左路去佛寺，右路去道观',route:'起点 · 从山门外下山可返回'},
+  {id:'outer',name:'山门外',sub:'佛寺「云栖小院」门前',route:'山脚左路上山'},{id:'court',name:'云栖小院',sub:'佛寺院子',route:'山门外往上进山门'},{id:'east',name:'东院',sub:'抄经堂、禅堂、竹林雨亭',route:'小院右侧往东'},{id:'home',name:'我的家园',sub:'小屋与屋后的田',route:'从山脚岔路口进入'}],
  pauseMinigame(owner){if(!Game.mg||Game._mapPausedMg||Game._exitPausedMg||Game._hiddenPausedMg)return;const scene=Game.game.scene.getScene(Game.MG[Game.mg]);if(!scene||!scene.scene.isActive())return;if('holding' in scene)scene.holding=false;const chant=scene.chant,audio=chant&&chant.audio;Game['_'+owner+'PausedAudio']=audio&&!audio.paused&&!audio.ended?audio:null;if(Game['_'+owner+'PausedAudio'])audio.pause();Game['_'+owner+'PausedClock']=chant&&chant.pauseClock&&chant.pauseClock()?chant:null;Game['_'+owner+'PausedMg']=Game.mg;scene.scene.pause()},
  resumeMinigame(owner){const paused=Game['_'+owner+'PausedMg'],audio=Game['_'+owner+'PausedAudio'],clock=Game['_'+owner+'PausedClock'];Game['_'+owner+'PausedMg']=null;Game['_'+owner+'PausedAudio']=null;Game['_'+owner+'PausedClock']=null;if(paused&&Game.mg===paused){if(document.hidden){Game._hiddenResumeOwner=owner;Game['_'+owner+'PausedAudio']=audio;Game['_'+owner+'PausedClock']=clock;Game['_'+owner+'PausedMg']=paused;return}Game.game.scene.resume(Game.MG[paused]);if(clock)clock.resumeClock();if(audio&&!audio.ended){const p=audio.play();if(p&&p.catch)p.catch(()=>Game.ui.toast('音频暂停了，可继续静坐'))}}},
  openMap(){Game.cancelAssetWait();Game.cancelTaskGuide();const files=Object.keys(MAPS).map(id=>mapAssets(id)[0]);
@@ -432,6 +433,14 @@ const Game={
 };
 window.Game=Game;
 // —— DOM 事件 ——
+// 仅填写输入框。确认入山前不写入存档，只在主动点按时替换名字。
+$('suggestNick').onclick=()=>{
+ const input=$('nick'),names=['云间客','松下眠','半山月','青石','溪上舟','小满','林间鹿','听雨','白露','晚枫','问竹','南山'];
+ const options=names.filter(name=>name!==input.value);
+ input.value=options[Math.floor(Math.random()*options.length)];
+ $('nickErr').textContent='';
+};
+$('nick').addEventListener('input',()=>{if($('nickErr').textContent.startsWith('先写个昵称'))$('nickErr').textContent=''});
 $('enter').onclick=()=>Game.enter(Game.lastLocation()?'continue':'fresh');
 $('startFresh').onclick=()=>Game.enter('fresh');
 Mini.init();

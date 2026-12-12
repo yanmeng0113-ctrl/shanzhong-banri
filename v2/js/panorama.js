@@ -1,12 +1,12 @@
-// 山中全景：使用既有场景画面与程序绘制的山路，不生成新美术。
+// 山中全景：直接复用场景纹理，按实际道路连接各地。
 (function(){
  const W=960,H=970, nodes=[
-  {id:'court',x:95,y:40,w:230,h:255,title:'云栖小院'},
-  {id:'east',x:570,y:40,w:250,h:255,title:'东院 · 抄经堂'},
-  {id:'outer',x:95,y:350,w:230,h:255,title:'山门外'},
-  {id:'foot',x:95,y:665,w:230,h:255,title:'山脚岔路口'},
-  {id:'dao',x:570,y:450,w:250,h:255,title:'青崖小观'},
-  {id:'home',x:350,y:650,w:180,h:255,title:'我的家园'}
+  {id:'court',x:52,y:44,w:268,h:245,title:'云栖小院',short:'小院',focus:.24},
+  {id:'east',x:602,y:46,w:270,h:245,title:'东院 · 抄经堂',short:'东院',focus:.26},
+  {id:'outer',x:57,y:352,w:260,h:244,title:'山门外',short:'山门',focus:.21},
+  {id:'foot',x:52,y:666,w:273,h:245,title:'山脚岔路口',short:'山脚',focus:.4},
+  {id:'dao',x:602,y:397,w:278,h:248,title:'青崖小观',short:'道观',focus:.22},
+  {id:'home',x:399,y:687,w:250,h:245,title:'我的家园',short:'家园',focus:.58}
  ];
  // 解锁信息只用于家园内活动与快捷按钮，不再在旧小院旁绘制第二组地点。
  const locks=[{id:'hut',title:'我的小屋',days:3},{id:'field',title:'我的田',days:7}];
@@ -15,7 +15,11 @@
  const P={
   init(){
    this.cv=document.getElementById('mapCv');this.ctx=this.cv.getContext('2d');this.pointers=new Map();this.zoom=1;this.ox=0;this.oy=0;
-   if(typeof ResizeObserver==='function')new ResizeObserver(()=>this.draw()).observe(this.cv);
+   // 宽屏目录收起时，用已经载入的原纹理显示所选地点，不重复下载。
+   const panel=this.cv.closest?.('#map');
+   if(panel){const preview=this.preview=document.createElement('canvas');preview.className='mapPreview';
+    preview.setAttribute('aria-hidden','true');panel.appendChild(preview)}
+   if(typeof ResizeObserver==='function'){const obs=new ResizeObserver(()=>this.draw());obs.observe(this.cv);if(this.preview)obs.observe(this.preview)}
    this.cv.addEventListener('wheel',e=>{e.preventDefault();const p=this.point(e);this.zoomAt(e.deltaY<0?1.16:1/1.16,p.x,p.y)},{passive:false});
    this.cv.addEventListener('pointerdown',e=>this.down(e));
    this.cv.addEventListener('pointermove',e=>this.move(e));
@@ -24,8 +28,8 @@
    document.getElementById('mapZoomIn').onclick=()=>this.zoomAt(1.25,this.cv.clientWidth/2,this.cv.clientHeight/2);
    document.getElementById('mapZoomOut').onclick=()=>this.zoomAt(.8,this.cv.clientWidth/2,this.cv.clientHeight/2);
    document.getElementById('mapReset').onclick=()=>this.reset();
-   document.getElementById('mapLockHut').onclick=()=>this.select(locks[0]);
-   document.getElementById('mapLockField').onclick=()=>this.select(locks[1]);
+   document.getElementById('mapLockHut').onclick=()=>{this.select(locks[0]);this.draw()};
+   document.getElementById('mapLockField').onclick=()=>{this.select(locks[1]);this.draw()};
    document.getElementById('mapDirectoryToggle').onclick=e=>{const b=e.currentTarget,body=document.getElementById('mapBody'),open=b.getAttribute('aria-expanded')==='true';body.classList.toggle('hidden',open);b.setAttribute('aria-expanded',String(!open));b.textContent=open?'展开全部地点':'收起全部地点';this.draw()};
    document.getElementById('mapMute').onclick=()=>Sfx.setMuted(!Sfx.muted);
    document.addEventListener('mute',()=>this.syncMute());
@@ -60,9 +64,9 @@
    if(this.pointers.size===2){const a=[...this.pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};if(g.pinch)this.zoomAt(d/g.pinch,mid.x,mid.y);g.pinch=d;g.moved=true}
    else if(this.pointers.size===1&&g.last){this.ox+=p.x-g.last.x;this.oy+=p.y-g.last.y;g.last=p;if(Math.hypot(p.x-g.start.x,p.y-g.start.y)>5)g.moved=true;this.clamp();this.draw()}},
   up(e,cancel){if(!this.pointers.has(e.pointerId))return;const p=this.point(e),g=this.gesture;this.pointers.delete(e.pointerId);
-   if(!cancel&&this.pointers.size===0&&g&&!g.moved){const o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;const item=nodes.find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item)this.select(item)}
+   if(!cancel&&this.pointers.size===0&&g&&!g.moved){const o=this.origin(),x=(p.x-o.x)/o.s,y=(p.y-o.y)/o.s;const item=nodes.find(n=>x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h);if(item){this.select(item);this.draw()}}
    if(this.pointers.size===1){const q=[...this.pointers.values()][0];this.gesture={start:q,last:q,moved:true}}else if(!this.pointers.size)this.gesture=null},
-  select(item){this.selected=item;const box=document.getElementById('mapSelection');box.replaceChildren();
+  select(item){this.selected=item;const box=document.getElementById('mapSelection');box.replaceChildren();box.scrollTop=0;
    if(item.days){const remaining=HomeAccess.remaining(item.id,Robe.days);box.append(document.createTextNode('我的家园 · '+item.title+(remaining?' · 还差 '+remaining+' 天，明天再来':' · 已解锁')));
     if(!remaining){const b=document.createElement('button');b.type='button';b.textContent='带我去';b.dataset.placeGo='';box.appendChild(b);b.onclick=()=>{Sfx.ui();if(!HomeAccess.canEnter(item.id,Robe.days))return;
      if(!window.__world)return;Game.goGuidedHot('home',item.id)}}return}
@@ -72,33 +76,75 @@
     b.onclick=()=>{Sfx.ui();Game.goGuidedHot(item.id,null)}}
    const list=activities(item.id),marks=Tasks.activitySnapshot();if(list.length){let later=null;const group=document.createElement('div');group.className='mapActivities';group.setAttribute('aria-label',item.title+'的活动');box.appendChild(group);
     list.forEach(hot=>{const lock=item.id==='home'&&locks.find(n=>n.id===hot.id),remaining=lock?HomeAccess.remaining(lock.id,Robe.days):0,done=Tasks.hotspotDone(item.id,hot,marks),b=document.createElement('button');b.type='button';b.dataset.activityId=hot.id;b.textContent=hot.label+(remaining?' 🔒 · 再登录 '+remaining+' 天':done?' ✓':'');b.setAttribute('aria-label',item.title+'：'+b.textContent+(remaining?'':here||been?'':'，带我走到活动地点'));if(remaining){if(!later){later=document.createElement('details');later.className='mapLater';const summary=document.createElement('summary');summary.textContent='以后可去';later.appendChild(summary);box.appendChild(later)}later.appendChild(b)}else group.appendChild(b);
-     b.onclick=()=>{Sfx.ui();if(lock){if(!HomeAccess.canEnter(lock.id,Robe.days)){this.select(lock);return}Game.goGuidedHot('home',hot.id);return}Game.goMapActivity(item.id,hot.id)};
+     b.onclick=()=>{Sfx.ui();if(lock){if(!HomeAccess.canEnter(lock.id,Robe.days)){this.select(lock);this.draw();return}Game.goGuidedHot('home',hot.id);return}Game.goMapActivity(item.id,hot.id)};
     })}
   },
-  draw(){const cv=this.cv;if(!cv||!cv.clientWidth||!cv.clientHeight)return;const dpr=Math.min(2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;
+  draw(){const cv=this.cv;if(!cv||!cv.clientWidth||!cv.clientHeight)return;
+   const dpr=Math.min(2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;
    if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
-   const c=this.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#26372a';c.fillRect(0,0,cw,ch);const o=this.origin();c.translate(o.x,o.y);c.scale(o.s,o.s);
-   c.fillStyle='#334936';c.fillRect(0,0,W,H);
-   c.strokeStyle='#c6a270';c.lineWidth=18;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(210,790);c.lineTo(210,475);c.lineTo(210,170);c.lineTo(690,170);c.moveTo(210,790);c.lineTo(480,790);c.lineTo(480,575);c.lineTo(690,575);c.stroke();
-   c.strokeStyle='#e7d3aa';c.lineWidth=4;c.setLineDash([7,12]);c.stroke();c.setLineDash([]);
-   c.strokeStyle='#c6a270';c.lineWidth=5;
-   // 家园只从山脚岔路口连接，小屋与田的锁态画在家园活动内。
-   c.beginPath();c.moveTo(325,790);c.lineTo(350,790);c.stroke();
-   const visited=this.visited();nodes.forEach(n=>this.drawNode(c,n,visited));
+   const c=this.ctx,o=this.origin();
+   // 远山画在地形层，图标、路径和命中区域共用同一个平移缩放坐标系。
+   c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#ece3c8';c.fillRect(0,0,cw,ch);
+   c.save();c.scale(cw/100,ch/100);
+   for(const [color,points] of [
+    ['#d3d9bc',[16,9,12,8,9,1,4,3,12,9,17,11,13,6,8,4,11]],
+    ['#b1c1a9',[10,19,18,28,22,19,11,16,19,24,21,26,18,17,23,10,8]],
+    ['#97ad99',[27,29,34,41,40,31,28,32,40,38,41,35,30,33,28,26,24]]
+   ]){c.fillStyle=color;c.beginPath();c.moveTo(0,100);
+    points.forEach((y,i)=>c.lineTo(i*6.25,y));c.lineTo(100,100);c.fill()}
+   c.fillStyle='#d5dcc1';c.beginPath();c.moveTo(0,46);c.bezierCurveTo(44,34,69,48,100,36);c.lineTo(100,100);c.lineTo(0,100);c.fill();
+   c.fillStyle='#b5c5a5';c.beginPath();c.moveTo(0,59);c.bezierCurveTo(34,74,57,50,100,54);c.lineTo(100,100);c.lineTo(0,100);c.fill();
+   c.fillStyle='#8aa289';c.beginPath();c.moveTo(0,91);c.bezierCurveTo(58,84,77,91,100,70);c.lineTo(100,100);c.lineTo(0,100);c.fill();
+   c.fillStyle='#3d675a69';
+   for(const [x,y,s] of [[0,50,1],[7,53,.7],[36,32,.5],[91,42,1],[97,45,.75],[46,47,.65],[48,48,1],[88,90,1],[94,88,1.25],[35,103,1],[40,101,.66]]){
+    c.save();c.translate(x,y);c.scale(s,s);c.beginPath();
+    for(let i=0;i<3;i++){const a=2+i;c.moveTo(0,i*2-10);c.lineTo(-a,i*2-5);c.lineTo(a,i*2-5);c.closePath()}
+    c.fill();c.fillRect(-.4,-1,.8,2);c.restore()
+   }
+   c.restore();c.translate(o.x,o.y);c.scale(o.s,o.s);
+   // 两条上山路分别从山脚出发，家园在独立支路上。
+   c.lineCap='round';c.lineJoin='round';c.beginPath();
+   c.moveTo(186,790);c.bezierCurveTo(200,670,140,620,190,480);c.bezierCurveTo(258,305,150,350,186,170);
+   c.bezierCurveTo(388,88,438,240,735,162);
+   c.moveTo(186,790);c.bezierCurveTo(410,740,342,525,734,520);
+   c.moveTo(186,790);c.bezierCurveTo(320,775,357,826,535,813);
+   c.lineWidth=23;c.strokeStyle='#826f4e';c.stroke();
+   c.lineWidth=15;c.strokeStyle='#fff1c9';c.stroke();
+   const visited=this.visited();nodes.forEach(n=>this.drawNode(c,n,visited,o.s));
   },
-  drawNode(c,n,visited){const w=window.__world,here=w&&w.mapId===n.id;
-   c.save();c.shadowColor=n.id==='east'?'#ffe1a0':'#101d15';c.shadowBlur=n.id==='east'?30:12;c.fillStyle='#e6d1a5';c.beginPath();c.roundRect(n.x,n.y,n.w,n.h,16);c.fill();c.restore();
-   c.save();c.beginPath();c.roundRect(n.x+5,n.y+5,n.w-10,n.h-10,12);c.clip();c.fillStyle='#566d4d';c.fillRect(n.x+5,n.y+5,n.w-10,n.h-10);
-   const tex=w&&w.textures.get(MAPS[n.id].key),ms=MAPS[n.id];const fit=Math.min((n.w-10)/ms.w,(n.h-10)/ms.h),iw=ms.w*fit,ih=ms.h*fit,ix=n.x+(n.w-iw)/2,iy=n.y+(n.h-ih)/2;
-   if(tex){const im=tex.getSourceImage();c.globalAlpha=(visited.has(n.id)||here)?0.95:0.58;c.drawImage(im,ix,iy,iw,ih);c.globalAlpha=1}
-   c.fillStyle='rgba(23,31,22,.87)';c.fillRect(n.x+5,n.y+n.h-113,n.w-10,108);c.restore();
-   // 总览优先把地点名读清。活动说明移到下面可触屏浏览的地点目录。
-   const z=this.origin().s,line=Math.max(25,15/z);
-   c.fillStyle='#fff0c8';c.textAlign='center';c.font='bold '+line+'px sans-serif';
-   const label=n.id==='east'?'东院':n.id==='home'?'家园':n.id==='foot'?'山脚':n.title;
-   c.fillText(label,n.x+n.w/2,n.y+n.h-44,n.w-12);
-   if(here&&w.hero){const x=ix+iw*w.hero.x/w.M.w,y=iy+ih*w.hero.y/w.M.h,angle={up:-Math.PI/2,right:0,down:Math.PI/2,left:Math.PI}[w.face]||0;
-    c.save();c.translate(x,y);c.fillStyle='rgba(255,241,178,'+(.35+.35*Math.sin(performance.now()/280))+')';c.beginPath();c.arc(0,0,25,0,Math.PI*2);c.fill();c.rotate(angle);c.fillStyle='#c83e32';c.strokeStyle='#fff3d2';c.lineWidth=4;c.beginPath();c.moveTo(19,0);c.lineTo(-12,-11);c.lineTo(-12,11);c.closePath();c.fill();c.stroke();c.restore()}
+  drawNode(c,n,visited,z=this.origin().s){
+   const w=window.__world,here=w&&w.mapId===n.id,chosen=(this.selected?.days?'home':this.selected?.id)===n.id;
+   const ms=MAPS[n.id],tex=w&&w.textures.get(ms.key),compact=z<.235;
+   const preview=this.preview;
+   if(chosen&&tex&&preview?.clientWidth&&preview.dataset.view!==n.id){
+    preview.width=ms.w;preview.height=ms.h;preview.dataset.view=n.id;
+    preview.style.objectPosition='50% '+(n.focus<.3?0:Math.round(n.focus*100))+'%';
+    preview.getContext('2d')?.drawImage(tex.getSourceImage(),0,0,ms.w,ms.h)
+   }
+   const label=compact?n.short:n.id==='east'?'东院':n.id==='foot'?'山脚':n.id==='home'?'家园':n.title,cap=compact?100:80,vh=n.h-cap;
+   c.save();c.translate(n.x,n.y);
+   c.fillStyle=chosen?'#943c2c':'#163e34';c.strokeStyle=chosen?'#fff5cf':'#ddc689';c.lineWidth=chosen?12:7;
+   c.beginPath();c.roundRect(0,0,n.w,n.h,18);c.fill();c.stroke();
+   // 保留当前访客的地图坐标。其他窗景取建筑主体，避免原先横向留白和地名挡住位置标记。
+   const scale=n.w/ms.w,slice=vh/scale,hero=here&&w.hero;
+   const focus=hero?hero.y:ms.h*n.focus;
+   const sy=Math.max(0,Math.min(ms.h-slice,focus-slice/2));
+   c.save();c.beginPath();c.roundRect(6,6,n.w-12,vh-6,[13,13,0,0]);c.clip();
+   c.fillStyle='#697864';c.fillRect(0,0,n.w,vh);
+   if(tex){c.globalAlpha=(visited.has(n.id)||here) ? .95 : .58;
+    c.drawImage(tex.getSourceImage(),0,sy,ms.w,slice,0,0,n.w,vh)}
+   c.restore();
+   const size=Math.min((n.w-12)/label.length,Math.max(30,(compact?12:14)/z));
+   c.fillStyle='#fff3d4';c.textAlign='center';c.textBaseline='middle';c.font='600 '+size+'px "LXGW WenKai Sub","Kaiti SC",serif';
+   c.fillText(label,n.w/2,vh+cap/2,n.w-12);
+   if(hero){
+    const r=Math.max(16,Math.min(30,6/z)),pad=r+9;
+    const x=Math.min(n.w-pad,Math.max(pad,hero.x*scale)),y=Math.min(vh-pad,Math.max(pad,(hero.y-sy)*scale));
+    c.translate(x,y);c.rotate(({up:-Math.PI/2,right:0,down:Math.PI/2,left:Math.PI})[w.face]||0);
+    c.fillStyle='#bd392a';c.strokeStyle='#fff7da';c.lineWidth=r*.32;
+    c.beginPath();c.moveTo(r,0);c.lineTo(-r,-r*.74);c.lineTo(-r*.63,0);c.lineTo(-r,r*.74);c.closePath();c.fill();c.stroke()
+   }
+   c.restore()
   }
  };
  window.Panorama=P;
