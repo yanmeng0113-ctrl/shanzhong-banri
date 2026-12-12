@@ -43,11 +43,11 @@ function homeLayout(room, { bodyY, line, row, full }) {
     if (actions.length) row(bodyY + 101, 42, actions);
   } else {
     const ready = room.plots.filter(p => room.Dao.plotStage(p) === 'ready').length;
-    line('今天 ' + room.date + ' · 先选草再点空地', bodyY + 12);
-    line(ready ? ready + ' 块地可以收了' : '种下后到明天北京时间 0:00 可收', bodyY + 34);
-    line(room.message, bodyY + 57);
-    row(bodyY + 76, 40, Object.entries(room.Dao.HERBS).map(([id, h]) => ['seed:' + id, h.name, { active: room.selected === id }]));
-    full(bodyY + 123, 41, 'water', '浇水');
+    line('今天 ' + room.date + ' · 先选草再点空地', bodyY + 8);
+    line(ready ? ready + ' 块地可以收了' : '种下后到明天北京时间 0:00 可收', bodyY + 27);
+    line(room.message, bodyY + 45);
+    row(bodyY + 56, 40, Object.entries(room.Dao.HERBS).map(([id, h]) => ['seed:' + id, h.name, { active: room.selected === id }]));
+    full(bodyY + 102, 41, 'water', '浇水');
   }
 }
 

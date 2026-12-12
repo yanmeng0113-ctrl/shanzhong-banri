@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-MAPS = ('map_foot', 'map_outer', 'map_court', 'map_east', 'map_dao')
+MAPS = ('map_foot', 'map_outer', 'map_court', 'map_east', 'map_dao', 'map_home')
 
 class LosslessMapsTest(unittest.TestCase):
     def test_originals_and_derived_maps_are_pixel_identical(self):

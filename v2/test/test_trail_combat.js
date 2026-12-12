@@ -281,6 +281,67 @@ test('打完三波记入山行册并尝试首胜',()=>{
  assert.equal(x.Trail.readWin(x.Store),true);
 });
 
+function defeatNext(trail,state){
+ const enemy=state.enemies[0];
+ enemy.hp=1;enemy.x=state.player.x+20;enemy.y=state.player.y;
+ trail.step(state,16,{attack:true});
+ stepFor(trail,state,260,{});
+}
+
+test('山行册重试合并多个未保存击败，退出重进仍可补存，成功后不会重复写入',()=>{
+ const records={trailbook:{mist:{n:4},frog:{n:2}},login_dates:['2026-11-11']};
+ const failWrite=new Set(['trailbook']);
+ const {Trail,Store}=load({records,failWrite});
+ let attempts=0;
+ const originalSet=Store.set;
+ Store.set=(key,value)=>{if(key==='trailbook')attempts++;return originalSet(key,value)};
+ const first=Trail.create(0,{});
+ defeatNext(Trail,first);
+ defeatNext(Trail,first);
+ assert.equal(Trail.bookPending(),true);
+ assert.equal(Trail.saveBook(),false);
+ assert.deepEqual(Trail.readBook(),{mist:{n:4},frog:{n:2}});
+ Trail.exit(first);
+ const next=Trail.create(0,{});
+ defeatNext(Trail,next);
+ assert.equal(Trail.bookPending(),true);
+ assert.equal(attempts,4);
+ records.trailbook.mist.n=5; // 模拟重试之前另一入口已保存的进度。
+ failWrite.clear();
+ Store.slotStatus=()=>({current:false});
+ assert.equal(Trail.saveBook(),false);
+ assert.equal(attempts,4);
+ Store.slotStatus=()=>({current:true});
+ assert.equal(Trail.saveBook(),true);
+ assert.equal(Trail.bookPending(),false);
+ assert.equal(Trail.saveBook(),true);
+ assert.equal(attempts,5);
+ assert.deepEqual(load({records}).Trail.readBook(),{mist:{n:7},frog:{n:3}});
+ assert.deepEqual(records.login_dates,['2026-11-11']);
+});
+
+test('读失败不覆盖原山行册，补存只增加到 99，达到上限后不再写入',()=>{
+ const records={trailbook:{mist:{n:98},frog:{n:3}}};
+ const failRead=new Set(['trailbook']);
+ const {Trail,Store}=load({records,failRead});
+ let writes=0;
+ const originalSet=Store.set;
+ Store.set=(key,value)=>{if(key==='trailbook')writes++;return originalSet(key,value)};
+ defeatNext(Trail,Trail.create(0,{}));
+ defeatNext(Trail,Trail.create(0,{}));
+ assert.equal(writes,0);
+ assert.equal(Trail.saveBook(),false);
+ const cold=load({records}).Trail;
+ assert.equal(cold.bookPending(),false);
+ assert.deepEqual(cold.readBook(),{mist:{n:98},frog:{n:3}});
+ failRead.clear();
+ assert.equal(Trail.saveBook(),true);
+ assert.deepEqual(Trail.readBook(),{mist:{n:99},frog:{n:3}});
+ defeatNext(Trail,Trail.create(0,{}));
+ assert.equal(Trail.bookPending(),false);
+ assert.equal(writes,1);
+});
+
 test('桌面攻击闪避键不占用空格 E Enter 与移动键',()=>{
  const x=load();
  [' ','Space','e','E','Enter','w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].forEach(k=>{

@@ -71,7 +71,11 @@ test('summary names all three sitting sources and reports unmatched history with
 test('道观保留抄经历史标识与返回祈愿亭的控件，不保留未使用的拨弦入口',()=>{
  const b=boot(),q=new b.c.Qin();assert.equal(q.cfg.task,'qin');assert.equal(q.cfg.count,'qin_copied');assert.equal(q.cfg.idx,'qin_idx');assert.equal(q.btns().length,1);assert.equal(q.btns()[0].id,'prayer');assert.doesNotMatch(source('qin'),/enterFree|freeNote/);
 });
-test('Zen identifies placeholder material as generated rhythm practice without dropping scripture selection',()=>{
- const b=boot();vm.runInContext(source('zen')+'\nglobalThis.Zen=ZenScene;',b.c);const z=new b.c.Zen();Object.assign(z,{lesson:'morning',sutra:'xinjing',man:{placeholder:true},_chantLoadState:'ready'});
- assert.match(z.readyInfo(),/程序合成.*节奏练习.*非真人唱诵/);assert(z.readyBtns().some(x=>x.id==='sutra'));
+test('禅堂两次礼课均保留经文选择，并在开坐前注明静读',()=>{
+ const b=boot();vm.runInContext(source('zen')+'\nglobalThis.Zen=ZenScene;',b.c);const scene=new b.c.Zen();
+ for(const [lesson,sutra,title] of [['morning','xinjing','心经'],['evening','wangsheng','往生咒']]){
+  Object.assign(scene,{lesson,sutra,_chantLoadState:'ready'});
+  assert(scene.readyInfo().includes('《'+title+'》 · 静读'));
+  assert(scene.readyBtns().some(button=>button.id==='sutra'));
+ }
 });

@@ -78,6 +78,7 @@ function layout(viewport, model) {
   let activityView = null;
   let activityTip = null;
   let paperCard = null;
+  let lookPreview = null;
   const archiveText = [], archivePortraits = [];
   let overlayCard = null;
   if (model.mode === 'start') {
@@ -112,6 +113,17 @@ function layout(viewport, model) {
     }
   } else if (model.mode === 'look') {
     const left = Math.max(14, (w - 420) / 2), available = w - left * 2;
+    const height = bottom - (model.saveWarning ? 58 : 26) - top;
+    const compact = height < 553;
+    const actionY = compact ? height - 50 : 460;
+    const faceY = compact ? actionY - 60 : 401;
+    const skinY = faceY - (compact ? 44 : 46);
+    const previewSize = compact ? clamp(skinY - 247, 0, 102) : 102;
+    lookPreview = {
+      size: previewSize,
+      y: top + (compact ? (240 + skinY - previewSize) / 2 : 247),
+      messageY: top + (compact ? actionY - 12 : 447)
+    };
     const picker = model.picker;
     const pick = (x, y, width, height, action, title, active, disabled = false) => {
       const item = { ...box(x, top + y, width, height, 'look:' + action, title), active, disabled };
@@ -131,14 +143,20 @@ function layout(viewport, model) {
     });
     skins.forEach((skin, i) => {
       const width = (available - 12) / 3;
-      pick(left + i * (width + 6), 355, width, 38, 'skin:' + skin.id, skin.name, picker.skin === skin.id);
+      pick(left + i * (width + 6), skinY, width, 38, 'skin:' + skin.id, skin.name, picker.skin === skin.id);
     });
     ['向下', '向左', '向右', '向上'].forEach((label, i) => {
       const width = (available - 18) / 4;
-      pick(left + i * (width + 6), 401, width, 36, 'face:' + i, label, picker.face === i);
+      pick(left + i * (width + 6), faceY, width, 36, 'face:' + i, label, picker.face === i);
     });
-    pick(left, 460, available, 44, 'confirm', fromStart ? '确认形象并入山' : '确认更换', true, !picker.look || !picker.nick);
-    pick(w / 2 - 46, 512, 92, 33, 'cancel', '取消');
+    const confirm = fromStart ? '确认形象并入山' : '确认更换';
+    if (compact) {
+      pick(left, actionY, 78, 44, 'cancel', '取消');
+      pick(left + 86, actionY, available - 86, 44, 'confirm', confirm, true, !picker.look || !picker.nick);
+    } else {
+      pick(left, actionY, available, 44, 'confirm', confirm, true, !picker.look || !picker.nick);
+      pick(w / 2 - 46, 512, 92, 33, 'cancel', '取消');
+    }
   } else if (model.mode === 'map') {
     buttons.push(...mapLayout.buttons);
   } else if (model.mode === 'paper') {
@@ -211,7 +229,7 @@ function layout(viewport, model) {
     buttons.push(box(w - 54, top + 44, 42, 30, 'help', '？'));
   }
   return { buttons, card, mapLayout, mapArea: mapLayout?.area, directoryArea: mapLayout?.directoryArea,
-    activityView, activityTip, paperCard, archiveText, archivePortraits, overlayCard, result };
+    activityView, activityTip, paperCard, lookPreview, archiveText, archivePortraits, overlayCard, result };
 }
 
 function camera(viewport, journey) {
@@ -601,9 +619,16 @@ function paintButton(ctx, button, model, images) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(avatar, 192, 0, 48, 48, button.x + 1, button.y + 1, 42, 42);
   }
+  const textColor = button.disabled ? '#d3c3a7' : lit ? INK : CREAM;
+  if (button.subLabel) {
+    const x = button.x + button.w / 2, y = button.y + button.h / 2;
+    label(ctx, button.label, x, y - 7, 12, textColor, button.w - 8, true);
+    label(ctx, button.subLabel, x, y + 8, 11, textColor, button.w - 8);
+    return;
+  }
   label(ctx, button.label, button.x + (button.w + (button.avatar ? 30 : 0)) / 2, button.y + button.h / 2,
     button.font || (button.resultButton ? 15 : button.paper ? 19 : button.mapButton ? 12 : 14),
-    button.disabled ? '#d3c3a7' : lit ? INK : CREAM, button.w - (button.avatar ? 42 : 8), !button.resultButton);
+    textColor, button.w - (button.avatar ? 42 : 8), !button.resultButton);
 }
 
 function worldHintY(viewport, model) {
@@ -627,7 +652,8 @@ function render(ctx, viewport, model, images, time) {
   if (model.mode === 'map') {
     paintWorld(ctx, viewport, model, images, time);
     if (model.mapTaskNote) paintWorldHint(ctx, viewport, model, model.mapTaskNote);
-    paintMapLayout(ctx, view.mapLayout, area => paintMap(ctx, area, model, images, time), { panel, label, box });
+    paintMapLayout(ctx, view.mapLayout, area => paintMap(ctx, area, model, images, time),
+      { panel, label, box, paintButton: button => paintButton(ctx, button, model, images) });
   } else if (model.mode === 'paper') {
     paintPaper(ctx, view.paperCard, model.paper);
   } else if (model.mode === 'archive') {
@@ -672,15 +698,16 @@ function render(ctx, viewport, model, images, time) {
     }
   } else if (model.mode === 'look') {
     const picker = model.picker;
+    const preview = view.lookPreview;
     label(ctx, picker.from === 'start' ? '选择访客形象' : '更换访客形象', w / 2, top + 62, 24, GOLD, w - 30, true);
-    if (picker.look) {
+    if (picker.look && preview.size > 0) {
       const image = images.actor('walk', picker.look);
       if (image) {
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(image, 192, picker.face * 48, 48, 48, w / 2 - 51, top + 247, 102, 102);
+        ctx.drawImage(image, 192, picker.face * 48, 48, 48, (w - preview.size) / 2, preview.y, preview.size, preview.size);
       }
     }
-    label(ctx, picker.message || (model.appearance.colorError ? '肤色或袍色暂未能绘制' : ''), w / 2, top + 447, 12, GOLD, w - 26);
+    label(ctx, picker.message || (model.appearance.colorError ? '肤色或袍色暂未能绘制' : ''), w / 2, preview.messageY, 12, GOLD, w - 26);
   } else if (model.mode === 'activity') {
     if (model.room.id === 'npc') paintWorld(ctx, viewport, model, images, time);
     paintActivity(ctx, viewport, model, view.activityView, images, { panel, label, circle, oval });
@@ -731,7 +758,7 @@ function render(ctx, viewport, model, images, time) {
     }
     paintActivityResult(ctx, viewport, view.result);
   }
-  for (const button of view.buttons) paintButton(ctx, button, model, images);
+  for (const button of view.buttons) if (!button.mapActivity) paintButton(ctx, button, model, images);
   if (model.showHelp) {
     const y = bottom - (model.saveWarning ? 92 : 58);
     const width = Math.min(w - 24, 248);

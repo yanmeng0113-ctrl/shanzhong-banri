@@ -6,127 +6,42 @@ const titles = { xinjing: '心经', wangsheng: '往生咒' };
 const validDurations = [5, 10, 15, 0];
 
 class Chant {
-  constructor(host, loadPackage) {
-    this.host = host;
-    this.loadPackage = loadPackage;
-    this.player = null;
-    this.version = 0;
-    this.visible = false;
-    this.muted = true;
-    this.index = 0;
-    this.highlight = -1;
-    this.nextAt = null;
-    this.state = 'loading';
-  }
-
-  prepare(id, retry = false) {
-    this.stop();
-    const version = ++this.version;
+  prepare(id) {
     this.manifest = chants[id];
     this.index = 0;
-    this.state = 'loading';
-    this.waiting = 0;
-    this.loadPackage('activity-audio', retry).then(() => {
-      if (this.version === version) this.state = 'ready';
-    }, () => {
-      if (this.version === version) this.state = 'error';
-    });
-  }
-
-  setVisibility(visible, muted) {
-    if (this.player) {
-      this.player.volume = muted ? 0 : 1;
-      if (visible && !this.visible) this.player.play();
-      if (!visible && this.visible) this.player.pause();
-    }
-    this.visible = visible;
-    this.muted = muted;
+    this.stop();
   }
 
   begin() {
-    if (this.state !== 'ready') return;
     this.index = 0;
     this.highlight = -1;
-    this.nextAt = 900;
-  }
-
-  playSegment() {
-    this.nextAt = null;
-    this.highlight = -1;
-    const segment = this.segment;
-    let player;
-    try {
-      player = this.host.createInnerAudioContext();
-      this.player = player;
-      player.volume = this.muted ? 0 : 1;
-      player.onEnded(() => this.complete(player));
-      player.onError(() => {
-        if (this.player === player) this.fail();
-      });
-      player.src = segment.src;
-      player.play();
-    } catch {
-      this.fail();
-    }
+    this.segmentTime = -0.9;
   }
 
   get segment() { return this.manifest?.segments[this.index]; }
 
-  complete(player) {
-    if (this.player !== player) return;
-    this.release();
-    this.highlight = -1;
-    if (this.index + 1 < this.manifest.segments.length) {
-      this.index++;
-      this.nextAt = 0;
-    } else {
-      this.index = 0;
-      this.nextAt = 2500;
-    }
-  }
-
   update(delta) {
-    if (this.state === 'loading') {
-      this.waiting += delta;
-      if (this.waiting >= 20000) this.fail();
-      return;
+    if (this.segmentTime === null) return;
+    this.segmentTime += delta / 1000;
+    while (this.segmentTime >= this.segment.duration) {
+      this.segmentTime -= this.segment.duration;
+      this.index = (this.index + 1) % this.manifest.segments.length;
+      if (this.index === 0) this.segmentTime -= 2.5;
     }
-    if (!this.visible || this.state !== 'ready') return;
-    if (this.player) {
-      const at = this.player.currentTime;
-      if (!Number.isFinite(at)) return;
-      const segment = this.segment;
-      let idx = -1;
-      while (idx + 1 < segment.charTimes.length && at >= segment.charTimes[idx + 1]) idx++;
-      this.highlight = idx;
-      if (at >= segment.duration - .02) this.complete(this.player);
-    } else if (this.nextAt !== null) {
-      this.nextAt -= delta;
-      if (this.nextAt <= 0) this.playSegment();
-    }
-  }
-
-  release() {
-    const player = this.player;
-    this.player = null;
-    if (player) player.destroy();
+    const { charTimes } = this.segment;
+    let index = -1;
+    while (index + 1 < charTimes.length && charTimes[index + 1] <= this.segmentTime) index++;
+    this.highlight = index;
   }
 
   stop() {
-    this.version++;
-    this.release();
-    this.nextAt = null;
+    this.segmentTime = null;
     this.highlight = -1;
-  }
-
-  fail() {
-    this.stop();
-    this.state = 'error';
   }
 }
 
 class Meditation {
-  constructor(id, rules, store, play, resources) {
+  constructor(id, rules, store, play) {
     this.id = id;
     this.rules = rules;
     this.store = store;
@@ -157,7 +72,7 @@ class Meditation {
       const saved = store.get('zen_sutra_' + this.lesson, this.first);
       this.sutra = Object.prototype.hasOwnProperty.call(titles, saved) ? saved : this.first;
       this.breathOn = store.get('zen_breath', true) !== false;
-      this.chant = new Chant(resources.host, resources.load);
+      this.chant = new Chant();
       this.chant.prepare(this.sutra);
     }
   }
@@ -278,14 +193,12 @@ class Meditation {
     if (this.limit && this.elapsed + 1e-8 >= this.limit) this.finish(true);
   }
 
-  setVisibility(active, muted) { this.chant?.setVisibility(active, muted); }
-  dispose() { this.chant?.stop(); }
-
   act(action) {
     if (action === 'rise' && this.state === 'sitting') this.finish(false);
     else if (action === 'again' && this.state === 'done') {
       this.state = 'ready';
       this.secondCue = null;
+      this.chant?.prepare(this.sutra);
     } else if (action === 'breath' && !this.rain && this.state !== 'done') {
       const next = !this.breathOn;
       if (this.store.set(this.quiet ? 'js_breath' : 'zen_breath', next)) {
@@ -299,7 +212,7 @@ class Meditation {
         this.readTime = 0;
       }
     } else if (this.state === 'ready') {
-      if (action === 'start' && this.chant?.state !== 'loading') this.start();
+      if (action === 'start') this.start();
       else if (this.durationKey && action.startsWith('duration:')) {
         const next = Number(action.slice(9));
         if (validDurations.includes(next) && this.store.set(this.durationKey, next)) this.mins = next;
@@ -309,7 +222,7 @@ class Meditation {
           this.sutra = next;
           this.chant.prepare(next);
         }
-      } else if (action === 'retry-chant') this.chant?.prepare(this.sutra, true);
+      }
     }
   }
 }

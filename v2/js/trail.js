@@ -5,6 +5,10 @@ const CLEARINGS=[[216,200,78],[228,445,86],[236,700,100]];
 const PATH_R=40,SPAWN=[[216,210],[228,450],[236,705]];
 const KINDS=['mist','frog','boss'];
 const BOOK_MAX=99;
+const BOOK_PENDING='山行册待保存 · 关闭游戏会丢失未保存的记录';
+const BOOK_SAVED='保存成功';
+// Keep unsaved defeats for this profile's running game, including between visits.
+let pendingBook={};
 const ATTACK_DAMAGE=[1,1,2];
 const WEAPONS={
  staff:{id:'staff',name:'木杖',style:'swing',range:58,wind:80},
@@ -81,16 +85,43 @@ function inShape(px,py,kind,shape){
  return false;
 }
 function intPos(n){return Number.isInteger(n)&&n>0&&n<=BOOK_MAX}
-function readBook(st){
- const S=st||storeRef();if(!S||!S.read)return {};
- const r=S.read('trailbook');if(!r||!r.ok||!r.found)return {};
- const v=r.value;if(!v||typeof v!=='object'||Array.isArray(v))return {};
+function normalizeBook(v){
+ if(!v||typeof v!=='object'||Array.isArray(v))return {};
  const out={};
  for(const k of KINDS){
   const e=v[k];
   if(e&&typeof e==='object'&&!Array.isArray(e)&&intPos(e.n))out[k]={n:e.n};
  }
  return out;
+}
+function readBook(st){
+ const r=(st||storeRef())?.read?.('trailbook');
+ return r?.ok&&r.found?normalizeBook(r.value):{};
+}
+function bookPending(){return Object.keys(pendingBook).length>0}
+function saveBook(){
+ if(!bookPending())return true;
+ const S=storeRef();
+ if(!S?.read||!S.set||S.slotStatus?.().current===false)return false;
+ const r=S.read('trailbook');
+ if(!r?.ok)return false;
+ const book=normalizeBook(r.found?r.value:null);
+ let changed=false;
+ for(const [kind,pending] of Object.entries(pendingBook)){
+  const previous=book[kind]?.n||0;
+  const n=Math.min(BOOK_MAX,previous+pending);
+  if(n===previous)continue;
+  book[kind]={n};
+  changed=true;
+ }
+ if(changed&&S.set('trailbook',book)!==true)return false;
+ pendingBook={};
+ return true;
+}
+function recordKill(kind){
+ if(!KINDS.includes(kind))return;
+ pendingBook[kind]=Math.min(BOOK_MAX,(pendingBook[kind]||0)+1);
+ saveBook();
 }
 function readWin(st){
  const S=st||storeRef();if(!S||!S.read)return false;
@@ -103,17 +134,6 @@ function grantFirstWin(st,opts){
  if(readWin(S))return {ok:true,granted:false,already:true,official:true};
  if(!S||!S.set||!S.set('trail_win',true))return {ok:false,granted:false,already:false,official:true};
  return {ok:true,granted:true,already:false,official:true};
-}
-function writeBook(st,book){
- const S=st||storeRef();if(!S||!S.set)return false;
- return !!S.set('trailbook',book);
-}
-function recordKill(st,kind){
- if(!KINDS.includes(kind))return;
- const book=readBook(st);
- const cur=book[kind]&&book[kind].n||0;
- book[kind]={n:Math.min(BOOK_MAX,cur+1)};
- writeBook(st,book);
 }
 function pick(map,id,fallback){return (id&&map[id])?map[id]:map[fallback]}
 function readLoadout(st){
@@ -234,7 +254,7 @@ function applyAttackHit(s){
 }
 function onEnemyDown(s,e){
  e.hp=0;e.state='down';e.stateT=400;
- recordKill(storeRef(),e.kind);
+ recordKill(e.kind);
  s.enemies=s.enemies.filter(x=>x!==e);
  if(s.wave>=2){s.phase='victory';s.winGrant=grantFirstWin(storeRef(),{official:!s.dev});s.events.push('victory')}
  else{spawnWave(s,s.wave+1);s.events.push('wave')}
@@ -495,9 +515,9 @@ function devEnabled(){
 
 const Trail={
  ATTACK_DAMAGE,WEAPONS,ARMORS,SHOES,RATION_MAX,W,H,PATH,CLEARINGS,
- CHARGE_LEN,CHARGE_PAD,TELE_TEACH,TELE_AI,
+ CHARGE_LEN,CHARGE_PAD,TELE_TEACH,TELE_AI,BOOK_PENDING,BOOK_SAVED,
  create,step,pause,resume,begin,exit,cleanup,spawnWave,
- forceTelegraph,forceAct,readBook,readWin,grantFirstWin,
+ forceTelegraph,forceAct,readBook,bookPending,saveBook,readWin,grantFirstWin,
  readLoadout,setLoadout,useRation,isAttackKey,isDodgeKey,
  inputFromCommand,applyCommand,inShape,
  walkable,auditWalk,cameraZoom,pointerWorld,devEnabled,waveGuide
@@ -516,6 +536,7 @@ class TrailScene extends Phaser.Scene{
  create(){
   this.state=Trail.create(0,{prep:true,dev:Trail.devEnabled()});
   this._atkEdge=false;this._atkHeld=false;this._dodgeEdge=false;this._ended=false;this._evAt=0;this._bagPaused=false;this._mapPaused=false;
+  this._bookSaved=false;
   this.add.image(0,0,'trail_map').setOrigin(0,0).setDepth(0);
   const cam=this.cameras.main;cam.setBounds(0,0,W,H);cam.setRoundPixels(true);
   this.fit();this.scale.on('resize',this.fit,this);
@@ -654,24 +675,31 @@ _keysAxis(){
  _btns(){
   const s=this.state||{};
   if(s.phase==='left')return [];
-  if(s.phase==='victory')return [{id:'retry',label:'再走一遭'},{id:'leave',label:'回到岔路口',ghost:true}];
-  if(s.phase==='defeat')return [{id:'retry',label:'再试一次'},{id:'leave',label:'回到岔路口',ghost:true}];
-  if(s.phase==='prep')return [
+  const ended=s.phase==='victory'||s.phase==='defeat';
+  let buttons;
+  if(ended)buttons=[{id:'retry',label:s.phase==='victory'?'再走一遭':'再试一次'},{id:'leave',label:'回到岔路口',ghost:true}];
+  else if(s.phase==='prep')buttons=[
    {id:'start',label:'开始探险',className:'trailAtk'},
    {id:'kit',label:'行装',ghost:true}
   ];
-  if(s.paused)return [
+  else if(s.paused)buttons=[
    {id:'resume',label:'继续探路',className:'trailAtk'},
    {id:'kit',label:'行装',ghost:true}
   ];
-  return [
+  else buttons=[
    {id:'atk',label:'挥杖',className:'trailAtk'},
    {id:'dodge',label:'闪避',className:'trailDodge'},
    {id:'food',label:'干粮 ×'+(s.rations||0),ghost:true},
    {id:'kit',label:'行装',ghost:true}
   ];
+  if(Trail.bookPending()||this._bookSaved)buttons.push({id:'save-book',label:Trail.bookPending()?'重试保存':Trail.BOOK_SAVED,ghost:true});
+  return buttons;
  }
  _info(){
+  const info=this._combatInfo();
+  return Trail.bookPending()?info+' '+Trail.BOOK_PENDING:info;
+ }
+ _combatInfo(){
   const s=this.state;if(!s)return '';
   if(this._note)return this._note;
   if(s.phase==='defeat')return '先歇一歇，没有扣除纪念，可以立刻再走一遭。';
@@ -700,6 +728,10 @@ _keysAxis(){
   else if(id==='kit')this._toggleKit();
   else if(id==='start'){Trail.begin(this.state);this._refreshUi()}
   else if(id==='resume'){Trail.applyCommand(this.state,{type:'resume'});this._refreshUi()}
+  else if(id==='save-book'&&Trail.bookPending()){
+   this._bookSaved=Trail.saveBook();
+   this._refreshUi();
+  }
   else if(id==='retry')this._retry();
   else if(id==='leave'){this._tear();if(typeof Game!=='undefined'&&Game.endMinigame)Game.endMinigame()}
   else if(id&&id.indexOf('w:')===0){Trail.setLoadout(storeRef(),{weapon:id.slice(2)});this._applyKit()}
@@ -749,12 +781,14 @@ _keysAxis(){
  _retry(){
   if(typeof Game!=='undefined'&&Game.ui&&Game.ui.closeResult)Game.ui.closeResult();
   this.state=Trail.create(0,{prep:true,dev:Trail.devEnabled()});
-  this._ended=false;this._kit=false;this._atkHeld=false;this._evAt=0;this._note='';
+  this._ended=false;this._kit=false;this._atkHeld=false;this._evAt=0;this._note='';this._bookSaved=false;
   this._syncFoes(true);this._refreshUi();
  }
  _bindHold(){
   if(typeof document==='undefined')return;
   const row=document.getElementById('mgBtnRow');if(!row)return;
+  const save=row.querySelector('[data-id="save-book"]');
+  if(save)save.disabled=!Trail.bookPending();
   const atk=row.querySelector('[data-id="atk"]');
   if(atk&&atk._trailHoldBound!==this){
    atk._trailHoldBound=this;
@@ -911,12 +945,10 @@ _keysAxis(){
      grant.official===false?'试玩记录未写入正式纪念':
      grant.already?'小屋摆件「岭影风铃」此前已收录':'首通摆件未能保存，可以再走一遭'
    ]:[];
-   Game.ui.result({ok,title:ok?'走通了林下小径':'先回到岔路口歇一歇',why:ok?'预警后的冲撞、跳砸、横扫和落石都走过去了。':'没有扣除已有纪念，体力会在再进时回满，干粮也会重新带上。',got,leave:false,extra:'可以再走一次，或点结束活动回到山脚。'});
+   const extra=Trail.bookPending()?Trail.BOOK_PENDING+'。关闭结果后可重试保存。':'可以再走一次，或点结束活动回到山脚。';
+   Game.ui.result({ok,title:ok?'走通了林下小径':'先回到岔路口歇一歇',why:ok?'预警后的冲撞、跳砸、横扫和落石都走过去了。':'没有扣除已有纪念，体力会在再进时回满，干粮也会重新带上。',got,leave:false,extra});
   }
-  if(typeof Game!=='undefined'&&Game.ui){
-   Game.ui.mgInfo(this._info());
-   Game.ui.mgBtns([{id:'retry',label:ok?'再走一遭':'再试一次'},{id:'leave',label:'回到岔路口',ghost:true}]);
-  }
+  this._refreshUi();
  }
  _tear(){
   this._unhookPause();
@@ -959,6 +991,7 @@ _keysAxis(){
   if(ev.includes('swing'))this._sfx('ui');
   if(ev.includes('hit'))this._onHitFx();
   if(ev.includes('hurt')||ev.includes('defeat'))this._onHurtFx();
+  if(ev.includes('wave')||ev.includes('victory'))this._bookSaved=false;
   if(ev.includes('wave'))this._syncFoes(true);
   if(ev.includes('defeat')||ev.includes('victory'))this._maybeEnd();
   const p=this.state.player;

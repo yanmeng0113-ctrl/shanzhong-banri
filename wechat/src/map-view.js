@@ -7,6 +7,7 @@ const LINE = '#8a6f52';
 const TEXT = '#fff3d6';
 const GOLD = '#ffd896';
 const MUTED = '#c9bda2';
+const activityHeight = 36, activityGap = 4;
 
 function activities(place) {
   return maps[place].hotspots.filter(h => h.game || h.qian || h.wild || h.slips);
@@ -41,6 +42,20 @@ function wrap(items, left, top, width, height, font, gap = 4) {
   return { buttons, end: top === y && !items.length ? top : y + height };
 }
 
+function homeButtons(model, x, width) {
+  const home = activities('home').filter(h => h.id === 'hut' || h.id === 'field');
+  const gap = 4, w = (width - gap) / 2;
+  const compact = w < 152;
+  const h = compact ? 37 : 31;
+  const buttons = home.map((hot, i) => {
+    const item = { ...activityButton(model, 'home', hot, false), x: x + i * (w + gap), y: 0, w, h, font: 11 };
+    if (!compact) return item;
+    const subLabel = item.disabled ? item.label.slice(hot.label.length + 3) : '已解锁';
+    return { ...item, label: hot.label, subLabel };
+  });
+  return { buttons, end: h };
+}
+
 function layoutMap(viewport, model, box) {
   const { w, top, bottom } = viewport;
   const width = Math.min(600, w - 16), left = (w - width) / 2, panelEnd = bottom - 30;
@@ -57,10 +72,27 @@ function layoutMap(viewport, model, box) {
     box(right - 44, top + 8, 44, 32, 'close-map', '返回')
   ].map(b => ({ ...b, mapButton: true }));
   const entries = activities(selected).map(hot => activityButton(model, selected, hot, false));
-  const pills = wrap(entries, x, top + 96, inner, 36, 12);
-  buttons.push(...pills.buttons);
+  const futurePills = model.mapView.future ? homeButtons(model, x, inner) : null;
+  const futureHeight = futurePills ? 38 + futurePills.end : 33;
+  const pillsTop = top + 96;
+  const pills = wrap(entries, x, pillsTop, inner, activityHeight, 12, activityGap);
+  const zoomGap = 18, zoomHeight = 36, directoryMinimum = 76;
+  const minimumMapSpace = model.mapView.directory ? 78 + directoryMinimum : 120;
+  const mapBottomSpace = futureHeight + 43;
+  const pillBudget = Math.max(activityHeight, panelEnd - pillsTop - zoomGap - zoomHeight - mapBottomSpace - minimumMapSpace);
+  const activityStep = activityHeight + activityGap;
+  const wholeRows = Math.floor((pillBudget + activityGap) / activityStep);
+  const pillHeight = Math.min(pills.end - pillsTop, wholeRows * activityStep - activityGap);
+  const activityMax = pills.end - pillsTop - pillHeight;
+  const activityArea = activityMax ? box(x, pillsTop, inner, pillHeight) : null;
+  const activityScroll = Math.max(0, Math.min(model.mapView.activityScroll || 0, activityMax));
+  const activityButtons = activityArea ? pills.buttons.map(button => ({
+    ...button, y: button.y - activityScroll, mapActivity: true
+  })).filter(button => button.y + button.h >= pillsTop && button.y <= pillsTop + pillHeight) : [];
+  buttons.push(...(activityArea ? activityButtons.filter(button =>
+    button.y >= pillsTop && button.y + button.h <= pillsTop + pillHeight) : pills.buttons));
   if (!here) buttons.push({ ...box(right - 67, top + 62, 67, 30, 'map-go:' + selected, '带我去'), mapButton: true, active: true });
-  const zoomY = pills.end + 18;
+  const zoomY = pillsTop + pillHeight + zoomGap;
   const zoom = [
     box(right - 126, zoomY, 34, 30, 'zoom-out', '−'),
     box(right - 88, zoomY, 34, 30, 'zoom-in', '＋'),
@@ -69,19 +101,14 @@ function layoutMap(viewport, model, box) {
   if (!model.room) zoom.unshift(box(x, zoomY, 56, 30, 'open-archive', '存档'));
   buttons.push(...zoom.map(b => ({ ...b, mapButton: true })));
 
-  const mapTop = zoomY + 36;
-  const futureHeight = model.mapView.future ? 72 : 33;
-  const remaining = Math.max(56, panelEnd - mapTop - futureHeight - 43);
+  const mapTop = zoomY + zoomHeight;
+  const remaining = Math.max(56, panelEnd - mapTop - mapBottomSpace);
   const mapHeight = model.mapView.directory
-    ? Math.max(55, Math.min(300, Math.floor(remaining * .59), remaining - 50)) : remaining;
+    ? Math.max(55, Math.min(300, Math.floor(remaining * .59), remaining - directoryMinimum)) : remaining;
   const area = box(x, mapTop, inner, mapHeight);
   const futureY = mapTop + mapHeight + 5;
   buttons.push({ ...box(x, futureY, inner, 28, 'map-future', '以后可去 · 家园与田'), mapButton: true });
-  if (model.mapView.future) {
-    const home = activities('home').filter(h => h.id === 'hut' || h.id === 'field');
-    buttons.push(...wrap(home.map(hot => activityButton(model, 'home', hot, false)),
-      x, futureY + 29, inner, 31, 11).buttons);
-  }
+  if (futurePills) buttons.push(...futurePills.buttons.map(button => ({ ...button, y: futureY + 29 })));
   const toggleY = mapTop + mapHeight + futureHeight;
   buttons.push({ ...box(x, toggleY, 116, 32, 'map-directory', model.mapView.directory ? '收起全部地点' : '展开全部地点'), mapButton: true });
   let directoryArea = null, directoryMax = 0, cards = [];
@@ -109,17 +136,27 @@ function layoutMap(viewport, model, box) {
       }
     }
   }
-  return { panel, area, buttons, directoryArea, directoryMax, cards, status, daily, zoomY, left: x, inner };
+  return { panel, area, buttons, activityArea, activityButtons, activityMax, activityStep,
+    directoryArea, directoryMax, cards, status, daily, zoomY, left: x, inner };
 }
 
-function paintMapLayout(ctx, view, paintOverview, { panel, label, box }) {
-  const { area, status, daily, zoomY, left, inner, directoryArea } = view;
+function paintMapLayout(ctx, view, paintOverview, { panel, label, box, paintButton }) {
+  const { area, status, daily, zoomY, left, inner, directoryArea, activityArea, activityButtons } = view;
   const y = view.panel.y;
   panel(ctx, view.panel, '#2d271eea', LINE, 13);
   label(ctx, '山中地图', left, y + 23, 16, GOLD, 120, true, 'left');
   label(ctx, daily, left, y + 50, 12, MUTED, inner, false, 'left');
   label(ctx, status, left, y + 76, 13, TEXT, inner - 72, true, 'left');
-  label(ctx, '拖动地图 · 双指缩放', left, zoomY - 8, 12, MUTED, inner, false, 'left');
+  if (activityArea) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(activityArea.x - 1, activityArea.y - 1, activityArea.w + 2, activityArea.h + 2);
+    ctx.clip();
+    activityButtons.forEach(paintButton);
+    ctx.restore();
+  }
+  label(ctx, activityArea ? '滑动查看更多活动 · 地图可拖动缩放' : '拖动地图 · 双指缩放',
+    left, zoomY - 8, 12, MUTED, inner, false, 'left');
   panel(ctx, area, '#253228', LINE, 9);
   paintOverview(area);
   if (!directoryArea || directoryArea.h < 1) return;

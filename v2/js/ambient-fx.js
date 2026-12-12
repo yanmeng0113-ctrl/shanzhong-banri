@@ -66,7 +66,9 @@
    const next=automatic&&document.hidden?selected:mode(scene.mapId,cachedHour,reduce,preview);
    if(next!==selected)start(next);
    const r=current;if(!r||!r.loaded)return;
-   const show=!document.hidden;r.objects.forEach(o=>o.setVisible(show));if(!show)return;
+   const show=!document.hidden;
+   if(show!==r.visible){r.visible=show;for(const o of r.objects)o.setVisible(show)}
+   if(!show)return;
    r.acc+=Math.min(Math.max(delta||0,0),250);if(r.acc<r.interval)return;
    r.index=(r.index+Math.floor(r.acc/r.interval))%r.frames;r.acc%=r.interval;
    r.objects.forEach((o,i)=>o.setFrame((r.index+i*13)%r.frames));

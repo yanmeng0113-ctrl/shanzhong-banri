@@ -15,6 +15,7 @@
  const P={
   init(){
    this.cv=document.getElementById('mapCv');this.ctx=this.cv.getContext('2d');this.pointers=new Map();this.zoom=1;this.ox=0;this.oy=0;
+   if(typeof ResizeObserver==='function')new ResizeObserver(()=>this.draw()).observe(this.cv);
    this.cv.addEventListener('wheel',e=>{e.preventDefault();const p=this.point(e);this.zoomAt(e.deltaY<0?1.16:1/1.16,p.x,p.y)},{passive:false});
    this.cv.addEventListener('pointerdown',e=>this.down(e));
    this.cv.addEventListener('pointermove',e=>this.move(e));

@@ -29,18 +29,18 @@ function boot(muted) {
     removeAttribute(k) {delete this[k];}
     load() {}
   }
-  const c = {console, Math, Float32Array, AudioContext: Context, Audio,
+  const c = {console, Math, Float32Array, AudioContext: Context, Audio, AbortController,
     Phaser: {Scene: class {}, BlendModes: {ADD: 1}},
     Store: {P: {has: () => false}, get: (k, fallback) => values.has(k) ? values.get(k) : fallback, set(k, value) {values.set(k, value); return true;}},
     document: {hidden: false, addEventListener() {}, dispatchEvent() {}, getElementById: () => ({innerHTML: ''})},
     CustomEvent: class {}, addEventListener() {}, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
-    fetch: () => Promise.resolve({json: () => Promise.resolve({source: 'test fixture', paras: []})}),
+    fetch: () => Promise.resolve({ok: true, json: () => Promise.resolve({paras: ['大道无形，生育天地；']})}),
     Robe: {cur: {}, RobeTex: class {apply() {}}}, Sit: {fmt: () => '0', total: () => 0},
     Game: {ui: {toast() {}, mgOpen() {}}}};
   c.window = c;
   vm.createContext(c);
   const load = name => vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', name), 'utf8'), c);
-  load('audio.js'); c.Sfx.unlock(); load('music.js');
+  load('audio.js'); c.Sfx.unlock(); load('music.js'); load('quiet-room.js');
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/jingshi.js'), 'utf8') + '\nglobalThis.JingshiSceneUnderTest = JingshiScene;', c);
   const graphic = new Proxy({}, {get: (_, key) => key === 'then' ? undefined : () => graphic});
   const scene = new c.JingshiSceneUnderTest();

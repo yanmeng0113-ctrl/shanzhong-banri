@@ -4,7 +4,7 @@
  "title": "太上老君说常清静经（第一段）",
  "source": "维基文库《太上老君說常清靜經》，出自正統道藏；见 texts/qingjing.simp.json",
  "pending": true,
- "note": "韵腔音频待 Zeno 提供：把 segNN.mp3 放进本目录，填好 src、duration、charTimes 后把 pending 改成 false 即可接入。",
+ "note": "当前只有静读字幕。此清单的韵腔录音尚未提供。",
  "segments": [
   {
    "src": null,

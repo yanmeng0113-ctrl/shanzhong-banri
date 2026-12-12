@@ -14,7 +14,7 @@
 | 云栖小院 `court`、佛堂自由木鱼 `muyu` | `dabei-loop.mp3` | 共享指定 262 秒《大悲咒》片段及进度，运行时增益 .45；小院钓鱼、扫叶沿用地图配乐 |
 | 青崖小观 `dao`、静室 `jingshi` | `kongshan-gui.mp3` | 共享《空山归》及进度，运行时增益 .159；道观晨练、药圃沿用地图配乐 |
 
-山门外、家园、东院、抄经堂均不再映射到本目录的《心经》录音。`xinjing-trim40-loop-v2.mp3`、原 `xinjing.mp3` 和旧 `xinjing-trim40.mp3` 均保留在源码，当前构建不发布这三份文件；本轮开始时的生产产品仍包含 `xinjing-trim40-loop-v2.mp3`。禅堂分段练习音位于 `audio/chant/`，雨声位于 `audio/ambient/`，不与本表的背景录音混记。
+山门外、家园、东院、抄经堂均不再映射到本目录的《心经》录音。`xinjing-trim40-loop-v2.mp3`、原 `xinjing.mp3` 和旧 `xinjing-trim40.mp3` 均保留在源码，当前构建不发布这三份文件；本轮开始时的生产产品仍包含 `xinjing-trim40-loop-v2.mp3`。禅堂使用程序配乐，静读字幕清单位于 `audio/chant/`。竹林雨声位于 `audio/ambient/`。
 
 ## 共享播放器、失败与重试
 

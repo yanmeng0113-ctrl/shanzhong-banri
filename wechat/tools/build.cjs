@@ -52,6 +52,8 @@ const maps = world.window.MAPS;
 put('fixed/maps.js', "'use strict';\nconst window = {};\n" + mapsCode +
   '\nmodule.exports = { maps: window.MAPS, homeAccess: window.HomeAccess };\n', mapsFile);
 putFixed('fixed/path.js', 'v2/js/path.js');
+putFixed('fixed/quiet-room.js', 'v2/js/quiet-room.js');
+putFixed('assets/spr/xianglu.png', 'v2/assets/spr/xianglu.png');
 const weather = getText('v2/js/ambient-fx.js');
 put('fixed/ambient-mode.js', "'use strict';\n" + section(weather, ' function mode(', ' function mount(') +
   '\nmodule.exports = mode;\n', 'v2/js/ambient-fx.js');
@@ -198,43 +200,21 @@ for (const track of catalog) {
 }
 assert.deepEqual(Object.keys(recordings).sort(), ['court', 'dao', 'east', 'home', 'outer']);
 const activityRoot = addSubpackage('activity-audio');
-purposes['activity-audio'] = '按需播放 · 竹林雨声与禅堂唱诵';
+purposes['activity-audio'] = '按需播放 · 竹林雨声';
 const rain = getText('v2/js/audio.js').match(/\bRAIN_SRC='(audio\/ambient\/[^']+\.mp3)'/);
 assert(rain, 'Missing rain recording path');
-const activityTracks = new Set();
-function stageActivity(file) {
-  if (activityTracks.has(file)) return;
-  assert(/^audio\/(ambient|chant)\/.+\.mp3$/.test(file), 'Invalid activity recording: ' + file);
-  putFixed(activityRoot + file, 'v2/' + file);
-  activityTracks.add(file);
-}
-stageActivity(rain[1]);
+putFixed(activityRoot + rain[1], 'v2/' + rain[1]);
 const chantData = {};
-const playbackChants = ['wangsheng', 'xinjing'];
-for (const chant of ['qingjing', ...playbackChants]) {
+for (const chant of ['wangsheng', 'xinjing']) {
   const file = 'audio/chant/' + chant + '/manifest.json';
-  const bytes = getFixed('v2/' + file);
-  const manifest = JSON.parse(bytes);
+  const manifest = JSON.parse(getFixed('v2/' + file));
+  assert(manifest.id === chant && manifest.audioMode === 'silent' &&
+    !manifest.pending && manifest.segments.length > 0, 'Missing silent reading: ' + chant);
   for (const segment of manifest.segments) {
-    if (segment.src) {
-      const rel = path.posix.normalize(path.posix.join(path.posix.dirname(file), segment.src));
-      stageActivity(rel);
-    }
+    assert(segment.src == null, 'Silent text references audio: ' + chant);
+    assert(segment.duration > 0 && segment.charTimes.length === [...segment.text].length);
   }
-  put(activityRoot + file, bytes, 'v2/' + file);
-  if (playbackChants.includes(chant)) {
-    assert(manifest.id === chant && !manifest.pending);
-    chantData[chant] = {
-      ...manifest,
-      segments: manifest.segments.map(segment => {
-        assert(segment.duration > 0 && segment.charTimes.length === [...segment.text].length);
-        return {
-          ...segment,
-          src: activityRoot + path.posix.normalize(path.posix.join(path.posix.dirname(file), segment.src))
-        };
-      })
-    };
-  }
+  chantData[chant] = manifest;
 }
 put('fixed/chant-data.js', exported(chantData));
 
@@ -487,7 +467,7 @@ assert(packages[0].bytes <= packageBudget.mainRawBytes, 'Main package exceeds th
 assert(total.bytes <= packageBudget.totalRawBytes, 'Total exceeds the local raw byte budget');
 assert(!files.some(file => file.package === 'main' && file.path.endsWith('.mp3')), 'MP3 in main package');
 const stagedAudio = files.filter(file => file.path.endsWith('.mp3'));
-assert.equal(stagedAudio.length, outdoor.size + activityTracks.size);
+assert.equal(stagedAudio.length, outdoor.size + 1);
 assert(stagedAudio.every(file => file.byteIdentical), 'Staged audio differs from v2');
 
 const wechatInputs = [
@@ -504,7 +484,7 @@ const manifest = {
   total, packages,
   audio: {
     sceneTracks: [...outdoor].sort(),
-    activityTracksStaged: [...activityTracks].map(file => 'v2/' + file).sort()
+    activityTracksStaged: ['v2/' + rain[1]]
   },
   h5Inputs: [...used.keys()].sort().map(file => ({
     path: file, size: used.get(file).size, sha256: used.get(file).sha256

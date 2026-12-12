@@ -69,7 +69,7 @@ window.MAPS={
    {key:'spr_jingchuang',x:337,y:362,sh:1}],   // 原图石灯已抹掉，换成经幢
   leafFall:{x:268,y:380,w:90,h:60,keys:['spr_leaf_ginkgo','spr_leaf_ginkgo','spr_leaf_brown'],every:2600,drop:70},
   hotspots:[{id:'copy',x:195,y:282,w:90,h:30,label:'入抄经堂 · 抄一句',game:'copy'},
-            {id:'zen',x:378,y:368,w:48,h:22,label:'入禅堂 · 打坐听唱诵',game:'zen'},
+            {id:'zen',x:378,y:368,w:48,h:22,label:'入禅堂 · 静坐',game:'zen'},
             {id:'bamboo',x:240,y:604,w:38,h:34,label:'进竹林 · 听雨',game:'rain'},
             {id:'westgate',x:8,y:488,w:84,h:26,entryCue:{x:60,y:516},label:'回小院',to:'court',spawn:{x:440,y:566,face:'left'}}],
  },

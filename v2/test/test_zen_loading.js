@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 function boot(){
  const players=[],renders=[],infos=[],buttons=[],timers=[],sessions=[],tasks=[];
  class Player{
-  constructor(base){this.base=base;this.man=null;this.plays=0;this.stops=0;this.mutes=0;players.push(this)}
+  constructor(base,options){assert.equal(options.silent,true);this.base=base;this.man=null;this.plays=0;this.stops=0;this.mutes=0;players.push(this)}
   load(){return new Promise((resolve,reject)=>{this.resolve=m=>{this.man=m;resolve(m)};this.reject=reject})}
   stop(){this.stops++}
   setMuted(){this.mutes++}
@@ -33,17 +33,17 @@ test('换经时清除旧就绪状态，加载期间不能开始，失败后仍�
  const retry=z.loadChant();players[2].resolve(manifest('新经'));await retry;
  assert.equal(z.man.segments[0].text,'新经');
 });
-test('唱诵失败后可静坐、起身和再坐，未加载的播放器全程不播放',async()=>{
+test('经文加载失败后可静坐、起身和再坐，未加载的播放器全程不播放',async()=>{
  const {z,players,infos,buttons,timers,sessions,tasks}=boot();
  const loading=z.loadChant();players[0].reject(Error('network'));await loading;
- assert(buttons.at(-1).some(x=>x.id==='sit'&&x.label.includes('无唱诵')));
+ assert(buttons.at(-1).some(x=>x.id==='sit'&&x.label.includes('仅静坐')));
  z.onBtn('sit');assert.equal(z.state,'sitting');
  z.elapsed=60;z.onBtn('rise');assert.equal(z.state,'done');
  assert.deepEqual(sessions,['begin','commit']);assert.deepEqual(tasks,['zen']);
  assert.deepEqual(timers,[]);assert.equal(players[0].mutes,0);assert.equal(players[0].plays,0);
- z.onBtn('again');assert.match(infos.at(-1),/唱诵未能加载/);assert.equal(z.state,'ready');
+ z.onBtn('again');assert.match(infos.at(-1),/经文未能加载/);assert.equal(z.state,'ready');
 });
-test('快速起身再坐后，只有当前静坐的定时回调可以开始唱诵',async()=>{
+test('快速起身再坐后，只用当前静坐的定时回调启动静读',async()=>{
  const {z,players,timers}=boot();const load=z.loadChant();players[0].resolve(manifest('经文'));await load;
  z.onBtn('sit');z.onBtn('rise');z.onBtn('again');z.onBtn('sit');
  timers[0].fn();assert.equal(players[0].plays,0);

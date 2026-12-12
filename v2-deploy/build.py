@@ -23,7 +23,9 @@ def local_src(spec):
 for directory in ['assets','audio','data','lib','texts']:
   path=os.path.join(SRC,directory)
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
-required=['index.html','css/style.css','lib/phaser.min.js','data/copy_lines.json',
+fx_notices=('third-party/pixelfx/LICENSE','third-party/pixelfx/NOTICE.md')
+required=['index.html','css/style.css','lib/phaser.min.js','lib/PHASER-LICENSE.md','data/copy_lines.json',
+          'assets/fx/fireflies.png','assets/fx/rain.png','assets/font/OFL.txt',*fx_notices,
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json',
           'audio/ambient/rain-loop.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3',
           'audio/bgm/home-loop-v1.mp3','audio/bgm/copy-loop-v1.mp3','audio/bgm/outer-loop-v1.mp3']
@@ -48,6 +50,7 @@ required+=['assets/spr/'+name+'.png' for name in BOOT_NPC+BOOT_SPRITES]
 required+=['assets/bg_'+name+'.png' for name in BOOT_BACKGROUNDS]
 required+=['assets/spr/d_'+name+'.png' for name in BOOT_DECOR]
 required+=['assets/fish/fish_'+name+'.png' for name in BOOT_FISH]
+required+=['assets/fish/fish_'+name+'_sil.png' for name in BOOT_FISH]
 required+=['assets/looks/'+look+'_'+kind+'.png' for look in BOOT_LOOKS for kind in BOOT_POSES]
 required+=list(BOOT_TRAIL)
 required+=['audio/chant/'+name+'/manifest.json' for name in ['xinjing','wangsheng','qingjing']]
@@ -100,6 +103,8 @@ def rep(m):
   return '<script>\n'+open(SRC+'/'+p,encoding='utf8').read().replace('</script','<\\/script')+'\n</script>'
 h=re.sub(r'<script src="([^"]+)"></script>',rep,h)
 files={'index.html':h.encode('utf8')}
+for notice in fx_notices:
+  with open(os.path.join(SRC,notice),'rb') as source:files[notice]=source.read()
 for top in ['assets','audio','data','lib']:
   for r,dirs,fs in os.walk(SRC+'/'+top):
     # 已否决的哼唱候选保留在源码中，但不进入任何发布产物。

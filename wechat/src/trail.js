@@ -12,11 +12,10 @@ const trailArt = [mapFile, 'assets/hero_sheet.png', ...Object.values(enemies).ma
 const category = { w: 'weapon', a: 'armor', s: 'shoes' };
 
 class TrailRoom {
-  constructor(store, play) {
+  constructor(rules, play) {
     this.id = 'trail';
-    this.store = store;
     this.play = play;
-    this.rules = createTrailRules(store);
+    this.rules = rules;
     this.motionPreference = typeof globalThis.matchMedia === 'function'
       ? globalThis.matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.reset();
@@ -29,6 +28,7 @@ class TrailRoom {
     this.holding = false;
     this.dodge = false;
     this.note = '';
+    this.bookSaved = false;
     this.flashAt = -Infinity;
     this.cancelDrag();
   }
@@ -59,6 +59,9 @@ class TrailRoom {
       this.note = result.ok ? '' : '行装没有保存，请重试。';
     } else if (action === 'start') this.rules.begin(state);
     else if (action === 'resume') this.rules.resume(state);
+    else if (action === 'save-book' && this.rules.bookPending()) {
+      this.bookSaved = this.rules.saveBook();
+    }
     else if (action === 'dodge') this.dodge = true;
     else if (action === 'food') {
       const result = this.rules.useRation(state);
@@ -116,6 +119,7 @@ class TrailRoom {
     if (events.includes('hit') || events.includes('swing')) this.play('ui');
     if (events.includes('hurt') || events.includes('defeat')) this.flashAt = s.time;
     if (events.includes('ration') || events.includes('hurt') || events.includes('wave')) this.note = '';
+    if (events.includes('wave') || events.includes('victory')) this.bookSaved = false;
     if (events.includes('victory') || events.includes('defeat')) this.reportOutcome();
   }
 
@@ -123,7 +127,7 @@ class TrailRoom {
     const state = this.state, ok = state.phase === 'victory';
     const got = [];
     if (ok) {
-      const book = this.rules.readBook(this.store), grant = state.winGrant || {};
+      const book = this.rules.readBook(), grant = state.winGrant || {};
       got.push('山行册：雾团兽 ' + (book.mist?.n || 0) + '、岩背蛙 ' + (book.frog?.n || 0) + '、苔石巨兽 ' + (book.boss?.n || 0));
       got.push(grant.granted && !grant.already ? '小屋摆件「岭影风铃」已就绪（首次获得，不会重复）' :
         grant.official === false ? '试玩记录未写入正式纪念' :
@@ -132,7 +136,8 @@ class TrailRoom {
     this.result = {
       ok, title: ok ? '走通了林下小径' : '先回到岔路口歇一歇',
       why: ok ? '预警后的冲撞、跳砸、横扫和落石都走过去了。' : '没有扣除已有纪念，体力会在再进时回满，干粮也会重新带上。',
-      got, extra: '可以再走一次，或点结束活动回到山脚。'
+      got, extra: this.rules.bookPending()
+        ? this.rules.BOOK_PENDING + '。关闭结果后可重试保存。' : '可以再走一次，或点结束活动回到山脚。'
     };
   }
 
@@ -160,25 +165,31 @@ function trailLayout(room, { bodyY, line, full, row }) {
     full(bodyY + 39, 46, 'kit', '关闭行装');
     return;
   }
+  const pending = room.rules.bookPending();
+  const status = pending ? room.rules.BOOK_PENDING : '';
+  const save = pending || room.bookSaved ? [['save-book', pending ? '重试保存' : room.rules.BOOK_SAVED, { disabled: !pending }]] : [];
   if (s.phase === 'victory' || s.phase === 'defeat') {
     const won = s.phase === 'victory';
     line(won ? '走通了林下小径' : '先回到岔路口歇一歇', bodyY + 16, 17);
     line(won ? (s.winGrant?.granted ? '小屋摆件「岭影风铃」已就绪' :
       s.winGrant?.already ? '小屋摆件「岭影风铃」此前已收录' : '首通摆件未能保存，可以再走一遭') :
       '没有扣除已有纪念，重来时体力和干粮会恢复。', bodyY + 39, 13);
-    row(bodyY + 58, 45, [['retry', won ? '再走一遭' : '再试一次'], ['close', '回到岔路口']]);
+    line(status, bodyY + 55, 12, '#e5be80');
+    row(bodyY + (save.length ? 65 : 58), 45, [['retry', won ? '再走一遭' : '再试一次'], ['close', '回到岔路口'], ...save]);
     return;
   }
   if (s.phase === 'prep' || s.paused) {
     line(s.paused ? '先停在这里。点「继续探路」再走。' : '摇杆或点地移动。看见预警先让到带外。', bodyY + 19);
-    row(bodyY + 42, 50, [s.paused ? ['resume', '继续探路'] : ['start', '开始探险'], ['kit', '行装']]);
+    line(status, bodyY + 35, 12, '#e5be80');
+    row(bodyY + 46, 50, [s.paused ? ['resume', '继续探路'] : ['start', '开始探险'], ['kit', '行装'], ...save]);
     return;
   }
   const p = s.player;
   const guide = room.rules.waveGuide(s);
   line(room.note || '体力 ' + p.hp + '/' + p.maxHp + ' · ' + (guide.hint || enemies[s.enemies[0].kind].name),
     bodyY + 19, 14);
-  row(bodyY + 42, 50, [['atk', '挥杖'], ['dodge', '闪避'], ['food', '干粮 ×' + s.rations], ['kit', '行装']]);
+  line(status, bodyY + 35, 12, '#e5be80');
+  row(bodyY + 46, 50, [['atk', '挥杖'], ['dodge', '闪避'], ['food', '干粮 ×' + s.rations], ['kit', '行装'], ...save]);
 }
 
 function paintWarning(ctx, enemy, { circle }) {
@@ -255,4 +266,4 @@ function paintTrail(ctx, room, images, primitives, view) {
   paintTrailGuide(ctx, room, view);
 }
 
-module.exports = { TrailRoom, trailArt, trailStage, trailLayout, paintTrail };
+module.exports = { TrailRoom, trailArt, trailStage, trailLayout, paintTrail, createTrailRules };

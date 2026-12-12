@@ -14,7 +14,7 @@ const { FishingRoom } = require('./fishing.js');
 const fishPictures = require('./fixed/fish-pictures.js');
 const { HerbRoom, DanRoom, herbFiles } = require('./dao-rooms.js');
 const { ExerciseRoom, StarRoom } = require('./dao-practice.js');
-const { TrailRoom, trailArt } = require('./trail.js');
+const { TrailRoom, trailArt, createTrailRules } = require('./trail.js');
 const { Dialogue } = require('./dialogue.js');
 const createHomeRules = require('./fixed/home-rules.js');
 const Farm = require('./fixed/farm.js');
@@ -49,7 +49,7 @@ const definitions = {
     art: ['assets/bg_copy.png']
   },
   zen: {
-    title: '禅堂 · 打坐听唱诵',
+    title: '禅堂 · 静坐',
     music: 'zen',
     art: ['assets/bg_zen.png', 'assets/hero_sit.png', 'assets/spr/cushion.png', 'assets/hero_sheet.png']
   },
@@ -72,7 +72,8 @@ const definitions = {
   qin: { title: '青崖小观 · 祈愿亭', music: 'dao', art: ['assets/bg_qin.png'] },
   jingshi: {
     title: '静室 · 打坐', music: 'jingshi',
-    art: ['assets/bg_jingshi.png', 'assets/hero_sit.png', 'assets/spr/cushion.png', 'assets/hero_sheet.png']
+    art: ['assets/bg_jingshi.png', 'assets/hero_sit.png', 'assets/spr/cushion.png', 'assets/hero_sheet.png',
+      'assets/spr/xianglu.png', 'assets/spr/fern_pot.png']
   }
 };
 
@@ -333,6 +334,7 @@ class Activities {
     this.rules = createRules(store, play);
     const { Hut } = createHomeRules(store, resources.days, Farm);
     this.daily = createDailyRules(store, this.rules.Tasks, this.rules.Journal, play, Hut);
+    this.trailRules = createTrailRules(store);
     this.store = store;
     this.play = play;
     this.input = input;
@@ -349,13 +351,13 @@ class Activities {
       case 'dan': this.room = new DanRoom(this.daily.Dao, this.rules.Tasks, this.store, this.play); break;
       case 'taiji': this.room = new ExerciseRoom(this.rules.Tasks, this.store, this.play); break;
       case 'star': this.room = new StarRoom(this.daily.Dao, this.rules.Tasks, this.store, this.play); break;
-      case 'trail': this.room = new TrailRoom(this.store, this.play); break;
+      case 'trail': this.room = new TrailRoom(this.trailRules, this.play); break;
       case 'muyu': this.room = new Muyu(this.rules, this.play, this.input); break;
       case 'qin': this.room = new QinRoom(this.rules, this.play, this.input, this.store); break;
       case 'copy': this.room = new Copy(this.rules, this.store, this.play); break;
       case 'zen':
       case 'jingshi':
-      case 'rain': this.room = new Meditation(id, this.rules, this.store, this.play, this.resources); break;
+      case 'rain': this.room = new Meditation(id, this.rules, this.store, this.play); break;
       case 'hut':
       case 'field': this.room = openHomeRoom(id, this.store, this.play, this.resources.days); break;
       default: return null;

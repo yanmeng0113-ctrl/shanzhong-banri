@@ -68,7 +68,8 @@ function startRuntime(options = {}) {
     fillRect(...args) { frame.fills.push({args, fill: this.fillStyle, alpha: this.globalAlpha ?? 1, matrix: {...matrix}}); },
     fillText(value, x, y) {
       frame.texts.push({ value, x, y, screenX: (matrix.x + x * matrix.a) / 2,
-        screenY: (matrix.y + y * matrix.d) / 2, scaled: matrix.a !== 2, font: this.font, alpha: this.globalAlpha ?? 1 });
+        screenY: (matrix.y + y * matrix.d) / 2, scaled: matrix.a !== 2, font: this.font,
+        color: this.fillStyle, alpha: this.globalAlpha ?? 1 });
     },
     drawImage(image, ...args) { frame.draws.push({ file: image.src, args, matrix: { ...matrix } }); }
   };
@@ -1027,25 +1028,22 @@ function enterEastRoom(app, label, image) {
   return app;
 }
 
-const zenAction = '入禅堂 · 打坐听唱诵';
+const zenAction = '入禅堂 · 静坐';
 const rainAction = '进竹林 · 听雨';
 
-async function readyZenForResult(priorSeconds) {
+function readyZenForResult(priorSeconds) {
   const storage = activityStorage('east', 401, 404);
   storage.set(KEY + ':progress', JSON.stringify({ version: 1, data: {
     sit_total: priorSeconds, sit_by: { zen: priorSeconds },
     daily: { date: '2026-12-05', ids: ['zen', 'copy', 'dao'], done: {} }
   } }));
   const app = enterEastRoom(startRuntime({ storage, width: 375, height: 667 }), zenAction, 'assets/bg_zen.png');
-  app.packageRequests.find(p => p.name === 'activity-audio').ready();
-  await waitAudio();
-  app.tick();
   app.ui('坐上蒲团');
   return app;
 }
 
-test('P22 a short Zen session confirms in the hall, then allows another sit or return without a second write', async () => {
-  const app = await readyZenForResult(20);
+test('P22 a short Zen session confirms in the hall, then allows another sit or return without a second write', () => {
+  const app = readyZenForResult(20);
   const position = app.record().location;
   app.tick(1200);
   app.ui('起身');
@@ -1069,8 +1067,8 @@ test('P22 a short Zen session confirms in the hall, then allows another sit or r
   assert(cold.text('累计静坐 21 秒'));
 });
 
-test('P22 a full minute in Zen shows success, both durations, and the completed daily task', async () => {
-  const app = await readyZenForResult(0);
+test('P22 a full minute in Zen shows success, both durations, and the completed daily task', () => {
+  const app = readyZenForResult(0);
   app.tick(60100);
   app.ui('起身');
   assert(app.text('完成了') && app.text('好的'), 'A full Zen session needs its success dialog');
@@ -1096,12 +1094,9 @@ test('P21 rain fills the portrait playfield and its action remains above the saf
   assert(app.text('起身'));
 });
 
-test('P21 the short-screen Zen seat and exit occupy separate touch zones', async () => {
+test('P21 the short-screen Zen seat and exit occupy separate touch zones', () => {
   const app = enterEastRoom(startRuntime({ storage: activityStorage('east', 401, 404), width: 375, height: 667 }),
     zenAction, 'assets/bg_zen.png');
-  app.packageRequests.find(p => p.name === 'activity-audio').ready();
-  await waitAudio();
-  app.tick();
   assert(activityArt(app, 'assets/bg_zen.png').w >= 374, 'The hall should span the short-screen width');
   const seat = app.frame.texts.find(p => p.value === '坐上蒲团');
   const exit = app.frame.texts.find(p => p.value === '结束活动');
@@ -1157,59 +1152,79 @@ test('P20 rain timeout shows the same confirmation path without recording twice'
   assert.equal(progress(app).sit_by.rain, 300);
 });
 
-test('P2 morning Zen selects the fixed chant, pauses its clock and subtitle on the map, and writes a timed session', async () => {
-  const app = enterEastRoom(startRuntime({ storage: activityStorage('east', 401, 404, false) }),
+test('P2 morning Zen reads all 52 Heart Sutra characters without voice and keeps its timed session', () => {
+  const contexts = [];
+  const app = enterEastRoom(startRuntime({ storage: activityStorage('east', 401, 404, false),
+    width: 320, height: 568, webAudio: audioProbe(contexts) }),
     zenAction, 'assets/bg_zen.png');
+  const shown = () => app.frame.texts
+    .filter(item => ['#fff0d1', '#ffe6a6', '#b79d71'].includes(item.color) && /^\p{Script=Han}$/u.test(item.value));
+  const text = () => shown().map(item => item.value).join('');
+  const highlight = () => shown().findIndex(item => item.color === '#ffe6a6');
   assert(app.text('早课默认《心经》'));
-  const request = app.packageRequests.find(p => p.name === 'activity-audio');
-  assert(request);
-  request.ready();
-  await waitAudio();
-  app.tick();
-  assert(app.text('程序合成的节奏练习，非真人唱诵'));
+  assert(app.text('静读 · CBETA T0251 唐 玄奘 译'));
+  assert(app.text('♫ 禅堂 · 程序配乐'));
+  assert(contexts[0].starts.includes(130.8), 'Zen drone must be active');
+  const first = '观自在菩萨行深般若波罗蜜多时';
+  assert.equal(text(), first);
   app.ui('坐上蒲团');
   app.tick(1150);
-  const segment = app.audio.find(p => p.src.endsWith('/xinjing/seg01.mp3'));
-  assert(segment && segment.currentTime > 0);
+  assert.equal(highlight(), 0);
   assert(app.frame.draws.some(p => p.file === 'assets/hero_sit.png' && p.args[0] === 32));
   app.ui('地图');
-  const before = segment.currentTime;
   app.tick(5000);
-  assert.equal(segment.currentTime, before);
   app.ui('返回');
-  app.tick(1500);
-  assert(segment.currentTime > before);
+  assert.equal(highlight(), 0);
+  app.tick(550);
+  assert(highlight() > 0);
   app.ui('静音');
-  assert.equal(segment.volume, 0);
+  assert(app.text('♫ 禅堂 · 已静音'));
+  const before = highlight();
   app.handlers.Hide();
-  const hiddenAt = segment.currentTime;
   app.tick(5000);
-  assert.equal(segment.currentTime, hiddenAt);
   app.handlers.Show();
-  app.tick(1000);
+  app.tick();
+  assert.equal(highlight(), before);
+  app.ui('开声音');
+  assert(app.text('♫ 禅堂 · 程序配乐'));
+  const verses = [text()];
+  for (let t = 0; t < 26000 && verses.length < 5; t += 200) {
+    app.tick(200);
+    if (text() !== verses.at(-1)) verses.push(text());
+  }
+  assert.deepEqual(verses, [first, '照见五蕴皆空度一切苦厄', '舍利子色不异空空不异色', '色即是空空即是色', '受想行识亦复如是']);
+  assert.equal(verses.join('').length, 52);
   app.ui('起身');
-  assert.equal(progress(app).sit_by.zen, 3);
-  assert.equal(progress(app).sit_total, 3);
-  assert.equal(segment.destroyed, true);
-  assert(app.text('程序合成的节奏练习，非真人唱诵'), 'Keep the chant subtitle under the result');
+  assert.equal(progress(app).sit_by.zen, 25);
+  assert.equal(progress(app).sit_total, progress(app).sit_by.zen);
+  assert(!app.packageRequests.some(p => p.name === 'activity-audio'));
+  assert(!app.audio.some(player => /\/chant\//.test(player.src || '')));
+  app.ui('好的');
+  app.ui('再坐一会儿');
+  assert.equal(text(), first);
+  assert.equal(highlight(), -1);
 });
 
-test('P2 evening Zen selection and breath preference survive cold reopen, with an explicit no-chant fallback', async () => {
+test('P2 evening Zen reads the Rebirth Dharani silently and keeps the chosen lesson after cold reopen', () => {
   const options = {
     storage: activityStorage('east', 401, 404),
     date: '2026-12-05T21:00:00+08:00'
   };
   const app = enterEastRoom(startRuntime(options), zenAction, 'assets/bg_zen.png');
   assert(app.text('晚课默认《往生咒》'));
-  app.packageRequests.find(p => p.name === 'activity-audio').fail();
-  await waitAudio();
-  app.tick();
-  assert(app.text('重新加载'));
+  assert(app.text('静读 · CBETA T0368 刘宋 求那跋陀罗 译'));
+  assert(!app.packageRequests.some(p => p.name === 'activity-audio'));
   app.ui('呼吸光圈：开');
-  app.ui('坐上蒲团（无唱诵）');
-  app.tick(1100);
+  app.ui('坐上蒲团');
+  app.tick(1300);
+  assert(app.frame.texts.some(item => item.value === '南' && item.color === '#ffe6a6'));
+  app.ui('地图');
+  app.tick(5000);
+  app.ui('返回');
+  assert(app.frame.texts.some(item => item.value === '南' && item.color === '#ffe6a6'));
   app.ui('起身');
   assert.equal(progress(app).sit_by.zen, 1);
+  assert(!app.audio.some(player => /\/chant\//.test(player.src || '')));
   app.ui('好的');
   app.ui('再坐一会儿');
   app.ui('经：往生咒');
@@ -1217,6 +1232,8 @@ test('P2 evening Zen selection and breath preference survive cold reopen, with a
   const cold = enterEastRoom(startRuntime(options), zenAction, 'assets/bg_zen.png');
   assert(cold.text('晚课 · 已选《心经》'));
   assert(cold.text('呼吸光圈：关'));
+  assert(cold.text('静读 · CBETA T0251 唐 玄奘 译'));
+  assert(!cold.packageRequests.some(p => p.name === 'activity-audio'));
 });
 
 test('P2 rain plays the source recording only and falls back to the east track upon leaving', async () => {
@@ -2101,10 +2118,11 @@ test('P11 Dao quiet room reads verified subtitles without voice and pauses its o
   const player = app.audio.find(a => a.src === recordings.dao.file);
   app.ui('进静室 · 静室打坐');
   app.ui('不限时');
-  app.ui('跟读《清静经》：关');
+  app.ui('静读《清静经》：关');
   app.ui('坐上蒲团');
   app.tick(1200);
-  assert(app.frame.texts.some(t => t.value === '《清静经》1/' + require(path.join(build, 'fixed/quiet-text.js')).lines.length + ' · 维基文库 正统道藏本'));
+  assert.equal(require(path.join(build, 'fixed/quiet-text.js')).lines.length, 42);
+  assert(app.text('《清静经》1/42 · 维基文库 正统道藏本'));
   assert(player && !player.destroyed);
   assert.equal(app.audio.filter(a => /\/chant\//.test(a.src || '')).length, 0);
   app.ui('地图');
@@ -2124,7 +2142,7 @@ test('P11 Dao quiet room reads verified subtitles without voice and pauses its o
   const cold = startRuntime({ storage });
   cold.ui('继续入山');
   cold.ui('进静室 · 静室打坐');
-  assert(cold.text('跟读《清静经》：开'));
+  assert(cold.text('静读《清静经》：开'));
   assert.equal(progress(cold).js_mins, 0);
 });
 
@@ -2142,10 +2160,10 @@ test('P23 timed quiet room closes the result in place and saves exactly one five
   assert.deepEqual(app.record().location, { map: 'dao', x: 297, y: 245, face: 'up' });
 });
 
-function enterTrail(data = {}) {
-  const storage = activityStorage('foot', 240, 807);
-  storage.set(saveKey, JSON.stringify({ version: 1, data }));
-  const app = startRuntime({ storage, width: 390, height: 844 });
+function enterTrail(data = {}, options = {}) {
+  const storage = options.storage || activityStorage('foot', 240, 807);
+  if (!options.storage) storage.set(saveKey, JSON.stringify({ version: 1, data }));
+  const app = startRuntime({ storage, width: 390, height: 844, ...options });
   app.ui('继续入山');
   app.ui('下山 · 林下小径');
   return app;
@@ -2176,26 +2194,37 @@ test('P12 Trail keeps original gear, holds movement on map and returns explicitl
   assert.equal(progress(app).trail_win, undefined);
 });
 
+const trailGear = { weapon: 'flute', armor: 'padded', shoes: 'light' };
+const trailWaves = {
+  mist: { points: [[226, 157]], next: 'assets/trail/frog_sheet.png' },
+  frog: { points: [[210, 210], [270, 270], [287, 329], [244, 395]], next: 'assets/trail/mossbeast_sheet.png' },
+  boss: { points: [[210, 448], [250, 500], [277, 544], [259, 581], [230, 642]] }
+};
+
+function fightTrailWave(app, kind) {
+  const wave = trailWaves[kind];
+  const attack = app.frame.texts.find(t => t.value === '挥杖');
+  assert(attack);
+  app.touch('Start', 9, attack.x, attack.y);
+  for (const [wx, wy] of wave.points) {
+    const start = app.hero();
+    const dx = wx - start.x, dy = wy - start.y;
+    if (Math.hypot(dx, dy) > 8) app.walk(Math.hypot(dx, dy) / 110 * 1000, dx / 2, dy / 2);
+  }
+  const finished = () => wave.next ? app.frame.draws.some(d => d.file === wave.next) : app.text('走通了林下小径');
+  for (let i = 0; i < 20 && !finished(); i++) app.tick(100);
+  app.touch('End', 9, attack.x, attack.y);
+  app.tick();
+  assert(finished(), 'Fight did not advance after ' + kind);
+}
+
 test('P12 Trail goes through mist, frog, boss and unlocks its first hut souvenir through actual touch', () => {
-  const app = enterTrail({ trail_eq: { weapon: 'flute', armor: 'padded', shoes: 'light' } });
+  const app = enterTrail({ trail_eq: trailGear });
   app.ui('开始探险');
-  function holdAndWalk(waypoints, kind) {
-    const attack = app.frame.texts.find(t => t.value === '挥杖');
-    assert(attack);
-    app.touch('Start', 9, attack.x, attack.y);
-    for (const [wx, wy] of waypoints) {
-      const start = app.hero();
-      const dx = wx - start.x, dy = wy - start.y;
-      if (Math.hypot(dx, dy) > 8) app.walk(Math.hypot(dx, dy) / 110 * 1000, dx / 2, dy / 2);
-    }
-    for (let i = 0; i < 20 && !progress(app).trailbook?.[kind]; i++) app.tick(100);
-    app.touch('End', 9, attack.x, attack.y);
-    app.tick();
+  for (const kind of Object.keys(trailWaves)) {
+    fightTrailWave(app, kind);
     assert.equal(progress(app).trailbook?.[kind]?.n, 1, 'Fight did not register ' + kind);
   }
-  holdAndWalk([[226, 157]], 'mist');
-  holdAndWalk([[210, 210], [270, 270], [287, 329], [244, 395]], 'frog');
-  holdAndWalk([[210, 448], [250, 500], [277, 544], [259, 581], [230, 642]], 'boss');
   assert(app.text('再走一遭'));
   assert.equal(progress(app).trail_win, true);
   confirmOutcome(app, '预警后的冲撞、跳砸、横扫和落石都走过去了。',
@@ -2204,6 +2233,73 @@ test('P12 Trail goes through mist, frog, boss and unlocks its first hut souvenir
   assert(app.text('开始探险'));
   assert.equal(progress(app).trailbook.boss.n, 1);
   assert.equal(progress(app).trail_win, true);
+});
+
+test('P12 Trail retries failed book writes by touch, keeps pending defeats between visits and cold-opens the exact totals', t => {
+  const original = { mist: { n: 98 }, frog: { n: 2 }, boss: { n: 1 } };
+  const encoded = JSON.stringify(original);
+  let rejectBook = true;
+  const app = enterTrail({ trail_eq: trailGear, trailbook: original, trail_win: true }, { width: 375, height: 667 });
+  app.rejectProgressWrite(data => rejectBook && JSON.stringify(data.trailbook) !== encoded);
+  const warning = '山行册待保存 · 关闭游戏会丢失未保存的记录';
+  app.ui('开始探险');
+  fightTrailWave(app, 'mist');
+  assert(app.text(warning));
+  const baseline = app.storage.get(saveKey);
+  app.ui('重试保存');
+  app.ui('重试保存');
+  assert.equal(app.storage.get(saveKey), baseline);
+  app.ui('结束活动');
+  app.ui('下山 · 林下小径');
+  assert(app.text(warning) && app.text('重试保存'));
+  app.ui('开始探险');
+  for (const kind of Object.keys(trailWaves)) fightTrailWave(app, kind);
+  confirmOutcome(app, '预警后的冲撞、跳砸、横扫和落石都走过去了。', [
+    '山行册：雾团兽 98、岩背蛙 2、苔石巨兽 1', warning + '。关闭结果后可重试保存。'
+  ], '走通了林下小径');
+  assert.deepEqual(progress(app).trailbook, original);
+  const coldBeforeSave = enterTrail({}, { storage: new Map(app.storage) });
+  assert(!coldBeforeSave.text('重试保存'));
+  assert.deepEqual(progress(coldBeforeSave).trailbook, original);
+  rejectBook = false;
+  const control = app.frame.texts.find(text => text.value === '重试保存');
+  assert(control);
+  const before = app.storageWrites.length;
+  app.ui('重试保存');
+  app.click(control.x, control.y);
+  assert(app.text('保存成功') && !app.text('重试保存'));
+  assert.equal(app.storageWrites.length, before + 1);
+  const expected = { mist: { n: 99 }, frog: { n: 3 }, boss: { n: 2 } };
+  assert.deepEqual(progress(app).trailbook, expected);
+  app.ui('结束活动');
+  const cold = enterTrail({}, { storage: app.storage });
+  assert(cold.text('开始探险') && !cold.text('重试保存'));
+  assert.deepEqual(progress(cold).trailbook, expected);
+  t.diagnostic(JSON.stringify({ before: original, cold: progress(cold).trailbook, recoveryWrites: 1 }));
+});
+
+test('P12 Trail does not carry unsaved defeats into an imported profile', () => {
+  const app = enterTrail({ nick: '合成旧客', trail_eq: trailGear, trailbook: { mist: { n: 4 } } });
+  app.rejectProgressWrite(data => data.trailbook?.mist?.n === 5);
+  app.ui('开始探险');
+  fightTrailWave(app, 'mist');
+  assert(app.text('重试保存'));
+  assert.equal(progress(app).trailbook.mist.n, 4);
+  app.ui('结束活动');
+  app.ui('地图');
+  app.ui('存档');
+  app.setClipboard(webSave.codec.encode({ ...transferData,
+    last_pos: { map: 'foot', x: 240, y: 807, face: 'up' }, trail_eq: trailGear, trailbook: { mist: { n: 12 } }
+  }));
+  app.ui('预览剪贴板存档');
+  app.ui('确认导入');
+  app.ui('继续入山');
+  app.ui('下山 · 林下小径');
+  assert(!app.text('重试保存'));
+  app.ui('开始探险');
+  fightTrailWave(app, 'mist');
+  assert.equal(progress(app).trailbook.mist.n, 13);
+  assert.equal(JSON.parse(app.storage.get(saveKey)).previous.trailbook.mist.n, 4);
 });
 
 test('P12 a warning can be dodged, a ration restores one stamina, and defeat preserves prior souvenirs', () => {

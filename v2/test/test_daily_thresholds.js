@@ -22,6 +22,7 @@ function makeScene(file, className, taskId) {
  const Sfx={task(){},bowl(){},tok(){},soft(){},stopAmbient(){},setMuyuOnly(){}};
  const c=vm.createContext({window:{},URLSearchParams,Store,Game,Sfx,Date:FakeDate,Phaser:{Scene:class {}},location:{search:''},console});
  vm.runInContext('Math.random=()=>0.5',c);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/quiet-room.js'),'utf8'),c);
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/tasks.js'),'utf8'),c);
  Object.assign(c,{Tasks:c.window.Tasks,Sit:c.window.Sit,Breath:c.window.Breath});
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file),'utf8')+`\nglobalThis.SceneUnderTest=${className};`,c);

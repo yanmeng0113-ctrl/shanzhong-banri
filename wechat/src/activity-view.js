@@ -9,7 +9,7 @@ const { daoLayout, paintDaoRoom } = require('./dao-rooms.js');
 const { practiceStage, practiceLayout, paintPractice } = require('./dao-practice.js');
 const { trailStage, trailLayout, paintTrail } = require('./trail.js');
 
-const ROOM_COLORS = { copy: '#28251d', muyu: '#281e18', rain: '#26352d', zen: '#29231b' };
+const ROOM_COLORS = { copy: '#28251d', muyu: '#281e18', rain: '#26352d', zen: '#29231b', jingshi: '#22281e', field: '#29382d' };
 const COPY_FONT = '"KaiTi", "STKaiti", "Kaiti SC", "楷体", serif';
 
 function squareInRoom(width, top, bottom) {
@@ -23,6 +23,16 @@ function portraitRoom(viewport, room, musicState, tipHeight) {
   const statusOffset = musicState === 'error' ? 42 : 0;
   const bodyY = top + 88 + statusOffset + tipHeight;
   if (!Object.hasOwn(ROOM_COLORS, room.id) || footer - top < 445) return null;
+  if (room.id === 'jingshi') {
+    const art = squareInRoom(w, top + 78, footer - 131);
+    return { art, bodyY, footer };
+  }
+  if (room.id === 'field') {
+    const bodyY = footer - 151;
+    // Keep the beds in place when the first-visit tip clears.
+    const artTop = top + 135 + (musicState === 'error' ? 34 : 0);
+    return { art: squareInRoom(w, artTop, bodyY - 4), bodyY, footer };
+  }
   if (room.id === 'muyu') {
     const height = room.list ? 199 : room.subject ? 152 : room.people?.length || room.people === null ? 205 : 168;
     const bodyY = footer - height - 8;
@@ -346,7 +356,8 @@ function paintActivity(ctx, viewport, model, view, images, primitives) {
     if (room.id === 'fishing') paintFishingOverlay(ctx, viewport, room, view, images, primitives);
   }
   if (portrait) {
-    const titleW = Math.min(viewport.w - 115, room.definition.title.length * 16 + 18);
+    const titleTextWidth = Math.max(room.definition.title.length * 16, (model.musicLabel || '').length * 10);
+    const titleW = Math.min(viewport.w - 115, titleTextWidth + 18);
     panel(ctx, { x: 12, y: viewport.top + 49, w: titleW, h: 28 }, '#2b231cd9', null, 7);
     label(ctx, room.definition.title, 21, viewport.top + 56, 15, '#fff3d6', titleW - 17, true, 'left');
     label(ctx, model.musicLabel, 21, viewport.top + 72, 10, '#e9d5b1', titleW - 17, false, 'left');

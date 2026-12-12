@@ -1,6 +1,7 @@
 'use strict';
 
 const { titles } = require('./meditation.js');
+const quietRoom = require('./fixed/quiet-room.js');
 const rainMotion = typeof globalThis.matchMedia === 'function'
   ? globalThis.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const puddles = [[100,232,10],[136,262,8],[206,250,11],[76,286,9],
@@ -44,20 +45,22 @@ function meditationLayout(room, ui) {
   line(room.totalLine, bodyY + 6, 14, undefined, footer !== undefined);
   line(room.timerLine, bodyY + 28, 13, undefined, footer !== undefined);
   if (room.quiet) {
+    const controls = footer === undefined ? bodyY + 88 : footer - 94;
+    const primary = footer === undefined ? bodyY + 134 : footer - 48;
     const breath = ['breath', '呼吸光圈：' + (room.breathOn ? '开' : '关'), { active: room.breathOn }];
-    const read = ['read', '跟读《清静经》：' + (room.readOn ? '开' : '关'), { active: room.readOn }];
+    const read = ['read', '静读《清静经》：' + (room.readOn ? '开' : '关'), { active: room.readOn }];
     if (room.state === 'ready') {
-      row(bodyY + 43, 38, [5, 10, 15, 0].map(m => ['duration:' + m, m ? m + ' 分钟' : '不限时', { active: m === room.mins }]));
-      row(bodyY + 88, 39, [read, breath]);
-      full(bodyY + 134, 44, 'start', '坐上蒲团');
+      row(controls - 45, 38, [5, 10, 15, 0].map(m => ['duration:' + m, m ? m + ' 分钟' : '不限时', { active: m === room.mins }]));
+      row(controls, 39, [read, breath]);
+      full(primary, 44, 'start', '坐上蒲团', { active: true });
     } else if (room.state === 'sitting') {
       const words = room.reading;
-      if (words) subtitle(words, ui);
-      row(bodyY + 121, 39, [read, breath]);
-      full(bodyY + 165, 38, 'rise', '起身');
+      if (words) subtitle(words, { ...ui, captionY: footer === undefined ? undefined : controls - 15 });
+      row(footer === undefined ? bodyY + 121 : controls, 39, [read, breath]);
+      full(footer === undefined ? bodyY + 165 : primary, 38, 'rise', '起身');
     } else {
       if (room.timeUp) line('时间到了，慢慢睁开眼睛', bodyY + 64);
-      full(controlY, 42, 'again', '再坐一会儿');
+      full(footer === undefined ? controlY : primary, 42, 'again', '再坐一会儿');
     }
     return;
   }
@@ -83,19 +86,14 @@ function meditationLayout(room, ui) {
   controlY = footer !== undefined ? footer - (room.state === 'ready' ? 104 : 58) : bodyY + 127;
   line(room.lessonName, bodyY + 50, 13, undefined, footer !== undefined);
   const chant = room.chant;
-  if (chant.state === 'loading') line('唱诵正在加载，请稍候。', bodyY + 72, 13, undefined, footer !== undefined);
-  if (chant.state === 'error') line('唱诵未能加载。可以先静坐，或重新加载唱诵。', bodyY + 72, 13, undefined, footer !== undefined);
-  if (chant.state === 'ready') {
-    const source = chant.manifest.placeholder ? '程序合成的节奏练习，非真人唱诵' : chant.manifest.source;
-    subtitle({ chars: [...chant.segment.text], highlight: chant.highlight, source },
-      { ...ui, captionY: footer !== undefined ? controlY - 14 : undefined });
-  }
+  const source = '静读 · ' + chant.manifest.source;
+  subtitle({ chars: [...chant.segment.text], highlight: chant.highlight, source },
+    { ...ui, captionY: footer !== undefined ? controlY - 14 : undefined });
   const breath = ['breath', '呼吸光圈：' + (room.breathOn ? '开' : '关'), { active: room.breathOn }];
   if (room.state === 'ready') {
     const nextY = footer !== undefined ? footer - 58 : controlY + 41;
     row(controlY, 36, [['sutra', '经：' + titles[room.sutra]], breath]);
-    if (chant.state === 'ready') full(nextY, 44, 'start', '坐上蒲团', { active: footer !== undefined });
-    if (chant.state === 'error') row(nextY, 44, [['start', '坐上蒲团（无唱诵）'], ['retry-chant', '重新加载']]);
+    full(nextY, 44, 'start', '坐上蒲团', { active: footer !== undefined });
   } else if (room.state === 'sitting') row(controlY, 44, [breath, ['rise', '起身', { active: footer !== undefined }]]);
   else full(controlY, 44, 'again', '再坐一会儿');
 }
@@ -105,20 +103,22 @@ function paintMeditation(ctx, room, images, { circle, oval, label }) {
   const pose = room.rules.Breath.cycle(room.state === 'sitting' ? room.elapsed : room.time / 1600);
   const x = room.rain ? 158 : room.quiet ? 168 : 160, y = room.rain ? 193 : room.quiet ? 238 : 232;
   if (room.quiet) {
-    ctx.fillStyle = '#fff6dc20';
-    ctx.beginPath();
-    ctx.moveTo(176, 206); ctx.lineTo(262, 206); ctx.lineTo(318, 300); ctx.lineTo(206, 300);
-    ctx.closePath(); ctx.fill();
-    for (let i = 0; i < 14; i++) {
-      const age = ((i / 14 + room.time / 6500) % 1) * 6.5;
-      ctx.globalAlpha = Math.max(0, .5 - age * .075);
-      circle(ctx, 117 + Math.sin(age * 1.4 + i) * age * 2.4, 185 - 7 * age, 1.2 + age * .5, '#f4f0e6');
+    ctx.fillStyle = '#ffe4ac';
+    for (const { alpha, points } of quietRoom.panes) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+      ctx.closePath(); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    for (let i = 0; i < 14; i++) {
-      oval(ctx, 200 + (i * 37 % 90) + Math.sin(room.time / 2300 + i) * 4, 220 + i * 19 % 60,
-        12 + i % 9, 5 + i % 6, '#2a24182b');
-    }
+    for (const p of quietRoom.objects)
+      ctx.drawImage(images.get('assets/spr/' + p.key + '.png'), p.x - p.w / 2, p.y - p.h, p.w, p.h);
+    quietRoom.incense(rainMotion?.matches ? 0 : room.time, (x, y, radius, alpha) => {
+      ctx.globalAlpha = alpha;
+      circle(ctx, x, y, radius, '#f4f0e6');
+    });
+    ctx.globalAlpha = 1;
   }
   oval(ctx, x, y - 2, 32, 7, '#1a120c59');
   if (sitting) {

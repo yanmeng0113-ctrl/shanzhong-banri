@@ -17,3 +17,32 @@ test('JSON迟到或拒绝不生成播放器',async()=>{let resolve;const b=boot(
 test('外部取消拒绝并保留空清单',async()=>{const b=boot(()=>new Promise(()=>{})),p=b.player(),controller=new AbortController(),pending=p.load({signal:controller.signal});controller.abort();await assert.rejects(pending,/cancelled/);assert.equal(p.man,null)});
 for(const [label,man] of [['空段落',{segments:[]}],['无效时间',{segments:[{src:'seg01.mp3',text:'山中',duration:2,charTimes:[0,3],beats:[0]}]}],['无效JSON',null]])test(label+'会拒绝',async()=>{const b=boot(async()=>response(man));await assert.rejects(b.player().load(),/Invalid chant/);assert.equal(b.audios.length,0)});
 test('现有三个清单仍可解析',async()=>{for(const name of ['xinjing','wangsheng','qingjing']){const man=JSON.parse(fs.readFileSync(path.join(__dirname,'../audio/chant',name,'manifest.json'),'utf8')),b=boot(async()=>response(man)),p=b.player();await p.load();assert.equal(p.man.id,name)}});
+test('心经静读完整经过五段 52 字，段落均无需音频文件',async()=>{
+ const man=JSON.parse(fs.readFileSync(path.join(__dirname,'../audio/chant/xinjing/manifest.json'),'utf8'));
+ const b=boot(async()=>response(man)),p=b.player(),shown=[];
+ assert.equal(man.audioMode,'silent');
+ assert(man.segments.every(s=>s.src==null));
+ assert.equal(man.segments.map(s=>s.text).join(''),'观自在菩萨行深般若波罗蜜多时照见五蕴皆空度一切苦厄舍利子色不异空空不异色色即是空空即是色受想行识亦复如是');
+ await p.load();
+ p.onChar=(i,k)=>{if(k<0)shown.push(i)};
+ p.play();
+ for(const s of man.segments)b.step(Math.ceil(s.duration*1000));
+ assert.deepEqual(shown,[0,1,2,3,4]);
+ assert.equal(p.seg,-1);
+ assert.equal(b.audios.length,0);
+ assert.match(b.c.Chant.audioNote(man),/^静读/);
+});
+test('晚课静读逐段推进，不创建媒体，也不尝试载入相邻经文音频',async()=>{
+ const man=JSON.parse(fs.readFileSync(path.join(__dirname,'../audio/chant/wangsheng/manifest.json'),'utf8'));
+ const b=boot(async()=>response(man)),p=b.player(),shown=[];
+ await p.load();p.onChar=(segment,letter)=>shown.push([segment,letter]);p.play();
+ assert.match(b.c.Chant.audioNote(man),/^静读/);
+ assert.deepEqual(shown,[[0,-1]]);
+ b.step(400);assert.deepEqual(shown.at(-1),[0,0]);
+ assert(p.pauseClock());b.step(5000);assert.equal(p.time(),.4);p.resumeClock();
+ b.step(6000);assert.deepEqual(shown.at(-1),[1,-1]);
+ assert.equal(b.audios.length,0);
+ assert(man.segments.every(segment=>!segment.src));
+ const wrong=boot(async()=>response({...man,segments:[{...man.segments[0],src:'../xinjing/seg01.mp3'}]}));
+ await assert.rejects(wrong.player().load(),/Invalid chant audio/);
+});

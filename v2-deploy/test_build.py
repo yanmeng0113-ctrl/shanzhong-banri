@@ -114,7 +114,17 @@ process.stdout.write(JSON.stringify([...found]));
         (src / 'assets' / 'fish').mkdir()
         for name in ('jil', 'jin', 'ji', 'qing', 'mo'):
             (src / 'assets' / 'fish' / f'fish_{name}.png').write_bytes(b'fish')
+            (src / 'assets' / 'fish' / f'fish_{name}_sil.png').write_bytes(b'silhouette')
+        (src / 'assets' / 'fx').mkdir()
+        for name in ('fireflies', 'rain'):
+            (src / 'assets' / 'fx' / f'{name}.png').write_bytes(b'fx')
+        notices = src / 'third-party' / 'pixelfx'
+        notices.mkdir(parents=True)
+        for name in ('LICENSE', 'NOTICE.md'):
+            (notices / name).write_bytes(b'PixelFX ' + name.encode())
+        (src / 'lib' / 'PHASER-LICENSE.md').write_bytes(b'Phaser license')
         (src / 'assets' / 'font').mkdir()
+        (src / 'assets' / 'font' / 'OFL.txt').write_bytes(b'font license')
         (src / 'assets' / 'font' / 'lxgw-wenkai-subset.woff2').write_bytes(b'font')
         (src / 'audio' / 'chant' / 'xinjing' / 'seg01.mp3').write_bytes(b'audio')
         (src / 'audio' / 'ambient').mkdir()
@@ -147,6 +157,8 @@ process.stdout.write(JSON.stringify([...found]));
             self.assertIn('audio/ambient/rain-loop.mp3', files)
             for output in ('site', 'dist'):
                 self.assertEqual((deploy / output / 'audio' / 'ambient' / 'rain-loop.mp3').read_bytes(), rain)
+                for notice in ('third-party/pixelfx/LICENSE', 'third-party/pixelfx/NOTICE.md'):
+                    self.assertEqual((deploy / output / notice).read_bytes(), (src / notice).read_bytes())
             self.assertEqual(base64.b64decode(Path(files['audio/ambient/rain-loop.mp3']['b64']).read_text()), rain)
             for rel in ('audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3',
                         'audio/bgm/home-loop-v1.mp3', 'audio/bgm/copy-loop-v1.mp3', 'audio/bgm/outer-loop-v1.mp3'):
@@ -415,6 +427,8 @@ process.stdout.write(JSON.stringify([...found]));
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/map_home.png', 'assets/map_home.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',
+                   'assets/fish/fish_ji_sil.png', 'assets/fx/fireflies.png', 'assets/fx/rain.png',
+                   'assets/font/OFL.txt', 'third-party/pixelfx/LICENSE', 'third-party/pixelfx/NOTICE.md',
                    'texts/qin_lines.json', 'audio/ambient/rain-loop.mp3',
                    'audio/bgm/kongshan-gui.mp3', 'audio/bgm/dabei-loop.mp3', 'audio/chant/xinjing/manifest.json',
                    'audio/bgm/home-loop-v1.mp3', 'audio/bgm/copy-loop-v1.mp3', 'audio/bgm/outer-loop-v1.mp3',

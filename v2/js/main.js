@@ -28,7 +28,7 @@ const activityAssets=id=>{
  if(id==='herb'||id==='taiji')files.push(mapAssets('dao')[0]);
  if(id==='fishing')FISH.forEach(f=>files.push({key:'fish_'+f.id,url:'assets/fish/fish_'+f.id+'.png'}));
  if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:56,frameHeight:56}});
- const props={muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
+ const props={muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion','xianglu','fern_pot'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
  files.push(...propAssets(props.map(k=>'spr_'+k)));
  if(id==='herb'||id==='field')files.push(...gardenAssets());
  if(id==='trail'){

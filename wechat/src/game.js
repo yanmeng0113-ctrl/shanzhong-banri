@@ -34,7 +34,7 @@ let journey = new Journey(store.saved && store.saved.location, definitions);
 const device = new AudioDevice(host);
 const music = new SceneMusic(host, device);
 const effects = new Effects(host, device);
-const activityResources = { host, load: (name, force) => music.load(name, force), days: () => loginDays };
+const activityResources = { days: () => loginDays };
 function activitiesForProfile() {
   return new Activities(progress, (...args) => effects.play(...args), requestKeyboard, activityResources);
 }
@@ -50,7 +50,7 @@ const visitTips = {
 const transitionTimes = { out: 300, commit: 320, in: 350 };
 const ginkgoLayer = overlays.east.find(layer => layer.key === 'east_ginkgo_front');
 const mapView = {
-  zoom: 1, x: 0, y: 0, directory: false, future: false, scroll: 0,
+  zoom: 1, x: 0, y: 0, directory: false, future: false, scroll: 0, activityScroll: 0,
   openedScene: journey.mapId, selected: journey.mapId, selectedHere: true, selectedVisited: false,
   marker: null, overviewVisited: new Set()
 };
@@ -372,6 +372,7 @@ function selectMapPlace(id) {
   mapView.selected = id;
   mapView.selectedHere = journey.mapId === id;
   mapView.selectedVisited = visited.has(id);
+  mapView.activityScroll = 0;
 }
 
 function setMapZoom(zoom) {
@@ -886,6 +887,7 @@ function startTouch(event) {
   if (pointer) return;
   let kind = button && 'button';
   if (mode === 'map' && view.directoryArea && screen.inside(start, view.directoryArea)) kind = 'map-list';
+  if (mode === 'map' && view.mapLayout.activityArea && screen.inside(start, view.mapLayout.activityArea)) kind = 'map-activities';
   if (!kind && mode === 'map' && screen.inside(start, view.mapArea)) kind = 'map';
   if (!kind && mode === 'activity' && !room.result && model().roomAssets.ready &&
       screen.inside(start, view.activityView.board || view.activityView.art)) {
@@ -930,6 +932,9 @@ function moveTouch(event) {
   } else if (current.active && current.kind === 'map-list') {
     const limit = viewportLayout().mapLayout.directoryMax;
     mapView.scroll = Math.max(0, Math.min(limit, mapView.scroll + current.last.y - at.y));
+  } else if (current.active && current.kind === 'map-activities') {
+    const limit = viewportLayout().mapLayout.activityMax;
+    mapView.activityScroll = Math.max(0, Math.min(limit, mapView.activityScroll + current.last.y - at.y));
   } else if (current.kind === 'room-board' && mode === 'activity' && activities.room.drag) {
     activities.room.drag(roomPoint(at), roomPoint(current.start), length);
     if (activities.room.id === 'trail' && length > 8) {
@@ -980,6 +985,11 @@ function endTouch(event, cancelled) {
     journey.stop();
     persist();
   }
+  if (current.kind === 'map-activities' && current.active && mode === 'map') {
+    const { activityMax, activityStep } = viewportLayout().mapLayout;
+    const offset = mapView.activityScroll;
+    if (offset < activityMax) mapView.activityScroll = Math.min(activityMax, Math.round(offset / activityStep) * activityStep);
+  }
   if (current.kind === 'room-hold' && mode === 'activity') {
     activities.room.release(cancelled);
     return;
@@ -996,7 +1006,7 @@ function endTouch(event, cancelled) {
   if (cancelled || !at) return;
   if (current.active || distance(at, current.start) > 12) return;
   const view = viewportLayout();
-  if (current.kind === 'button' || current.kind === 'map-list' && current.button) {
+  if (current.button) {
     if (view.buttons.some(button => !button.disabled && button.action === current.button.action && screen.inside(at, button))) {
       action(current.button.action);
     }
@@ -1060,7 +1070,7 @@ function frame(stamp) {
         syncMusic();
       }
     }
-    if (mode === 'activity' && elapsed > 0 && model().roomAssets.ready) activities.room.update?.(elapsed);
+    if (mode === 'activity' && elapsed > 0 && assetState(roomFiles(activities.room)).ready) activities.room.update?.(elapsed);
     screen.render(ctx, viewport, model(), images, clock);
   }
   requestFrame(frame);

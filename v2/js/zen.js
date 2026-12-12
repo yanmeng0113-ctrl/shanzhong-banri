@@ -1,4 +1,4 @@
-// 禅堂 · 打坐听诵：主角坐上蒲团开始计时；音频走 mp3 分段接口，当前为程序合成节奏练习，字幕逐字高亮；
+// 禅堂 · 静坐：主角坐上蒲团开始计时，经文字幕按静读节奏逐字点亮。
 // 可选经（早课默认《心经》、晚课默认《往生咒》），呼吸引导光圈可开关；静坐时长累计到本地。
 const SUTRAS=[{id:'xinjing',name:'心经'},{id:'wangsheng',name:'往生咒'}];
 function lessonNow(){const q=Store.P.get('hour');const h=q!==null&&q!==''?+q:Store.shanghaiHour();return h>=4&&h<12?'morning':'evening'}
@@ -24,30 +24,31 @@ class ZenScene extends Phaser.Scene{
   this.ringGlow=this.add.circle(this.sx,this.sy-22,18,0xffe9bf,.08).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
   this.breathTxt=this.add.text(this.sx,this.sy-62,'',{fontSize:'8px',color:'#fff3d6',resolution:6}).setOrigin(.5).setAlpha(.85);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
-  this.lesson=lessonNow();this.sutra=Store.get('zen_sutra_'+this.lesson,this.lesson==='morning'?'xinjing':'wangsheng');
+  this.lesson=lessonNow();const def=this.lesson==='morning'?'xinjing':'wangsheng';
+  const saved=Store.get('zen_sutra_'+this.lesson,def);this.sutra=SUTRAS.some(s=>s.id===saved)?saved:def;
   this.breathOn=Store.get('zen_breath',true);this.fast=Store.P.has('fastsit');this.state='ready';this.elapsed=0;this.saved=0;
   this.sub=document.getElementById('subtitle');
-  Game.ui.mgOpen('禅堂 · 打坐听唱诵',this.readyInfo(),this.readyBtns());
+  Game.ui.mgOpen('禅堂 · 静坐',this.readyInfo(),this.readyBtns());
   Game.ui.onMgBtn=id=>this.onBtn(id);
   this.loadChant();
   window.__zen=this;
  }
- readyInfo(){const L=this.lesson==='morning'?'早课':'晚课',def=this.lesson==='morning'?'xinjing':'wangsheng',n=SUTRAS.find(s=>s.id===this.sutra).name;return L+(this.sutra===def?'默认':' · 已选')+'《'+n+'》'+(this.man&&this.man.placeholder?' · 程序合成的节奏练习，非真人唱诵':'')+' · 累计静坐 '+Sit.fmt(Sit.total())}
+ readyInfo(){const L=this.lesson==='morning'?'早课':'晚课',def=this.lesson==='morning'?'xinjing':'wangsheng',n=SUTRAS.find(s=>s.id===this.sutra).name;return L+(this.sutra===def?'默认':' · 已选')+'《'+n+'》 · 静读 · 累计静坐 '+Sit.fmt(Sit.total())}
  readyBtns(){const buttons=[{id:'sutra',label:'经：'+SUTRAS.find(s=>s.id===this.sutra).name,ghost:true},{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn}];
   if(this._chantLoadState==='ready')buttons.push({id:'sit',label:'坐上蒲团'});
-  if(this._chantLoadState==='error')buttons.push({id:'sit',label:'坐上蒲团（无唱诵）'},{id:'retry',label:'重新加载',ghost:true});
+  if(this._chantLoadState==='error')buttons.push({id:'sit',label:'坐上蒲团（仅静坐）'},{id:'retry',label:'重新加载',ghost:true});
   return buttons}
- showReady(){Game.ui.mgInfo(this._chantLoadState==='error'?'唱诵未能加载。可以先静坐，或重新加载唱诵。':this.readyInfo());Game.ui.mgBtns(this.readyBtns())}
+ showReady(){Game.ui.mgInfo(this._chantLoadState==='error'?'经文未能加载。可以先静坐，或重新加载。':this.readyInfo());Game.ui.mgBtns(this.readyBtns())}
  sitBtns(){return [{id:'breath',label:'呼吸光圈：'+(this.breathOn?'开':'关'),ghost:true,on:this.breathOn},{id:'rise',label:'起身'}]}
  fit(){Game.fitRoom(this,{top:82,bottom:115,color:'#29231b'})}
  async loadChant(){if(this._chantClosed)return;if(this._chantLoadController)this._chantLoadController.abort();if(this.chant)this.chant.stop();
-  const version=this._chantLoadVersion=(this._chantLoadVersion||0)+1,controller=this._chantLoadController=new AbortController(),chant=this.chant=new Chant.ChantPlayer('audio/chant/'+this.sutra+'/');
+  const version=this._chantLoadVersion=(this._chantLoadVersion||0)+1,controller=this._chantLoadController=new AbortController(),chant=this.chant=new Chant.ChantPlayer('audio/chant/'+this.sutra+'/',{silent:true});
   const current=()=>!this._chantClosed&&this._chantLoadVersion===version&&this.chant===chant;
-  this.man=null;this._chantLoadState='loading';this.sub.replaceChildren();Game.ui.mgInfo('唱诵正在加载，请稍候。');Game.ui.mgBtns(this.readyBtns());
+  this.man=null;this._chantLoadState='loading';this.sub.replaceChildren();Game.ui.mgInfo('经文正在加载，请稍候。');Game.ui.mgBtns(this.readyBtns());
   try{const man=await chant.load({signal:controller.signal,timeoutMs:20000});if(!current())return;this.man=man;this._chantLoadState='ready';
-   chant.onChar=(i,k)=>{if(!current())return;if(k<=0)Chant.renderSubtitle(this.sub,man.segments[i].text,Chant.audioNote(man));Chant.highlight(this.sub,k)};
+   chant.onChar=(i,k)=>{if(!current())return;if(k<0)Chant.renderSubtitle(this.sub,man.segments[i].text,Chant.audioNote(man));Chant.highlight(this.sub,k)};
    chant.onEnd=()=>{if(current()&&this.state==='sitting')this.scheduleChant(chant,2500)};
-   Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man,true));this.showReady();
+   Chant.renderSubtitle(this.sub,man.segments[0].text,Chant.audioNote(man));this.showReady();
   }catch(e){if(!current())return;this.man=null;this._chantLoadState='error';this.showReady()}}
  onBtn(id){
   if(id==='sutra'&&this.state==='ready'){const i=SUTRAS.findIndex(s=>s.id===this.sutra);this.sutra=SUTRAS[(i+1)%SUTRAS.length].id;Store.set('zen_sutra_'+this.lesson,this.sutra);this.loadChant()}
@@ -55,7 +56,7 @@ class ZenScene extends Phaser.Scene{
   if(id==='breath'){this.breathOn=!this.breathOn;Store.set('zen_breath',this.breathOn);Game.ui.mgBtns(this.state==='sitting'?this.sitBtns():this.readyBtns());if(!this.breathOn){this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('')}}
   if(id==='sit'&&this.state==='ready')this.sitDown();
   if(id==='rise'&&this.state==='sitting')this.rise();
-  if(id==='again'&&this.state==='done'){this.state='ready';this.stand.setVisible(true).setAlpha(1).setY(this.sy-6);this.cushion.setVisible(true);this.sit.setVisible(false);this.showReady()}}
+  if(id==='again'&&this.state==='done'){this.state='ready';this.stand.setVisible(true).setAlpha(1).setY(this.sy-6);this.cushion.setVisible(true);this.sit.setVisible(false);if(this.man)Chant.renderSubtitle(this.sub,this.man.segments[0].text,Chant.audioNote(this.man));this.showReady()}}
  scheduleChant(chant,delay){const session=this._chantSession;
   this.time.delayedCall(delay,()=>{
    if(!this._chantClosed&&this.state==='sitting'&&this._chantSession===session&&this._chantLoadState==='ready'&&this.chant===chant)chant.play(0)

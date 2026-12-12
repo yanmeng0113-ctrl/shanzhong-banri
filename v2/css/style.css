@@ -490,4 +490,10 @@ body{height:100vh;height:100dvh}
 
 .mapZoom{position:static;align-self:flex-end;margin:0 0 5px}
 
+@media (orientation:portrait) and (max-height:700px){
+ #map .mapGuide,#map .mapZoom{flex-shrink:0}
+ #mapSelection{flex-shrink:1;min-height:68px}
+ .mapViewport{min-height:108px}
+}
+
 #trip .trip-card p{clear:both}
