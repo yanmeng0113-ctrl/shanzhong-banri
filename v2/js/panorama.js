@@ -54,12 +54,16 @@
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
   updateLocks(){locks.forEach(item=>{const b=document.getElementById(item.id==='hut'?'mapLockHut':'mapLockField'),remaining=HomeAccess.remaining(item.id,Robe.days),status=remaining?'再登录 '+remaining+' 天':'已解锁 · 家园入口';b.textContent=(remaining?'🔒 ':'')+item.title+' · '+status;b.setAttribute('aria-label',item.title+'，'+status)});const future=document.getElementById('mapFuture'),summary=future?.querySelector?.('summary');if(summary){const left=locks.filter(item=>HomeAccess.remaining(item.id,Robe.days)>0).length;summary.textContent=left===2?'以后可去 · 家园与田':left?'家园与田 · 还有待解锁去处':'家园与田 · 均已解锁'}},
   cancelGesture(){this.pointers.clear();this.gesture=null},
-  reset(redraw=true){this.zoom=1;this.ox=0;this.oy=0;this.cancelGesture();if(redraw)this.draw()},
+  syncZoom(){
+   document.getElementById('mapZoomOut').disabled=this.zoom<=1;
+   document.getElementById('mapZoomIn').disabled=this.zoom>=4;
+  },
+  reset(redraw=true){this.zoom=1;this.ox=0;this.oy=0;this.cancelGesture();this.syncZoom();if(redraw)this.draw()},
   point(e){const r=this.cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}},
   base(){return Math.min(this.cv.clientWidth/W,this.cv.clientHeight/H)*.95},
   origin(){const s=this.base()*this.zoom;return{x:(this.cv.clientWidth-W*s)/2+this.ox,y:(this.cv.clientHeight-H*s)/2+this.oy,s}},
   zoomAt(f,x,y){const old=this.origin(),next=Math.max(1,Math.min(4,this.zoom*f));if(next===this.zoom)return;
-   const wx=(x-old.x)/old.s,wy=(y-old.y)/old.s;this.zoom=next;
+   const wx=(x-old.x)/old.s,wy=(y-old.y)/old.s;this.zoom=next;this.syncZoom();
    const o=this.origin();this.ox+=x-(o.x+wx*o.s);this.oy+=y-(o.y+wy*o.s);this.clamp();this.draw()},
   clamp(){const b=this.base()*this.zoom;const maxX=Math.max(0,(W*b-this.cv.clientWidth)/2+this.cv.clientWidth*.35),maxY=Math.max(0,(H*b-this.cv.clientHeight)/2+this.cv.clientHeight*.35);
    this.ox=Math.max(-maxX,Math.min(maxX,this.ox));this.oy=Math.max(-maxY,Math.min(maxY,this.oy))},

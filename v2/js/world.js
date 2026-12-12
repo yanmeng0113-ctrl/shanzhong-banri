@@ -39,7 +39,11 @@ class WorldScene extends Phaser.Scene{
   const sp=this.spawn||M.spawn;this.face=sp.face||'up';
   this.shadow=this.add.ellipse(sp.x,sp.y,18,6,0x2b1d16,.28);
   this.hero=this.physics.add.sprite(sp.x,sp.y,'hero',4).setOrigin(.5,45/48);
-  this.hero.body.setSize(14,8).setOffset(17,37);this.hero.setCollideWorldBounds(true);
+  // Arcade 的 size / offset 使用源帧像素；脚底在世界中始终占 14 × 8。
+  const density=(this.hero.frame?.realWidth||48)/48;
+  this.hero.setScale(1/density);
+  this.hero.body.setSize(14*density,8*density,false).setOffset(17*density,37*density);
+  this.hero.setCollideWorldBounds(true);
   this.physics.add.collider(this.hero,this.walls);
   this.hero.anims.play('idle-'+this.face);
   // 场景道具与 NPC（NPC 自带一个小碰撞块和对话热点）
@@ -56,11 +60,15 @@ class WorldScene extends Phaser.Scene{
   // 落叶：从树冠里一片片飘下，左右摆动、翻转，落地后淡出
   this.falling=[];this.leafT=800;
   this.hots=[...M.hotspots];this.npcs={};
+  const npcSize={npc_monk:[21,43],npc_master:[26,46],npc_daozhang:[19,46]};
   (M.npcs||[]).forEach(n=>{const d=Dialog.NPC[n.id];const sp=this.add.image(n.x,n.y,d.tex).setOrigin(.5,1).setDepth(n.y);this.npcs[n.id]=sp;
    this.add.ellipse(n.x,n.y-1,d.cat?16:16,5,0x2b1d16,.25).setDepth(n.y-1);
    const z=this.add.zone(n.x,n.y-3,d.cat?14:14,7);this.physics.add.existing(z,true);this.walls.add(z);
    if(d.cat){this.time.addEvent({delay:5200,loop:true,callback:()=>{const lie=sp.texture.key==='cat_sit';sp.setTexture(lie?'cat_lie':'cat_sit')}})}
-   else this.tweens.add({targets:sp,scaleY:1.03,duration:900+Math.random()*300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+   else{
+    if(npcSize[d.tex]){sp.setDisplaySize(...npcSize[d.tex]);sp.texture?.setFilter?.(Phaser.Textures.FilterMode.LINEAR)}
+    this.tweens.add({targets:sp,scaleY:sp.scaleY*1.03,duration:900+Math.random()*300,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+   }
    this.hots.push({id:'npc_'+n.id,x:n.x-22,y:n.y-14,w:44,h:30,label:d.cat?'摸摸'+d.name:'和'+d.name+'说话',npc:n.id})});
   // 寻路使用与物理碰撞同一批矩形；人物脚下小碰撞块也计入。
   this.navMap={w:M.w,h:M.h,blocks:[...M.blocks,...(M.npcs||[]).map(n=>[n.x-7,n.y-6.5,14,7])]};
@@ -68,6 +76,8 @@ class WorldScene extends Phaser.Scene{
    const safe=WorldPath.find(this.navMap,{x:this.hero.x,y:this.hero.y},{x:this.hero.x,y:this.hero.y});
    if(safe.recovered)this.hero.body.reset(safe.start.x,safe.start.y);
   }
+  // setScale 和 reset 要在第一帧寻路或异步加载取锚点之前同步。
+  this.hero.body.updateFromGameObject?.();
   if(this.mapId==='foot'){
    // 家园入口用独立石径与门楼前景，对齐原热点；不增加碰撞，不改底图。
    this.footHomePath=this.add.image(0,0,'foot_home_path').setOrigin(0).setDepth(1);
@@ -250,7 +260,7 @@ class WorldScene extends Phaser.Scene{
   const h=this.hero,route=WorldPath.find(this.navMap,{x:h.x,y:h.y},{x,y},options);
   this.target=null;this._navProgress=null;this._selectedHot=null;
   if(!route.points.length){Game.ui.toast('那里过不去',3200,this._navToastScope);return false}
-  if(route.recovered){h.body.reset(route.start.x,route.start.y);h.setVelocity(0,0)}
+  if(route.recovered){h.body.reset(route.start.x,route.start.y);h.body.updateFromGameObject?.();h.setVelocity(0,0)}
   const points=route.points.slice(),first=points.shift();
   this.target={...first,path:points,reached:route.reached,after,guideToken:options.guideToken,onFailure:options.onFailure};this.ring(x,y);return route.reached;
  }
@@ -372,5 +382,8 @@ class WorldScene extends Phaser.Scene{
   // 庆贺只作用于光效，移动角色碰撞体会让加载中的活动误判为玩家离开。
   Sfx.chime();Game.setRobe(last,true);
  }
- robeTween(from,to){const o={t:0};this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.easeInOut',onUpdate:()=>this.robe.apply(from,to,o.t)})}
+ robeTween(from,to){
+  // 快速连换时，仅由最后一次选择更新同一张角色图集。
+  this._robeTween?.stop();
+  const o={t:0};this._robeTween=this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.easeInOut',onUpdate:()=>this.robe.apply(from,to,o.t)})}
 }

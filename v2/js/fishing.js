@@ -30,7 +30,7 @@ class FishingScene extends Phaser.Scene{
   const cam=this.cameras.main;cam.setBounds(0,0,480,856);this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   cam.centerOn(110,630);cam.fadeIn(300,20,24,20);
   new Robe.RobeTex(this,'hero_src','hero_mask','hero');
-  this.hero=this.add.sprite(128,646,'hero',10).setOrigin(.5,45/48).setDepth(646); // 左向待机：坐在木台边
+  this.hero=this.add.sprite(128,646,'hero',10).setOrigin(.5,45/48).setDisplaySize(48,48).setDepth(646); // 左向待机：坐在木台边
   this.add.ellipse(128,645,18,6,0x2b1d16,.28).setDepth(645);
   this.line=this.add.graphics().setDepth(700);
   this.bob=this.add.container(0,0).setDepth(701).setVisible(false);

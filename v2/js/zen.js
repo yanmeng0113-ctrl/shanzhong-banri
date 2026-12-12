@@ -17,8 +17,9 @@ class ZenScene extends Phaser.Scene{
   new Robe.RobeTex(this,'hero_src','hero_mask','hero');
   this.shadow=this.add.ellipse(this.sx,this.sy-2,34,8,0x1a120c,.35);
   this.cushion=this.add.image(this.sx,this.sy,'spr_cushion').setOrigin(.5,1);
-  this.stand=this.add.image(this.sx,this.sy-6,'hero',22).setOrigin(.5,45/48);
-  this.sit=this.add.image(this.sx,this.sy,'hero_sit',1).setOrigin(.5,1).setVisible(false);
+  this.stand=this.add.image(this.sx,this.sy-6,'hero',22).setOrigin(.5,45/48).setDisplaySize(48,48);
+  this.sit=this.add.image(this.sx,this.sy,'hero_sit',1).setOrigin(.5,1).setDisplaySize(32,42).setVisible(false);
+  this.standScale=this.stand.scaleX;this.sitScale=this.sit.scaleX;
   // 呼吸光圈
   this.ring=this.add.circle(this.sx,this.sy-22,18).setStrokeStyle(1.5,0xffe9bf,.7).setVisible(false);
   this.ringGlow=this.add.circle(this.sx,this.sy-22,18,0xffe9bf,.08).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
@@ -63,13 +64,13 @@ class ZenScene extends Phaser.Scene{
   })}
  sitDown(){const state=this._chantLoadState;if(this.state!=='ready'||(state!=='ready'&&state!=='error'))return;
   this.state='sitting';this._chantSession={};Sfx.soft();Game.ui.mgBtns(this.sitBtns());
-  this.tweens.add({targets:this.stand,y:this.sy+2,scaleY:.86,alpha:0,duration:420,ease:'Quad.easeIn',onComplete:()=>{this.stand.setVisible(false).setScale(1);this.cushion.setVisible(false);
-   this.sit.setVisible(true).setScale(1.06,.92);this.tweens.add({targets:this.sit,scaleX:1,scaleY:1,duration:260,ease:'Back.easeOut'})}});
+  this.tweens.add({targets:this.stand,y:this.sy+2,scaleY:this.standScale*.86,alpha:0,duration:420,ease:'Quad.easeIn',onComplete:()=>{this.stand.setVisible(false).setScale(this.standScale);this.cushion.setVisible(false);
+   this.sit.setVisible(true).setScale(this.sitScale*1.06,this.sitScale*.92);this.tweens.add({targets:this.sit,scaleX:this.sitScale,scaleY:this.sitScale,duration:260,ease:'Back.easeOut'})}});
   this.elapsed=0;this.saved=0;Sit.beginSession(this);this.t0=this.time.now;
   if(state==='ready'){const chant=this.chant;chant.setMuted(Sfx.muted);this.scheduleChant(chant,900)}}
  commit(){Sit.commitSession(this,'zen')}
  rise(){this.state='done';this.commit();if(this._chantLoadState==='ready')this.chant.stop();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');Sfx.bowl();
-  this.tweens.add({targets:this.sit,scaleY:1.05,duration:200,yoyo:true});
+  this.tweens.add({targets:this.sit,scaleY:this.sitScale*1.05,duration:200,yoyo:true});
   Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=Math.round(this.elapsed);
   const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('zen',{quiet:true});
   Game.ui.result({ok,why:ok?'静坐满了一分钟':'这次坐了 '+Sit.fmt(this.saved)+'，满一分钟会记入今日小事',got:['本次 '+Sit.fmt(this.saved),'累计 '+Sit.fmt(Sit.total())],taskId:'zen'})}
@@ -79,7 +80,7 @@ class ZenScene extends Phaser.Scene{
   if(this.state!=='sitting')return;
   if(Sit.advanceSession(this,s*(this.fast?60:1),'zen')+1e-8>=60)Tasks.hit('zen');
   Sit.updateHud(this,this.elapsed,'静坐中 ');
-  {const B=Breath.cycle(this.elapsed),inh=B.inh,e=B.e,r=16+e*22;this.breathE=e;this.sit.setScale(1+e*.015,1+e*.04);
+  {const B=Breath.cycle(this.elapsed),inh=B.inh,e=B.e,r=16+e*22;this.breathE=e;this.sit.setScale(this.sitScale*(1+e*.015),this.sitScale*(1+e*.04));
   if(this.breathOn){
    this.ring.setVisible(true).setRadius(r).setStrokeStyle(1.5,0xffe9bf,.35+.45*e);this.ringGlow.setVisible(true).setRadius(r).setAlpha(.04+.08*e);
    const label=inh?'吸 ……':'呼 ……';if(this.breathTxt.text!==label)this.breathTxt.setText(label);

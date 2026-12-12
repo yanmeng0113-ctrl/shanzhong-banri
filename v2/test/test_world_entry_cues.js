@@ -91,7 +91,7 @@ test('existing gate depth uses the foot baseline and does not change the walkabl
 });
 test('master marker retains the actual foot anchor and allows the existing breathing scale',()=>{
  const png=fs.readFileSync(path.join(__dirname,'../assets/spr/master.png'));
- assert.equal(png.readUInt32BE(16),26);assert.equal(png.readUInt32BE(20),46);
+ assert.equal(png.readUInt32BE(16),78);assert.equal(png.readUInt32BE(20),138);
  const c=context(),{w}=createHarness(c);w.init({map:'east'});w.create();
  const n=w.npcs.master,b=w.marks.find(m=>m.s.npc==='master').bang;
  assert.equal(n.originX,.5);assert.equal(n.originY,1);assert.equal(n.y,352);

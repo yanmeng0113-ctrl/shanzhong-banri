@@ -531,7 +531,7 @@ class TrailScene extends Phaser.Scene{
   if(!this.textures.exists('trail_mist'))load.spritesheet('trail_mist','assets/trail/mist_sheet.png',{frameWidth:64,frameHeight:64});
   if(!this.textures.exists('trail_frog'))load.spritesheet('trail_frog','assets/trail/frog_sheet.png',{frameWidth:64,frameHeight:64});
   if(!this.textures.exists('trail_boss'))load.spritesheet('trail_boss','assets/trail/mossbeast_sheet.png',{frameWidth:112,frameHeight:96});
-  if(!this.textures.exists('hero')&&!this.textures.exists('hero_src'))load.spritesheet('trail_hero','assets/hero_sheet.png',{frameWidth:48,frameHeight:48});
+  if(!this.textures.exists('hero')&&!this.textures.exists('hero_src'))load.image('hero_src','assets/hero_sheet.png');
  }
  create(){
   this.state=Trail.create(0,{prep:true,dev:Trail.devEnabled()});
@@ -540,10 +540,16 @@ class TrailScene extends Phaser.Scene{
   this.add.image(0,0,'trail_map').setOrigin(0,0).setDepth(0);
   const cam=this.cameras.main;cam.setBounds(0,0,W,H);cam.setRoundPixels(true);
   this.fit();this.scale.on('resize',this.fit,this);
-  this._mkAnims();
-  const heroKey=this.textures.exists('hero')?'hero':(this.textures.exists('trail_hero')?'trail_hero':'hero');
+  // 单独进入林间小径时没有换色纹理，用原图的六列四行切帧，避免污染世界动画。
+  const heroKey=this.textures.exists('hero')?'hero':'trail_hero';
+  if(!this.textures.exists(heroKey)){
+   const src=this.textures.get('hero_src').getSourceImage();
+   this.textures.addSpriteSheet(heroKey,src,{frameWidth:src.width/6,frameHeight:src.height/4});
+  }
+  this._walkPrefix=heroKey==='hero'?'walk-':'trail-walk-';
+  this._mkAnims(heroKey);
   this.hero=this.add.sprite(this.state.player.x,this.state.player.y,heroKey,0).setDepth(20);
-  this.hero.setOrigin(0.5,0.9375);
+  this.hero.setOrigin(0.5,0.9375).setDisplaySize(48,48);
   this.cameras.main.startFollow(this.hero,true,.12,.12);
   this.foes=this.add.group();
   this.marks=this.add.graphics().setDepth(12);
@@ -562,7 +568,7 @@ class TrailScene extends Phaser.Scene{
   this._hookPause();
   this._flash=this.add.rectangle(W/2,H/2,W,H,0xffffff,0).setDepth(80).setScrollFactor(0);
  }
- _mkAnims(){
+ _mkAnims(heroKey){
   const mk=(key,sheet,start,n,rate)=>{
    if(this.anims.exists(key))return;
    const frames=this.anims.generateFrameNumbers(sheet,{start,end:start+n-1});
@@ -584,10 +590,9 @@ class TrailScene extends Phaser.Scene{
    mk('boss-tele-rocks','trail_boss',16,4,6);mk('boss-atk-rocks','trail_boss',20,4,8);
    mk('boss-hurt','trail_boss',24,3,6);mk('boss-down','trail_boss',27,4,6);
   }
-  if((this.textures.exists('hero')||this.textures.exists('trail_hero'))&&!this.anims.exists('walk-down')){
-   const key=this.textures.exists('hero')?'hero':'trail_hero';
+  if(!this.anims.exists(this._walkPrefix+'down')){
    ['down','left','right','up'].forEach((d,r)=>{
-    this.anims.create({key:'walk-'+d,frames:[0,1,2,3].map(i=>({key,frame:r*6+i})),frameRate:8,repeat:-1});
+    this.anims.create({key:this._walkPrefix+d,frames:[0,1,2,3].map(i=>({key:heroKey,frame:r*6+i})),frameRate:8,repeat:-1});
    });
   }
  }
@@ -996,7 +1001,7 @@ _keysAxis(){
   if(ev.includes('defeat')||ev.includes('victory'))this._maybeEnd();
   const p=this.state.player;
   if(this.hero)this.hero.setPosition(p.x,p.y);
-  if(this.hero&&this.anims.exists('walk-'+p.facing))this.hero.anims.play('walk-'+p.facing,true);
+  if(this.hero&&this.anims.exists(this._walkPrefix+p.facing))this.hero.anims.play(this._walkPrefix+p.facing,true);
   this._syncFoes(false);this._drawMarks();
   if(ev.includes('hit')||ev.includes('hurt')||ev.includes('begin')||ev.includes('wave')||this._uiAt!==Math.floor((this.state.time||0)/250)){
    this._uiAt=Math.floor((this.state.time||0)/250);this._refreshUi();

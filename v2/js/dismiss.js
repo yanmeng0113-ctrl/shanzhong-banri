@@ -3,10 +3,10 @@
 (function(){
 const $=id=>document.getElementById(id);
 const shown=id=>{const el=$(id);return !!el&&!el.classList.contains('hidden')};
-// 自上而下，对应层叠顺序：离开确认 > 札记／结果／签 > 今日小事 > 操作提示 > 道观引导 > 地图／山中记。
+// 首访提示会自行消失，不应先于正在操作的面板消耗 Esc。
 const LAYERS=[
  ['exitConfirm','#exitCancel'],['journal','#journalClose'],['result','#resClose'],['slip','#slipClose'],['qian','#qianClose'],
- ['trip','#tripSkip'],['coach','#coachOk'],['daoGuide','#daoSkip'],['map','[data-close="map"]'],['bag','[data-close="bag"]']
+ ['trip','#tripSkip'],['daoGuide','#daoSkip'],['map','[data-close="map"]'],['bag','[data-close="bag"]'],['coach','#coachOk']
 ];
 function dismiss(){
  if(!window.Game||!window.Game.started||shown('login'))return false;

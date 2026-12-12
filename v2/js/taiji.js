@@ -8,9 +8,10 @@ class TaijiScene extends Phaser.Scene{
   this.add.image(0,0,'map_dao').setOrigin(0);
   this.cx=211;this.cy=410;
   const sh=(x)=>this.add.ellipse(x,455,22,7,0x2b1d16,.3);sh(182);sh(240);
-  this.dao=this.add.sprite(182,456,'daozhang',0).setOrigin(.5,54/56);
+  this.dao=this.add.sprite(182,456,'daozhang',0).setOrigin(.5,54/56).setDisplaySize(56,56);
+  this.dao.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   this.robe=new Robe.RobeTex(this,'lian_src','lian_mask','hero_lian',{fw:56,fh:56,n:5,cols:5});this.robe.apply(Robe.cur,Robe.cur,1);
-  this.hero=this.add.sprite(240,456,'hero_lian',0).setOrigin(.5,54/56);
+  this.hero=this.add.sprite(240,456,'hero_lian',0).setOrigin(.5,54/56).setDisplaySize(56,56);
   this.fx=this.add.graphics().setDepth(50);
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.cleanup()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');

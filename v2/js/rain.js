@@ -18,7 +18,8 @@ class RainScene extends Phaser.Scene{
    this.tweens.add({targets:lamp,alpha:.07,scale:.75,duration:1750,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   }
   this.sx=160;this.sy=182;this.add.ellipse(this.sx,this.sy-2,30,7,0x10160f,.35);
-  this.hero=this.add.image(this.sx,this.sy,'hero_sit',0).setOrigin(.5,1).setDepth(10);
+  this.hero=this.add.image(this.sx,this.sy,'hero_sit',0).setOrigin(.5,1).setDisplaySize(32,42).setDepth(10);
+  this.sitScale=this.hero.scaleX;
   // 雨
   this.g=this.add.graphics().setDepth(40);this.rip=this.add.graphics().setDepth(5);
   this.drops=[];for(let i=0;i<170;i++)this.drops.push(this.newDrop(true));
@@ -77,7 +78,7 @@ class RainScene extends Phaser.Scene{
   if(Math.random()<s*6){const p=this.puddles[Math.floor(Math.random()*this.puddles.length)];this.ripples.push({x:p[0]+(Math.random()-.5)*p[2],y:p[1]+(Math.random()-.5)*p[2]*.4,r:1,max:p[2]*.8+Math.random()*3})}
   const rg=this.rip;rg.clear();this.ripples=this.ripples.filter(r=>{r.r+=s*9;const a=1-r.r/r.max;if(a<=0)return false;rg.lineStyle(1,0xcfe0e4,.55*a);rg.strokeEllipse(r.x,r.y,r.r*2,r.r*.9);return true});
   // 呼吸起伏：静坐时按「吸 4 秒、呼 6 秒」（与禅堂光圈同一节律），未开始时放慢
-  {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600);this.breathE=B.e;this.hero.setScale(1+B.e*.015,1+B.e*(this.state==='sitting'?.04:.015))}
+  {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600);this.breathE=B.e;this.hero.setScale(this.sitScale*(1+B.e*.015),this.sitScale*(1+B.e*(this.state==='sitting'?.04:.015)))}
   if(this.state!=='sitting')return;
   if(Sit.advanceSession(this,s*(this.fast?60:1),'rain')+1e-8>=60)Tasks.hit('rain');
   if(this.target){const left=this.target-this.elapsed;if(left<=0)this.end(true);else Sit.updateHud(this,left,'静坐中 · 还剩 ','',this.soundNote())}

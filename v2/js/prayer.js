@@ -56,7 +56,10 @@ const PrayerPanel=(()=>{
   const status=make('p','','prayer-status');status.setAttribute('role','status');
   const panel=make('div','','prayer-actions'), current=make('p','','prayer-current');
   const btn=(text,handler)=>{const b=make('button',text);b.type='button';b.onclick=handler;return b};
-  const candle=btn('点一盏烛',()=>{if(!canAct()||lit)return;const r=Prayer.record(id,'candles');if(!r.ok){tell(r.reason);return}lit=true;Sfx.soft?.();onCandle(true);draw();tell(paper?'点一下或上滑，送出这张纸。':'烛火已点亮。')});
+  const candle=btn('点一盏烛',()=>{if(!canAct()||lit)return;const r=Prayer.record(id,'candles');if(!r.ok){tell(r.reason);return}
+   const focused=document.activeElement===candle;
+   lit=true;Sfx.soft?.();onCandle(true);draw();tell(paper?'点一下或上滑，送出这张纸。':'烛火已点亮。');
+   if(paper&&focused)burn.focus({preventScroll:true})});
   const edit=btn('换一位',()=>{if(!active()||busy)return;set(null);name.focus()});
   const secondary=make('div','','prayer-secondary'),more=extras.map(({label,run,show})=>{const b=btn(label,()=>{if(active()&&!disposed&&!busy)run()});secondary.append(b);return {b,show}});
   const ledger=make('details','','prayer-ledger'), sum=make('summary','本机祈福记录'), list=make('ul');ledger.append(sum,list);
@@ -66,6 +69,7 @@ const PrayerPanel=(()=>{
   const hearth=make('div','','prayer-hearth prayer-stage-hearth');hearth.setAttribute('aria-hidden','true');hearth.append(make('span','','prayer-stage-candle'),fire);
   const burn=btn('',()=>send());burn.className='prayer-sheet-control';burn.setAttribute('aria-label','向上滑入炉 · 或点此送纸');
   const sheetArt=make('span','','prayer-paper-icon'),sheetGuide=make('span','','prayer-sheet-guide');sheetArt.setAttribute('aria-hidden','true');sheetArt.append(make('i'),make('i'),make('i'));burn.append(sheetArt,sheetGuide);
+  sheetGuide.id='prayerSheetGuide';burn.setAttribute('aria-describedby',sheetGuide.id);
   let id=null,lit=false,busy=false,gesture=null,suppress=false,timer=null,disposed=false,kind='plain',burnAt=0,burnRemaining=0,receipt=null,quietTimer=null;
   const canAct=()=>!disposed&&id!==null&&active()&&!ledger.open;
   function disarm(){gesture=null}
@@ -83,7 +87,7 @@ const PrayerPanel=(()=>{
   function empty(){return !name.value.trim()}
   function syncSubmit(){submit.disabled=empty()}
   name.addEventListener('input',()=>{syncSubmit();if(name.value.trim())nameError()});
-  name.addEventListener('keydown',e=>{if(e.key==='Enter'&&empty()){e.preventDefault();nameError('请先写下名字或称呼。')}});
+  name.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&empty()){e.preventDefault();nameError('请先写下名字或称呼。')}});
   function draw(){
    syncSubmit();
    const people=Prayer.list();
@@ -91,16 +95,20 @@ const PrayerPanel=(()=>{
    form.hidden=!!p;panel.hidden=!p;
    if(!p){const greeting=make('option','选一位已有对象');greeting.value='';recent.replaceChildren(greeting);for(const q of people||[]){const o=make('option',q.name+'（'+Prayer.rel[q.relation]+'）');o.value=String(q.id);recent.append(o)}recent.hidden=!(people?.length)}
    if(p)current.textContent=paper?'为 '+p.name+'（'+Prayer.rel[p.relation]+'）祈愿':'为 '+p.name+'（'+Prayer.rel[p.relation]+'）祈福 · '+row(p);
-   candle.disabled=lit;candle.textContent=lit?(paper?'烛火亮着':'烛火已点亮'):'点一盏烛';root.classList.toggle('prayer-lit',lit);if(paper)hearth.classList.toggle('prayer-lit',lit);
+   const reading=!!ledger.open;
+   candle.disabled=lit||reading;candle.textContent=lit?(paper?'烛火亮着':'烛火已点亮'):reading?'收起记录后点烛':'点一盏烛';root.classList.toggle('prayer-lit',lit);if(paper)hearth.classList.toggle('prayer-lit',lit);
    if(paper){
     const left=Prayer.left();if(!busy&&!left?.[kind])kind='plain';
-    cards.forEach(({k,b,qty})=>{b.disabled=busy||k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+(k==='cloud'?' 件':' 张'):'今日用尽')});burn.disabled=!lit||busy;burn.dataset.kind=kind;burn.classList.toggle('is-sending',busy);sheetGuide.textContent=busy?'入炉中':lit?'送纸':'点烛后送纸';edit.disabled=busy;
+    cards.forEach(({k,b,qty})=>{b.disabled=busy||reading||k!=='plain'&&!left?.[k];b.setAttribute('aria-pressed',String(k===kind));qty.textContent=k==='plain'?'不限量':(left?.[k]?'剩 '+left[k]+(k==='cloud'?' 件':' 张'):'今日用尽')});
+    burn.disabled=!lit||busy||reading;burn.dataset.kind=kind;burn.classList.toggle('is-sending',busy);
+    sheetGuide.textContent=busy?'入炉中':reading?'请收起记录':lit?'送纸':'点烛后送纸';
+    edit.disabled=busy;
    }
    for(const {b,show} of more){b.hidden=!!show&&!show();b.disabled=busy}
    secondary.hidden=!more.some(({b})=>!b.hidden);
    if(ledger.open){list.replaceChildren();if(people?.length)for(const q of people)list.append(make('li',q.name+'（'+Prayer.rel[q.relation]+'）：'+row(q)+' · 点烛 '+q.candles+' 盏'));else list.append(make('li',people?'暂无记录':'记录暂不可读'))}
   }
-  function set(next){nameError();clearTimeout(timer);clearTimeout(quietTimer);receipt=null;timer=null;id=next;lit=false;busy=false;gesture=null;suppress=false;fire.classList.remove('offered');onSelection(id);onCandle(false);draw();tell(next?(paper?'为'+(Prayer.list()?.find(p=>p.id===next)?.name||'这位对象')+'点一盏烛。':'可先点一盏烛，再轻敲木鱼。'):paper?'':'使用称呼即可，记录只在当前浏览器。')}
+  function set(next){nameError();ledger.open=false;clearTimeout(timer);clearTimeout(quietTimer);receipt=null;timer=null;id=next;lit=false;busy=false;gesture=null;suppress=false;fire.classList.remove('offered');onSelection(id);onCandle(false);draw();tell(next?(paper?'为'+(Prayer.list()?.find(p=>p.id===next)?.name||'这位对象')+'点一盏烛。':'可先点一盏烛，再轻敲木鱼。'):paper?'':'使用称呼即可，记录只在当前浏览器。')}
   function send(sheet=kind,from=null){if(suppress||busy||!lit||!canAct())return;const r=Prayer.record(id,'papers',sheet);if(!r.ok){tell(r.reason);draw();return}
    kind=sheet;busy=true;receipt={name:r.p.name,kind:sheet};fire.dataset.kind=sheet;
    const f=fire.getBoundingClientRect?.(),c=sheetArt.getBoundingClientRect?.();
@@ -131,7 +139,12 @@ const PrayerPanel=(()=>{
   let resize=null;
   const align=()=>{const card=root.getBoundingClientRect?.(),screen=host.getBoundingClientRect?.();if(card&&screen){const a=stageAnchor?.(),near=card.left<=screen.left+screen.width/2&&card.right>=screen.left+screen.width/2;hearth.style.left=a?(a.x-screen.left)+'px':'50%';hearth.style.top=(a?Math.max(78,Math.min(a.y-screen.top-48,near?card.top-screen.top-60:screen.height-76)):Math.max(84,card.top-screen.top-76))+'px'}};
   if(paper){host.append(hearth);align();if(typeof ResizeObserver==='function'){resize=new ResizeObserver(align);resize.observe(root);resize.observe(host)}}
-  root.addEventListener('pointerdown',e=>e.stopPropagation());root.addEventListener('keydown',e=>e.stopPropagation());
+  root.addEventListener('pointerdown',e=>e.stopPropagation());
+  root.addEventListener('keydown',e=>{
+   e.stopPropagation();
+   // 确认称呼、点烛会移动焦点。按住回车时不能顺带点烛或扣掉下一张纸。
+   if(e.repeat&&!e.isComposing&&e.keyCode!==229&&(e.key==='Enter'||(e.key===' '&&e.target.tagName==='BUTTON')))e.preventDefault();
+  });
   set(null);
   return {get subject(){return canAct()?id:null},draw,tell,needsSubject(t){if(id===null&&!ledger.open){nameError(t)}else if(ledger.open)tell('先收起本机祈福记录，再继续。')},mountHint:()=>name.focus(),close(){disposed=true;clearTimeout(timer);clearTimeout(quietTimer);window.removeEventListener('blur',disarm);document.removeEventListener('visibilitychange',onVisibility);viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);host.style?.removeProperty('--keyboard-inset');resize?.disconnect();hearth.remove();root.remove()}};
  }

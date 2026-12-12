@@ -8,6 +8,8 @@
 
 ## 画面与声音
 
+- 访客的五种造型和三位山中人物由 OpenAI 图像生成工具辅助重绘。服饰、行走及练功动作通过分帧绘制和调色制作。
+
 - 人物和场景包含 Agnes 辅助生成、手工调整和程序绘制的像素画。
 - 开场山景、家园、东院、静室、林下小径、佛堂、禅堂、丹房、祈愿亭和竹林雨亭由 OpenAI 图像生成工具辅助绘制。
 - 竹林雨声选自 Ylmir 的 [Rain (loopable)](https://opengameart.org/content/rain-loopable) 第三段，采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。

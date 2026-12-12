@@ -27,7 +27,7 @@ const activityAssets=id=>{
  if(id==='fishing'||id==='sweep')files.push(mapAssets('court')[0]);
  if(id==='herb'||id==='taiji')files.push(mapAssets('dao')[0]);
  if(id==='fishing')FISH.forEach(f=>files.push({key:'fish_'+f.id,url:'assets/fish/fish_'+f.id+'.png'}));
- if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:56,frameHeight:56}});
+ if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:168,frameHeight:168}});
  const props={hut:['fern_pot','xianglu'],field:['d_shrub','d_rocks','d_grass','d_fern','d_flower_w','d_flower_p','p_basket'],muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion','xianglu','fern_pot'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
  files.push(...propAssets(props.map(k=>'spr_'+k)));
  if(id==='herb'||id==='field')files.push(...gardenAssets());
@@ -190,7 +190,8 @@ const Game={
   room(kind){$('mg').classList.toggle('hall-room',kind==='hall')},
   mgInfo(t){$('mgInfo').textContent=t},
   mgBtns(list){const r=$('mgBtnRow');if(!r)return;list=list||[];
-    const keep=new Set(list.map(b=>b.id));
+    const previous=document.activeElement,keep=new Set(list.map(b=>b.id));
+    const hadFocus=previous?.parentElement===r;
     Array.from(r.children).forEach(e=>{if(!keep.has(e.dataset&&e.dataset.id))r.removeChild(e)});
     list.forEach((b,i)=>{
       let e=null;for(const c of Array.from(r.children)){if(c.dataset&&c.dataset.id===b.id){e=c;break}}
@@ -198,9 +199,12 @@ const Game={
       e.onclick=ev=>{if(e._skipClick){e._skipClick=false;ev.stopPropagation();return}ev.stopPropagation();Sfx.ui();Game.ui.onMgBtn&&Game.ui.onMgBtn(b.id)};
       if(e.textContent!==b.label)e.textContent=b.label;
       e.className=b.ghost?'ghost'+(b.on?' on':''):'';
+      if(typeof b.on==='boolean')e.setAttribute?.('aria-pressed',String(b.on));else e.removeAttribute?.('aria-pressed');
       if(b.className)e.classList.add(...String(b.className).split(/\s+/).filter(Boolean));
       const cur=r.children[i];if(cur!==e)r.insertBefore(e,cur||null);
-    })},
+    });
+    // 同一活动切换阶段时按钮会被替换，例如「开始静坐」变成「起身」。
+    if(hadFocus&&document.activeElement!==previous)(r.querySelector('button:not([disabled])')||$('mgMap')).focus({preventScroll:true})},
   mgClose(){if($('mg').dataset)delete $('mg').dataset.activity;$('mg').classList.add('hidden');$('subtitle').replaceChildren();const tip=$('activityTip');if(tip){tip.textContent='';tip.classList.add('hidden')}Game.ui.onMgBtn=null;$('hud').classList.remove('hidden')},
  },
  enter(mode){
@@ -377,7 +381,12 @@ const Game={
  renderBag(){const un=Robe.unlocked();$('robeSub').textContent='累计登录 '+Robe.days+' 天'+(Store.P.has('days')?'（测试 ?days='+Robe.days+'）':'')+' · 登录满指定天数解锁新袍色';
   const L=$('robeList');L.replaceChildren();Robe.TIERS.forEach(t=>{const ok=un.includes(t),cur=Robe.cur.id===t.id;const d=document.createElement('div');d.className='sw'+(ok?'':' lock')+(cur?' cur':'');d.dataset.id=t.id;
    GameHTML.into(d).value='<span class="chip" style="background:'+Robe.chipColor(t)+'">'+(ok?'':'🔒')+'</span><span class="nm">'+t.name+'</span><span class="cd">'+(ok?(cur?'穿着中':'点击换上'):'累计登录 '+t.days+' 天解锁<br>还差 '+(t.days-Robe.days)+' 天')+'</span>';
-   d.setAttribute('role','button');d.tabIndex=0;d.onclick=()=>{if(!ok){Game.ui.toast('再登录 '+(t.days-Robe.days)+' 天解锁「'+t.name+'」');return}if(!cur){Sfx.ui();Game.setRobe(t,true)}};d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)d.click()}});L.appendChild(d)});
+   d.setAttribute('role','button');d.setAttribute('aria-pressed',String(cur));d.tabIndex=0;
+   d.onclick=()=>{if(!ok){Game.ui.toast('再登录 '+(t.days-Robe.days)+' 天解锁「'+t.name+'」');return}
+    if(cur)return;
+    const focused=document.activeElement===d;Sfx.ui();Game.setRobe(t,true);
+    if(focused)L.querySelector('.sw.cur')?.focus({preventScroll:true})};
+   d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)d.click()}});L.appendChild(d)});
   Game.refreshFish();Game.renderTasks();Dao.renderTab();Slips.renderBook()},
  renderTasks(view=Tasks.dailyView()){const L=view.tasks,n=L.filter(t=>t.done).length;Game._taskViewDate=Tasks.today();Game._taskViewVerified=view.verified;$('taskSub').textContent=Game._taskViewDate+(view.verified?' · 今日小事 '+n+'/3 · 每天按日期换新':' · 今日小事待存档恢复后确认');const summary=typeof Sit.summary==='function'?Sit.summary():{total:Sit.total(),by:Sit.by()},by=summary.by;
   const history=summary.unassigned?' · 未分地点的历史记录 '+Sit.fmt(summary.unassigned):summary.excess?' · 分地点记录比累计多 '+Sit.fmt(summary.excess)+'（旧记录差异，保留原值）':'';
@@ -460,16 +469,29 @@ $('btnBag').onclick=()=>{Sfx.ui();$('map').classList.add('hidden');Game._mapOpen
  if(!Dao.xiu&&!$('bag').classList.contains('hidden'))Dao.loadStars().then(ok=>{if(ok&&!$('bag').classList.contains('hidden'))Dao.renderTab()})};
 $('lookOpen').onclick=()=>{Sfx.ui();$('lookTools').classList.remove('hidden');Look.open('bag',true)};
 $('lookPicker').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
-// 离开确认优先；札记的常驻静音/离开控件也纳入其键盘焦点范围。
+// 常用操作在山中记之后、其余面板之前。按 DOM 顺序收拢焦点，选角仍由它自己的监听器处理。
+const topPanel=()=>['exitConfirm','lookPicker','map','trip','journal','result','slip','qian','daoGuide','bag'].map($).find(el=>!el.classList.contains('hidden'));
+const panelEntry={bag:'.tabs button.on',result:'#resClose',slip:'#slipClose',qian:'#qianClose',daoGuide:'#daoNext'};
+function restorePanelFocus(worldButton='btnMap'){
+ requestAnimationFrame(()=>{
+  if(topPanel()||Game.ui.blocked(true))return;
+  const active=document.activeElement;
+  if(active!==document.body&&active?.getClientRects().length)return;
+  const target=Game.mg?($('mgBtnRow').querySelector('button:not([disabled])')||$('mgMap')):$(worldButton);
+  target.focus({preventScroll:true});
+ });
+}
 document.addEventListener('keydown',e=>{
  if(e.key!=='Tab')return;
- const modal=['exitConfirm','map','trip','journal'].map($).find(el=>!el.classList.contains('hidden'));
- if(!modal)return;
- const controls=modal===$('journal')?[...$('overlayControls').querySelectorAll('button:not([disabled])')]:[];
- const list=[...controls,...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),summary,[href],[tabindex]:not([tabindex="-1"])')]
-  .filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
+ const modal=topPanel();
+ if(!modal||modal.id==='lookPicker')return;
+ const scope=[modal];
+ if(modal.id==='bag')scope.push($('overlayControls'));
+ else if(modal.id==='journal'||panelEntry[modal.id])scope.unshift($('overlayControls'));
+ const list=scope.flatMap(el=>[...el.querySelectorAll('button,input,select,textarea,summary,[href],[tabindex]')])
+  .filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
  if(!list.length){e.preventDefault();return}
- const first=list[0],last=list[list.length-1],active=document.activeElement,inside=modal.contains(active)||controls.includes(active);
+ const first=list[0],last=list[list.length-1],active=document.activeElement,inside=list.includes(active);
  if(e.shiftKey?(active===first||!inside):(active===last||!inside)){
   e.preventDefault();e.stopPropagation();(e.shiftKey?last:first).focus();
  }
@@ -489,13 +511,21 @@ const syncOverlayControls=()=>{const visible=id=>!$(id).classList.contains('hidd
  $('hud').querySelector('.btns').classList.toggle('ui-underlay',upper);
  $('mgControls').classList.toggle('ui-underlay',upper);
   for(const id of ['worldActions','mini']){$(id).classList.toggle('ui-underlay',upper);$(id).inert=upper}
- $('mg').inert=map||confirming;
+ $('mg').inert=upper;
  $('map').inert=confirming;
  $('mapControls').classList.toggle('ui-underlay',confirming||trip||look||overlay);
  $('trip').querySelector('.trip-tools').classList.toggle('ui-underlay',confirming);
  $('lookTools').classList.toggle('ui-underlay',confirming);
 };
-const overlayObserver=new MutationObserver(()=>{syncOverlayControls();Game.queueJournal()});['login','bag','map','lookPicker','trip','exitConfirm','qian','slip','result','journal','daoGuide','coach','dlg'].forEach(id=>overlayObserver.observe($(id),{attributes:true,attributeFilter:['class']}));
+const overlayObserver=new MutationObserver(records=>{
+ syncOverlayControls();
+ const panel=topPanel();
+ if(panel&&panelEntry[panel.id]&&records.some(r=>r.target===panel)&&!panel.contains(document.activeElement)){
+  panel.querySelector(panelEntry[panel.id])?.focus({preventScroll:true});
+ }
+ Game.queueJournal();
+});
+['login','bag','map','lookPicker','trip','exitConfirm','qian','slip','result','journal','daoGuide','coach','dlg'].forEach(id=>overlayObserver.observe($(id),{attributes:true,attributeFilter:['class']}));
 window.addEventListener('journal-pending',()=>Game.queueJournal());
 $('journalClose').onclick=e=>{e.stopPropagation();Sfx.ui();Game.closeJournal()};
 $('journal').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -504,13 +534,25 @@ $('tripSkip').onclick=()=>{Sfx.ui();Game.closeTrip()};
 $('tripMute').onclick=()=>Sfx.setMuted(!Sfx.muted);$('tripExit').onclick=()=>Game.requestExit();$('exitMute').onclick=()=>Sfx.setMuted(!Sfx.muted);
 $('exitCancel').onclick=()=>Game.cancelExit();$('exitAccept').onclick=()=>Game.exit();
 $('coachOk').onclick=e=>{e.stopPropagation();Sfx.ui();Game.coachDone()};
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='map')Game.closeMap();else $(b.dataset.close).classList.add('hidden')});
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['robe','fish','task','dao','slip','save'].forEach(t=>$('tab-'+t).classList.toggle('hidden',b.dataset.tab!==t))});
-$('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('qian')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.close==='map'){Game.closeMap();return}
+ $(b.dataset.close).classList.add('hidden');
+ restorePanelFocus('btnBag');
+});
+const bagTabs=document.querySelectorAll('#bag .tabs button');
+bagTabs.forEach(b=>{
+ b.setAttribute('aria-controls','tab-'+b.dataset.tab);
+ b.setAttribute('aria-pressed',String(b.classList.contains('on')));
+ b.onclick=()=>bagTabs.forEach(x=>{
+  x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));
+  $('tab-'+x.dataset.tab).classList.toggle('hidden',x!==b);
+ });
+});
+$('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('qian');restorePanelFocus()};
 $('qian').addEventListener('pointerdown',e=>e.stopPropagation());
-$('slipClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('slip')};
+$('slipClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('slip');restorePanelFocus()};
 $('slip').addEventListener('pointerdown',e=>e.stopPropagation());
-$('resClose').onclick=e=>{e.stopPropagation();Sfx.ui();const leave=Game._resultLeave;Game.ui.closeResult();if(leave)Game.endMinigame()};
+$('resClose').onclick=e=>{e.stopPropagation();Sfx.ui();const leave=Game._resultLeave;Game.ui.closeResult();if(leave)Game.endMinigame();restorePanelFocus()};
 $('result').addEventListener('pointerdown',e=>e.stopPropagation());
 $('daoGuide').addEventListener('pointerdown',e=>e.stopPropagation());
 $('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();Dialog.next()});

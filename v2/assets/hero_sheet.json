@@ -1,7 +1,7 @@
 {
  "image": "hero_sheet.png",
- "frameWidth": 48,
- "frameHeight": 48,
+ "frameWidth": 144,
+ "frameHeight": 144,
  "columns": 6,
  "rows": 4,
  "origin": {

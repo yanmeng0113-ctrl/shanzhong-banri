@@ -138,7 +138,7 @@
     <div id="lookTools" class="hidden"><button id="lookMute" type="button">静音</button><button id="lookExit" type="button">离开</button></div>
     <h2 id="lookTitle">选择访客形象</h2>
     <p>以后可以在「山中记」里更换。</p>
-    <div class="look-preview"><canvas id="lookPreview" width="48" height="48" aria-label="所选形象预览"></canvas><div><div id="lookPreviewLabel" aria-live="polite">请选择访客形象</div><div id="lookDirections" class="look-directions" aria-label="预览方向"><button type="button" data-row="0">正面</button><button type="button" data-row="1">侧面</button><button type="button" data-row="3">背面</button></div></div></div>
+    <div class="look-preview"><canvas id="lookPreview" width="144" height="144" aria-label="所选形象预览"></canvas><div><div id="lookPreviewLabel" aria-live="polite">请选择访客形象</div><div id="lookDirections" class="look-directions" aria-label="预览方向"><button type="button" data-row="0">正面</button><button type="button" data-row="1">侧面</button><button type="button" data-row="3">背面</button></div></div></div>
     <div id="lookChoices" class="look-choices"></div>
     <div class="look-skin-label">肤色</div><div id="lookSkins" class="look-skins"></div>
     <div class="look-actions"><button id="lookSkip" type="button" class="hidden">跳过，保留原貌</button><button id="lookCancel" type="button" class="hidden">取消</button><button id="lookConfirm" type="button" disabled>选好了</button></div>
@@ -159,6 +159,7 @@
 })();
 </script>
 <script src="js/ui-safety.js"></script>
+<script src="js/button-feedback.js"></script>
 <script src="lib/phaser.min.js"></script>
 <script>if(!window.Phaser)window.__reportScriptLoadFailure();</script>
 <script src="js/store.js"></script>

@@ -1,4 +1,4 @@
-// 袍色系统：累计登录天数解锁；只重映射袍子的 6 个色阶（掩码 hero_robe_mask.png），描边、阴影、皮肤、腰带、行囊不变。
+// 袍色按登录天数解锁。掩码的红、绿通道分别记录各访客的衣料和肤色范围。
 (function(){
 const TIERS=[
  {id:'cream',name:'米白',days:1,hex:null},
@@ -15,24 +15,74 @@ function mapColor(rgb,tier){if(!tier.hex)return rgb;const[th,ts,tl]=rgb2hsl(hex2
   return hsl2rgb([th,Math.min(1,ts*(0.8+0.5*(1-l))),Math.max(.1,Math.min(.93,l*(tl/BASE_L)))])}
 class RobeTex{
  constructor(scene,srcKey,maskKey,outKey,fr){
-  fr=fr||{fw:48,fh:48,n:24,cols:6};RobeTex._shared=RobeTex._shared||{};
-  if(scene.textures.exists(outKey)&&RobeTex._shared[outKey]){Object.assign(this,RobeTex._shared[outKey]);return}
-  const src=scene.textures.get(srcKey).getSourceImage(),mask=scene.textures.get(maskKey).getSourceImage();
-  this.scene=scene;this.srcKey=srcKey;
-  this.w=src.width;this.h=src.height;const c=document.createElement('canvas');c.width=this.w;c.height=this.h;const g=c.getContext('2d');
-  g.drawImage(src,0,0);this.orig=g.getImageData(0,0,this.w,this.h);g.clearRect(0,0,this.w,this.h);g.drawImage(mask,0,0);
-  const md=g.getImageData(0,0,this.w,this.h).data;this.mask=md;this.idx=[];for(let i=0;i<md.length;i+=4)if(md[i+3]>0)this.idx.push(i);
-  this.cache={};this.tex=scene.textures.createCanvas(outKey,this.w,this.h);
-  for(let f=0;f<fr.n;f++)this.tex.add(f,0,(f%fr.cols)*fr.fw,Math.floor(f/fr.cols)*fr.fh,fr.fw,fr.fh);
+  const textures=scene.textures;
+  RobeTex._shared=RobeTex._shared||Object.create(null);
+  const shared=RobeTex._shared[outKey];
+  // 同一张纹理只维护一份外观与调色状态，不保留已退出的场景。
+  if(shared&&textures.exists(outKey)&&textures.get(outKey)===shared.tex)return shared;
+  this.textures=textures;this.srcKey=srcKey;
+  const src=textures.get(srcKey).getSourceImage(),mask=textures.get(maskKey).getSourceImage();
+  this.w=src.width;this.h=src.height;
+  const {n,cols}=fr||{n:24,cols:6},fw=this.w/cols,fh=this.h/Math.ceil(n/cols);
+  this.tex=textures.createCanvas(outKey,this.w,this.h);
+  // 只对缩小显示的人物纹理采样，地图、道具仍保持像素边缘。
+  this.tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  for(let f=0;f<n;f++)this.tex.add(f,0,(f%cols)*fw,Math.floor(f/cols)*fh,fw,fh);
+  const g=this.tex.context;
+  g.drawImage(mask,0,0);this.mask=g.getImageData(0,0,this.w,this.h).data;
+  g.clearRect(0,0,this.w,this.h);
   this.lookSig=null;RobeTex._shared[outKey]=this;
  }
- setLook(){const look=Look.current()||Look.original,sig=look.id+':'+look.skin;if(sig===this.lookSig)return;
-  const source=this.scene.textures.get(Look.sourceKey(this.srcKey,look)).getSourceImage();
-  const c=document.createElement('canvas');c.width=this.w;c.height=this.h;const g=c.getContext('2d');g.drawImage(source,0,0);
-  this.orig=Look.tintSkin(g.getImageData(0,0,this.w,this.h),this.mask,look.skin);this.cache={};this.lookSig=sig}
- colorsFor(t){if(this.cache[t.id])return this.cache[t.id];const o=this.orig.data,out=new Uint8ClampedArray(this.idx.length*3);this.idx.forEach((i,k)=>out.set(mapColor([o[i],o[i+1],o[i+2]],t),k*3));return this.cache[t.id]=out}
- apply(from,to,t){this.setLook();const a=this.colorsFor(from),b=this.colorsFor(to),img=new ImageData(new Uint8ClampedArray(this.orig.data),this.w,this.h),d=img.data;
-  this.idx.forEach((i,k)=>{for(let j=0;j<3;j++)d[i+j]=Math.round(a[k*3+j]+(b[k*3+j]-a[k*3+j])*t)});this.tex.context.putImageData(img,0,0);this.tex.refresh()}
+ setLook(){
+  const look=Look.current()||Look.original,sig=look.id+':'+look.skin;
+  if(sig===this.lookSig)return;
+  const source=this.textures.get(Look.sourceKey(this.srcKey,look)).getSourceImage();
+  const g=this.tex.context,md=this.mask,bit=Look.bitFor(look.id);
+  g.clearRect(0,0,this.w,this.h);g.drawImage(source,0,0);
+  this.orig=Look.tintSkin(g.getImageData(0,0,this.w,this.h),md,look.skin,look.id);
+  const d=this.orig.data;
+  // Phaser 已为 CanvasTexture 分配 ImageData。换形象时才复制底图，渐变只改衣料。
+  this.tex.imageData.data.set(d);
+  let count=0;
+  for(let i=0;i<md.length;i+=4)if(md[i]&bit)count++;
+  this.idx=new Uint32Array(count);this.colorOffsets=new Uint32Array(count);
+  const offsets=new Map();this.palette=[];
+  for(let i=0,k=0;i<md.length;i+=4){
+   if(!(md[i]&bit))continue;
+   const rgb=(d[i]<<16)|(d[i+1]<<8)|d[i+2];
+   let offset=offsets.get(rgb);
+   if(offset===undefined){
+    offset=this.palette.length*3;offsets.set(rgb,offset);
+    this.palette.push([d[i],d[i+1],d[i+2]]);
+   }
+   this.idx[k]=i;this.colorOffsets[k++]=offset;
+  }
+  this.cache=Object.create(null);this.colors=new Uint8ClampedArray(this.palette.length*3);
+  this.lookSig=sig;this.painted=false;
+ }
+ colorsFor(t){
+  if(this.cache[t.id])return this.cache[t.id];
+  const out=new Uint8ClampedArray(this.colors.length);
+  this.palette.forEach((rgb,k)=>out.set(mapColor(rgb,t),k*3));
+  return this.cache[t.id]=out;
+ }
+ apply(from,to,t){
+  this.setLook();
+  const a=this.colorsFor(t===1?to:from),b=t===0?a:this.colorsFor(to),colors=this.colors;
+  // 只在调色板上插值。相邻帧四舍五入后同色时无需重写和上传整张图集。
+  let changed=!this.painted;
+  for(let j=0;j<colors.length;j++){
+   const v=Math.round(a[j]+(b[j]-a[j])*t);
+   if(colors[j]!==v){colors[j]=v;changed=true}
+  }
+  if(!changed)return;
+  const img=this.tex.imageData,d=img.data;
+  for(let k=0;k<this.idx.length;k++){
+   const i=this.idx[k],j=this.colorOffsets[k];
+   d[i]=colors[j];d[i+1]=colors[j+1];d[i+2]=colors[j+2];
+  }
+  this.tex.context.putImageData(img,0,0);this.tex.refresh();this.painted=true;
+ }
 }
 const Robe={TIERS,mapColor,hex2rgb,RobeTex,
  days:1,cur:TIERS[0],

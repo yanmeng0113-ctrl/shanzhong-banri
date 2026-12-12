@@ -273,7 +273,6 @@ button{font-family:inherit;cursor:pointer}
 #daoNext{background:#e9b36a;color:#2b1d16;border:0;border-radius:999px;padding:6px 14px}
 .mapPl .mpA{display:flex;flex-wrap:wrap;gap:4px}
 button.mpAct{background:#3a2c22;color:#ffd896;border:1px solid #8a6f52;border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer}
-button.mpAct:hover{background:#e9b36a;color:#2b1d16}
 span.mpAct.dim{font-size:12px;color:#a99d84;padding:3px 6px}
 #fishRule{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 52px);z-index:15;font-size:12px;color:#fff3d6;background:#1d231dcc;border:1px solid #8a6f52;border-radius:999px;padding:4px 12px;pointer-events:none;max-width:90vw;text-align:center}
 #fishRule.hidden{display:none}
@@ -584,8 +583,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 .autumn i:nth-child(5){left:30%;animation-delay:-16s;animation-duration:21s}
 @keyframes drift-leaf{0%{transform:translate(0,-1vh) rotate(0)}30%{transform:translate(7vw,35vh) rotate(135deg)}55%{transform:translate(2vw,57vh) rotate(210deg)}80%{transform:translate(11vw,81vh) rotate(420deg)}100%{transform:translate(8vw,110vh) rotate(500deg)}}
 @media(prefers-reduced-motion:reduce){.autumn{display:none}#act{animation:none}}
-@media(hover:hover){:is(#login,#lookPicker,#trip) button:not(:disabled):hover{filter:brightness(.94);border-color:#6a935e}}
-:is(#login,#lookPicker,#trip) button:not(:disabled):active{transform:translateY(1px)}
+@media(hover:hover) and (pointer:fine){:is(#login,#lookPicker,#trip) button:not(:disabled):hover{filter:brightness(.94);border-color:#6a935e}}
 /* 在竖屏为山门留出上半幅。恢复存档和弹出键盘均可滚动。 */
 @media(max-aspect-ratio:1/1),(max-width:580px){
  #login{flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(12px + env(safe-area-inset-top)) 12px clamp(12px,4dvh,40px);background-size:cover,cover;background-position:center,24% 0}
@@ -615,16 +613,19 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #login #suggestNick{min-height:46px;white-space:nowrap;padding:6px 11px;color:#214d42;border-color:#ac9d74;background:#eae3c7a6}
 #login .nickname-row:has(input:not(:placeholder-shown)) #suggestNick{background:transparent}
 #lookPicker{padding-top:max(12px,env(safe-area-inset-top));background:#102d25a8;backdrop-filter:blur(4px)}
-#lookPicker .look-card{padding:22px;max-height:100%;overscroll-behavior:contain}
+#lookPicker .look-card{--look-space:calc(100dvh - var(--foot) - max(12px,env(safe-area-inset-top)));--look-size:144px;--look-thumb:60px;padding:22px;max-height:100%;overscroll-behavior:contain}
 #lookPicker .look-card h2,#tripTitle{font:600 22px/1.5 var(--song);color:#163d34;letter-spacing:.06em}
 #lookPicker .look-card p,#trip .trip-card p{color:#69593d;font-size:13px}
 #lookTools{float:right}
-#lookPicker .look-preview{clear:both;gap:8px;border-radius:4px;border:1px solid #c1b48e;background:linear-gradient(112deg,#d2dbc1cb,#eee5c8),url("../assets/cloud-rest.webp") center 45%/cover}
-#lookPicker .look-preview canvas{width:104px;height:104px;filter:drop-shadow(0 4px 1px #31380b33)}
+#lookTools:not(.hidden)~p{display:none}
+#lookPicker .look-preview{clear:both;justify-content:center;gap:8px;border-radius:4px;border:1px solid #c1b48e;background:linear-gradient(112deg,#d2dbc1cb,#eee5c8),url("../assets/cloud-rest.webp") center 45%/cover}
+#lookPicker .look-preview canvas{image-rendering:auto;width:var(--look-size);height:var(--look-size);filter:drop-shadow(0 4px 1px #31380b33)}
 #lookPicker #lookPreviewLabel{color:#173f34;font:600 16px/1.3 var(--song)}
-#lookPicker .look-directions button{padding:6px 10px;min-height:38px}
+#lookPicker .look-directions button{padding:6px 10px;min-height:42px}
 #lookPicker .look-choice{padding:3px 6px;gap:2px;min-height:66px}
-#lookPicker .look-choice canvas{width:54px;height:54px}
+#lookPicker [data-look-id=original]{grid-column:1/-1;justify-content:center}
+/* 缩略图小于原帧，允许浏览器缩采样，避免发簪和衣纹丢失。 */
+#lookPicker .look-choice canvas{width:var(--look-thumb);height:var(--look-thumb);image-rendering:auto}
 #lookPicker .look-skin-label{color:#314336}
 #lookPicker .look-skins button{flex:1;white-space:nowrap;padding:6px 4px}
 #lookSkins button:before{content:"";display:inline-block;vertical-align:-2px;width:14px;height:14px;background:#f2cc9b;border:1px solid #71492c80;border-radius:50%;margin-right:6px}
@@ -655,38 +656,53 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #tripTasks [data-done=yes]:after{width:6px;height:12px;border-width:0 2px 2px 0}
 #trip #tripSkip{min-height:46px}
 #coachTxt{background:#113d33ed;border:1px solid #d1b47691;border-radius:5px;font-size:13px;white-space:normal;text-align:center}
-@media(max-width:400px),(max-height:635px){
- #lookPicker .look-card{padding:16px}
- #lookPicker .look-choice{font-size:13px;min-height:54px}
- #lookPicker .look-choice canvas{width:42px;height:42px}
- #lookPicker .look-preview canvas{width:76px;height:76px}
+@media(max-width:420px),(max-height:735px){
+ #lookPicker .look-card{--look-thumb:48px;padding:16px}
+ #lookPicker .look-choice{font-size:13px;min-height:54px;padding:2px 4px}
+ #lookPicker .look-preview{padding:4px 6px}
+ #lookPicker .look-preview canvas{margin-inline:-8px}
  #lookPicker .look-directions button{padding:4px 7px;font-size:13px}
  #lookPicker #lookCancel{padding:6px 11px}
+}
+@media(max-height:735px){
+ #lookPicker .look-card{--look-size:clamp(96px,calc(var(--look-space) - 412px),144px)}
+ #lookPicker .look-preview{margin-bottom:7px}
+ #lookPicker .look-actions{margin-top:8px}
+ #lookPicker .look-skin-label{margin-top:6px}
+}
+@media(max-width:400px),(max-height:635px){
  #trip .trip-card{padding:16px}
+}
+@media(max-width:353px),(max-height:620px) and (orientation:portrait){
+ #lookPicker .look-card{--look-size:clamp(92px,calc(var(--look-space) - 375px),120px);--look-thumb:44px;padding:12px}
+ #lookPicker .look-card h2{font-size:20px}
+ #lookPicker .look-choice{font-size:12px;min-height:48px;padding:1px 2px}
+ #lookPicker .look-directions button{padding:4px 6px;min-height:38px}
+ #lookPicker .look-skins button{font-size:13px}
+ #lookPicker #lookConfirm{font-size:15px}
+ #lookPicker .look-skin-label{float:left;line-height:42px;margin:0 5px 0 0}
+ #lookPicker .look-skins{margin-top:7px}
 }
 @media(max-width:353px){
  #login .card{padding-inline:17px}
- #lookPicker .look-preview{padding:5px}
- #lookPicker .look-preview canvas{width:64px;height:64px}
- #lookPicker .look-choice{padding:4px 1px;font-size:12px}
- #lookPicker .look-choice canvas{width:35px;height:35px}
- #lookPicker .look-skins button{font-size:13px}
- #lookPicker #lookConfirm{font-size:15px}
  #tripTitle{font-size:18px}
  #tripTasks button{font-size:13px;padding:6px 9px}
 }
 @media(orientation:landscape) and (max-height:540px){
  #login #suggestNick{min-height:40px;padding:4px 7px;font-size:13px}
- #lookPicker{padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
- #lookPicker .look-card{width:min(100%,630px);padding:12px 15px;display:grid;grid-template-columns:36% 1fr;gap:5px 12px}
- #lookPicker #lookTools{grid-column:1;grid-row:1;justify-content:flex-start;margin:0}
- #lookPicker h2{grid-column:1;grid-row:2;font-size:18px!important}
+ #lookPicker{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
+ #lookPicker .look-card{--look-size:clamp(96px,calc(100dvh - var(--foot) - 193px),144px);--look-thumb:52px;width:min(100%,630px);padding:12px 15px;display:grid;grid-template-columns:minmax(150px,36%) 1fr;gap:5px 12px}
+ #lookPicker #lookTools{grid-column:1;grid-row:1;justify-content:center;margin:0}
+ #lookPicker .look-card h2{grid-column:1;grid-row:2;text-align:center;font-size:18px;margin:0}
+ #lookPicker #lookTools.hidden~h2{grid-row:1/3;align-self:center}
  #lookPicker .look-card p,#lookPicker .look-skin-label{display:none}
- #lookPicker .look-preview{grid-column:1;grid-row:3/6;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0;gap:0;margin:0}
- #lookPicker .look-preview canvas{height:74px;width:74px}
+ #lookPicker .look-preview{grid-column:1;grid-row:3/6;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 0 4px;gap:0;margin:0}
  #lookPicker .look-directions{justify-content:center}
  #lookPicker .look-directions button{font-size:12px;padding:5px 6px}
  #lookChoices{grid-column:2;grid-row:1/4;gap:4px}
+ #lookPicker [data-look-id=original]{grid-column:1;grid-row:1/3;--look-thumb:66px}
+ #lookTools:not(.hidden)~#lookChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #lookTools:not(.hidden)~#lookChoices .look-choice{flex-direction:column;justify-content:center;line-height:1.25;gap:0;padding:1px}
  #lookPicker .look-choice{min-height:48px;font-size:12px}
  #lookSkins{grid-column:2;grid-row:4}
  #lookPicker .look-actions{grid-column:2;grid-row:5;margin:0}
@@ -698,6 +714,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  #tripTasks button,#trip #tripSkip{font-size:13px;padding-block:4px;min-height:36px}
  #trip #tripSkip{margin-top:5px}
  #coach:has(+#trip:not(.hidden)){visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:375px){
+ #lookPicker .look-card{--look-size:clamp(92px,calc(100dvh - var(--foot) - 159px),124px);--look-thumb:clamp(40px,calc(50dvh - 110px),48px);padding-block:10px;gap:3px 8px}
+ #lookPicker #lookPreviewLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #lookPicker .look-directions button,#lookPicker .look-skins button,#lookPicker .look-actions button{min-height:36px}
+ #lookPicker #lookConfirm{min-height:40px}
 }
 /* 可用高度很小时，左列放标题和静音，右列放路线；保留随便走走按钮。 */
 @media(orientation:landscape) and (max-height:340px){
@@ -865,11 +887,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
   outline-offset:2px;
   box-shadow:0 0 0 5px #172e25;
 }
-@media (hover:hover){
+@media (hover:hover) and (pointer:fine){
   #hud .btns button:hover,#mgTop button:hover,#overlayControls button:hover{box-shadow:inset 0 0 0 1px #ffeac38c,inset 0 0 0 40px #f8edc616}
   #act:hover{filter:brightness(1.12)}
 }
-#hud .btns button:active,#mgTop button:active,#overlayControls button:active,#act:active{box-shadow:inset 0 0 0 44px #e8c16a3b}
 @media(min-width:721px){
   #hud #btnMute,#mgTop #mgMute,#overlayControls #overlayMute{min-width:105px}
 }
@@ -921,7 +942,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  linear-gradient(118deg,#fbf3df,var(--rice) 65%,#ebdbb9);
  background-repeat:no-repeat;box-shadow:inset 0 0 0 4px #fff8, inset 0 0 0 5px #b5945d69,0 14px 48px #0c201b70;
 }
-:is(#bag,#map,#qian,#slip,#result,#journal,#exitConfirm,#daoGuide) :is(button,[role=button],summary,textarea):focus-visible{outline:2px solid #983b27;outline-offset:-2px}
+:is(#bag,#map,#qian,#slip,#result,#journal,#exitConfirm,#daoGuide) :is(button,[role=button],summary,textarea):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 :is(#bag,#map,#exitConfirm,#daoGuide) button,#map .mapActivities button,#mapControls button,#bag .tabs button,#bag .save-actions button{
  min-height:38px;background:#fff9e885;border:1px solid #ab9468;border-radius:5px;color:var(--inkstone);font-size:14px
 }
@@ -1056,7 +1077,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #dlgName{background:var(--pine);color:#fff6dd;border:1px solid var(--brass);border-radius:4px;font:700 16px/1.55 var(--book)}
 #dlgMore{color:var(--pine)}
 @media(prefers-reduced-motion:reduce){#dlgMore,#qianText span,#slipText span{animation:none}}
-@media(hover:hover){
+@media(hover:hover) and (pointer:fine){
  :is(#map,#bag,#exitConfirm,#journal,#qian,#slip,#result,#daoGuide) :is(button:not(:disabled),.sw:not(.lock)):hover{filter:brightness(.93);box-shadow:inset 0 0 0 1px var(--brass)}
 }
 #map .mapPreview{display:none}
@@ -1118,7 +1139,6 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #mg :is(#mgBtnRow,#mgPick,#copyPaper,.taiji-pad,.prayer-panel) :is(button,summary):focus-visible{
   outline:2px solid #ffebae;outline-offset:2px;box-shadow:0 0 0 5px #143529;
 }
-#mg :is(#mgBtnRow,#mgPick,#copyPaper,.taiji-pad) :is(button,.pk):active{filter:brightness(1.17)}
 #mg #mgBtnRow button:only-child{min-width:112px}
 #mgPick .pk{min-height:42px}
 #mgPick .pk small,#mgPick.danPick .pk.dis small{font-size:12px;color:#e2ddc8}
@@ -1262,4 +1282,47 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #bag:has(#saveCode:focus){
   max-height:calc(100dvh - var(--bag-bottom) - max(env(safe-area-inset-top),var(--entry-top,0px)) - max(16px,68px - var(--entry-keyboard,0px)));
   grid-template-rows:auto auto minmax(106px,1fr);overflow-y:auto;padding-block:6px
+}
+
+/* 山中按键：按下即落印，松手淡出。外框、原有居中和点击范围都不移动。 */
+:where(button,summary,[role="button"]){
+ --press-edge:#ffdd98;--press-wash:#eec47442;
+ --press-shadow:inset 0 0 0 2px var(--press-edge),inset 0 3px 7px #0d261d52,inset 0 0 0 72px var(--press-wash);
+ --focus-edge:#ffe2a4;
+ cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+ transition:box-shadow 115ms ease-out,filter 115ms ease-out,border-color 115ms ease-out;
+}
+:where(#login,#lookPicker,#trip,#map,#bag,#exitConfirm,#result,#journal,#qian,#slip,#daoGuide) :where(button,summary,[role="button"]){
+ --press-edge:#aa7939;--press-wash:#cc954435;--focus-edge:currentColor;
+}
+:is(button,summary,[role="button"]):is(:disabled,[aria-disabled=true]){cursor:not-allowed}
+:where(button:disabled,[role="button"][aria-disabled=true]){opacity:.6}
+#map .mpGo:disabled{background:#e1d7bd;border-color:#bbae8f;color:#64583d;opacity:1}
+@media (hover:hover) and (pointer:fine){
+ :where(button,summary,[role="button"]):not(:disabled,[aria-disabled=true],.lock):hover{
+  box-shadow:inset 0 0 0 1px var(--press-edge),inset 0 0 0 72px var(--press-wash)
+ }
+}
+:where(button,summary,[role="button"])[data-press]:not(:disabled,[aria-disabled=true]){
+ /* 只在按压期间覆盖各面板的浮雕。 */
+ box-shadow:var(--press-shadow)!important;transition-duration:0ms;
+}
+:is(button,summary,[role="button"]):focus-visible{
+ outline:2px solid var(--focus-edge);outline-offset:-3px;
+}
+@media (prefers-reduced-motion:reduce){
+ :where(button,summary,[role="button"]){transition:none}
+}
+@media (forced-colors:active){
+ :is(button,summary,[role="button"]):is([data-press],:focus-visible){
+  outline:2px solid Highlight!important;outline-offset:-3px!important;
+ }
+}
+
+/* 靠近可互动的建筑时，提示留在操作键下方的空白区。面板内的提示仍在顶端。 */
+#hud:not(.hidden) ~ #worldActions:has(> :not(.hidden)) ~ #bag.hidden ~ #toast:not(.underGuide){
+ top:auto;bottom:calc(var(--foot) + 58px);
+}
+#hud:not(.hidden) ~ #worldActions:has(> :not(.hidden)) ~ #bag.hidden ~ #toast.on + #assetStatus{
+ top:calc(144px + env(safe-area-inset-top));bottom:auto;
 }
