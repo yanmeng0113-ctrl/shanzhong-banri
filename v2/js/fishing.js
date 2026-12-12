@@ -8,6 +8,21 @@ const FISH=[
 ];
 // 鱼的图标改用 Agnes 像素风透明底精灵；未解锁显示剪影
 function fishImg(f,dim){const i=document.createElement('img');i.src='assets/fish/fish_'+f.id+(dim?'_sil':'')+'.png';i.alt=dim?'未解锁':f.name;i.className='fishimg';i.onload=()=>{i.style.width=Math.min(84,i.naturalWidth*2)+'px'};return i}
+
+function saveFishToBook(id,size){
+ const record=Store.read('fishbook');
+ if(!record.ok)return null;
+ const book=record.found?record.value:{};
+ if(!book||typeof book!=='object'||Array.isArray(book))return null;
+ const valid=Object.values(book).every(entry=>entry&&Number.isSafeInteger(entry.n)&&entry.n>=0&&
+  Number.isSafeInteger(entry.max)&&entry.max>=0);
+ if(!valid)return null;
+ const previous=book[id]||{n:0,max:0};
+ if(!Number.isSafeInteger(previous.n+1))return null;
+ const updated={...book,[id]:{...previous,n:previous.n+1,max:Math.max(size,previous.max)}};
+ if(!Store.set('fishbook',updated))return null;
+ return {isNew:previous.n===0,species:FISH.filter(fish=>updated[fish.id]?.n>0).length};
+}
 class FishingScene extends Phaser.Scene{
  constructor(){super('Fishing')}
  create(){
@@ -39,7 +54,7 @@ class FishingScene extends Phaser.Scene{
   this.keySpace=this.input.keyboard.addKey('SPACE');
   this.keySpace.on('down',()=>{if(this.state==='reel')this.holding=true;else if(this.state==='bite')this.hook();else if(this.state==='idle')this.cast()});
   this.keySpace.on('up',()=>this.holding=false);
-  Game.ui.onMgBtn=id=>{if(id==='cast')this.cast();if(id==='hook')this.hook();if(id==='again')this.reset()};
+  Game.ui.onMgBtn=id=>{if(id==='cast')this.cast();if(id==='hook')this.hook();if(id==='again')this.reset();if(id==='record')this.recordCatch()};
   window.__fishing=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height;this.cameras.main.setZoom(Math.max(W/480,Math.min(W/240,H/300)))}
@@ -84,19 +99,36 @@ class FishingScene extends Phaser.Scene{
   Game.ui.mgInfo('按住屏幕让绿框上浮，松开下沉——罩住鱼');Game.ui.mgBtns([])}
  reset(){this.state='idle';this.bob.setVisible(false);this.line.clear();this.hero.setFrame(10);this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';if(this._bt)this._bt.remove(false);if(this.nibble)this.nibble.remove();if(this._prebite)this._prebite.remove(false);
   Game.ui.mgInfo('规则：浮漂下沉后 6 秒内点「起竿」，按住或松开让绿框罩住鱼');Game.ui.mgBtns([{id:'cast',label:'抛竿'}])}
- land(){this.state='done';this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';Sfx.catchJingle();
-  const f=this.fish,size=Math.round(f.min+Math.random()*(f.max-f.min));const book=Store.get('fishbook',{});const e=book[f.id]||{n:0,max:0};const isNew=!e.n;e.n++;e.max=Math.max(e.max,size);book[f.id]=e;Store.set('fishbook',book);Tasks.trackActivity('fish',1);
+ land(){
+  if(this.state!=='reel')return;
+  this.state='unrecorded';
+  this.catchSize=Math.round(this.fish.min+Math.random()*(this.fish.max-this.fish.min));
+  this.catchDate=Tasks.today();
+  this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';
   this.bob.setVisible(false);this.line.clear();
+  this.recordCatch();
+ }
+ recordCatch(){
+  if(this.state!=='unrecorded')return;
+  const f=this.fish,size=this.catchSize;
+  const saved=saveFishToBook(f.id,size);
+  if(!saved){
+   Game.ui.mgInfo('钓到了'+f.name+'（'+size+' cm），图鉴暂时无法保存。可以在这里重试，离开活动会放走这条鱼。');
+   Game.ui.mgBtns([{id:'record',label:'重试记录这条鱼'}]);
+   return;
+  }
+  const {isNew,species}=saved;
+  this.state='done';Sfx.catchJingle();Tasks.trackActivity('fish',1,this.catchDate);
   // 鱼跃出水面：从浮漂处弹到半空再落回
   const fs=this.add.image(this.bob.x,this.bob.y,'fish_'+f.id).setDepth(950).setScale(.8);this.ripple(this.bob.x,this.bob.y,3);
   this.tweens.add({targets:fs,y:this.bob.y-26,angle:-20,duration:420,ease:'Quad.easeOut',yoyo:true,hold:900,onComplete:()=>{Sfx.splash();this.ripple(fs.x,fs.y,2);fs.destroy()}});
   Game.ui.toast('<img src="assets/fish/fish_'+f.id+'.png" style="height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:6px">'+(isNew?'<b>新图鉴！</b>':'')+f.name+' · '+size+' cm',3800);
-  Tasks.hit('fish',{quiet:true});
+  const caughtToday=this.catchDate===Tasks.today();
+  if(caughtToday)Tasks.hit('fish',{quiet:true});
   Game.ui.mgInfo('再钓：浮漂下沉起竿，按住松开罩住鱼');
   Game.ui.mgBtns([{id:'again',label:'再钓一竿'}]);Game.refreshFish&&Game.refreshFish();Game.renderBag&&Game.renderBag();
   this.lastCatch={id:f.id,size,isNew};
-  const n=Object.values(book).filter(e=>e&&e.n).length;
-  Game.ui.result({ok:true,why:'轻轻把鱼放回池中',got:[(isNew?'鱼类图鉴 +1 · 新记录「':'又钓到「')+f.name+'」','体长 '+size+' cm','鱼类图鉴 '+n+' / 5'],taskId:'fish'})}
+  Game.ui.result({ok:true,why:'轻轻把鱼放回池中',got:[(isNew?'鱼类图鉴 +1 · 新记录「':'又钓到「')+f.name+'」','体长 '+size+' cm','鱼类图鉴 '+species+' / '+FISH.length],taskId:caughtToday?'fish':null})}
  update(time,dt){this.drawLine();if(this.state!=='reel')return;this.layoutReel();const s=dt/1000;const z=this.zone,f=this.fishPos;
   z.v+=(this.holding?1.25:-1.02)*s;z.v*=0.92;z.y=Math.max(0,Math.min(1-z.h,z.y+z.v*s*2));if(z.y===0||z.y===1-z.h)z.v*=-.3;
   if(Math.random()<s*(.8+this.fish.rare*.5)*.8)f.t=Math.random();f.v+=(f.t-f.y)*s*(2+this.fish.rare)*.75;f.v*=.95;f.y=Math.max(.02,Math.min(.98,f.y+f.v*s));
