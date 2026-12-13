@@ -28,7 +28,7 @@ const activityAssets=id=>{
  if(id==='herb'||id==='taiji')files.push(mapAssets('dao')[0]);
  if(id==='fishing')FISH.forEach(f=>files.push({key:'fish_'+f.id,url:'assets/fish/fish_'+f.id+'.png'}));
  if(id==='taiji')files.push({key:'daozhang',url:'assets/spr/daozhang.png',type:'spritesheet',frameConfig:{frameWidth:168,frameHeight:168}});
- const props={hut:['fern_pot','xianglu'],field:['d_shrub','d_rocks','d_grass','d_fern','d_flower_w','d_flower_p','p_basket'],muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion','xianglu','fern_pot'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet']}[id]||[];
+  const props={hut:['fern_pot','xianglu'],field:['d_shrub','d_rocks','d_grass','d_fern','d_flower_w','d_flower_p','p_basket'],muyu:['muyu','mallet'],bell:['bell','ram'],sweep:['broom','leaf_ginkgo','leaf_brown'],zen:['cushion'],jingshi:['cushion','xianglu','fern_pot'],rain:['leaf_bamboo'],herb:['p_basket'],dan:['p_sachet','p_tea']}[id]||[];
  files.push(...propAssets(props.map(k=>'spr_'+k)));
  if(id==='herb'||id==='field')files.push(...gardenAssets());
  if(id==='trail'){
@@ -135,6 +135,7 @@ const Game={
     GameHTML.into($('resGot')).value=got.length?got.map(g=>'<div class="rg">'+g+'</div>').join(''):'<div class="rg dim">这次没有新的收获</div>';
     Game.ui.renderResultTask(o,o.taskId?Tasks.dailyView():null);
     Game._resultLeave=!!o.leave;
+     Game.ui.renderResultActions(o);
     $('result').classList.remove('hidden');
     Game.renderBag&&Game.renderBag();
     Game.renderTasks&&Game.renderTasks();
@@ -146,7 +147,17 @@ const Game={
         if(t&&t.done)html='<div class="rt ok">每日任务已打勾 · '+t.name+'（'+n+'/3）</div>';
         else if(t)html='<div class="rt">每日任务还没完成 · '+t.name+'（'+n+'/3）</div>'}}
     if(o.extra)html+='<div class="rx">'+o.extra+'</div>';GameHTML.into($('resTask')).value=html},
-  closeResult(){$('result').classList.add('hidden');Game._resultTaskDetails=null;Game._resultLeave=false},
+   renderResultActions(o){const box=$('resActions');if(!box)return;box.replaceChildren();const token=Game._resultActionToken={};
+     $('resClose').textContent=o.gift?'先收好':'好的';
+     if(!o.gift||!window.Dao||!Dao.GOODS[o.gift])return;
+     for(const [id,name] of Object.entries(Dao.GIFT_NPC)){
+       const choices=Dao.giftOptions(id);if(!choices||!choices.includes(o.gift))continue;
+       const b=document.createElement('button');b.type='button';b.textContent='带我去'+name;b.dataset.friend=id;
+       b.onclick=e=>{e.stopPropagation();if(!Game.started||document.hidden||Game._resultActionToken!==token||$('result').classList.contains('hidden')||!$('exitConfirm').classList.contains('hidden'))return;
+         Sfx.ui();Game.ui.closeResult();Game.endMinigame();Game.goTask('gift',id)};box.appendChild(b)
+     }
+   },
+   closeResult(){$('result').classList.add('hidden');Game._resultTaskDetails=null;Game._resultLeave=false;Game._resultActionToken=null;const actions=$('resActions');if(actions)actions.replaceChildren()},
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     const saved=Game.lastLocation(),failed=window.__scriptLoadFailed||window.__assetErrors?.length;
     const ready=window.__booted&&!failed;
@@ -276,10 +287,21 @@ const Game={
   const guard=()=>Game.validTaskGuide(g)&&window.__world===w&&w.mapId===from;
   const ok=w.navigateHot(hot,true,{guideToken:g.token,guard,onArrive:final?()=>{Game._taskGuide=null}:null,onFailure:()=>Game.cancelTaskGuide()});
   if(!ok)Game.cancelTaskGuide({preservePath:true})},
- goTask(id){Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;const w=window.__world;if(!w||Game.mg)return;let target=Mini.TASK[id],friend=null;
-  if(id==='gift'){friend=['zhiliao','master','amo'].find(n=>Dao.giftFor(n));
-   if(!friend){const goods=Dao.inv().goods||{},has=Object.values(goods).some(n=>n>0);Game.ui.toast(has?'山中朋友已收过这些成品，可以试试做别的茶或香囊':'先去丹房做茶或香囊，再送给山中朋友');return}
-   target=Mini.TASK['talk_'+friend]}
+ goTask(id,preferredFriend=null){Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;const w=window.__world;if(!w||Game.mg)return;let target=Mini.TASK[id],friend=null;
+  if(id==='gift'){
+   const inv=Dao.readInventory(),names=Object.keys(Dao.GIFT_NPC);
+   if(!inv||names.some(n=>Dao.giftOptions(n)===null)){Game.ui.toast('赠礼库存暂时无法读取，请检查存档后重试');return}
+   if(preferredFriend&&!names.includes(preferredFriend))return;
+   friend=preferredFriend?(Dao.giftFor(preferredFriend)?preferredFriend:null):names.find(n=>Dao.giftFor(n));
+   if(friend)target=Mini.TASK['talk_'+friend];
+   else{
+    const book=Dao.gifts(),recipes=Object.keys(Dao.GOODS).filter(g=>names.some(n=>!book[n+':'+g]));
+    if(!recipes.length){Game.ui.toast('朋友们已收齐全部茶与香囊，今天可以选另一件小事');return}
+    const recipe=recipes.find(g=>Object.entries(Dao.GOODS[g].need).every(([k,n])=>Number.isSafeInteger(inv.herbs[k])&&inv.herbs[k]>=n));
+    target=Mini.TASK[recipe?'dan':'herb'];friend=null;
+    Game.ui.toast(recipe?'先做一份'+Dao.GOODS[recipe].name+'，带你去丹房':'先准备草药，带你去药圃；领到或收获后可直接前往丹房')
+   }
+  }
   if(!target)return;const [map,key]=target;Game.beginGuide(map,key,id,friend)},
  beginGuide(map,key,id,friend){const g=Game._taskGuide={token:Game._navVersion,date:key===null&&id===null?null:Tasks.today(),id,map,key,friend,expectedMap:null};Game.ui.setAct(window.__world&&window.__world.hot);Game.stepTaskGuide(g)},
  goGuidedHot(map,key){if(!Game.concludeActivityForTravel())return;
@@ -470,7 +492,7 @@ $('btnBag').onclick=()=>{Sfx.ui();$('map').classList.add('hidden');Game._mapOpen
 $('lookOpen').onclick=()=>{Sfx.ui();$('lookTools').classList.remove('hidden');Look.open('bag',true)};
 $('lookPicker').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
 // 常用操作在山中记之后、其余面板之前。按 DOM 顺序收拢焦点，选角仍由它自己的监听器处理。
-const topPanel=()=>['exitConfirm','lookPicker','map','trip','journal','result','slip','qian','daoGuide','bag'].map($).find(el=>!el.classList.contains('hidden'));
+const topPanel=()=>['exitConfirm','lookPicker','map','trip','journal','result','slip','qian','daoGuide','bag','dlg'].map($).find(el=>!el.classList.contains('hidden'));
 const panelEntry={bag:'.tabs button.on',result:'#resClose',slip:'#slipClose',qian:'#qianClose',daoGuide:'#daoNext'};
 function restorePanelFocus(worldButton='btnMap'){
  requestAnimationFrame(()=>{

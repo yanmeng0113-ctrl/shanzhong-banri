@@ -1255,7 +1255,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  #mg[data-activity=herb] #mgPick .pk{flex-shrink:0}
  #mg[data-activity=herb] #mgBtnRow{justify-content:flex-end;padding-right:calc(100px + max(8px,env(safe-area-inset-right)))}
  #mg[data-activity=herb] #activityTip{
-   bottom:6px;left:max(7px,env(safe-area-inset-left));max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 242px);
+   bottom:6px;left:max(7px,env(safe-area-inset-left));max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 342px);
    padding:2px 4px
  }
  #mg[data-activity=dan]:has(#mgPick .pk) {
@@ -1326,3 +1326,15 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #hud:not(.hidden) ~ #worldActions:has(> :not(.hidden)) ~ #bag.hidden ~ #toast.on + #assetStatus{
  top:calc(144px + env(safe-area-inset-top));bottom:auto;
 }
+
+/* 对话和送礼分别选择；小屏中按钮保持可点，长礼物列表可滚动。 */
+#dlg{max-height:calc(100dvh - var(--foot) - 90px);overflow-y:auto;overscroll-behavior:contain}
+#dlgName{position:static;display:table;margin:-2px 0 5px}
+#dlgActions,#resActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+#dlgActions:empty,#resActions:empty{display:none}
+#dlgActions button{min-height:44px;padding:8px 12px;border:1px solid var(--brass);border-radius:6px;background:var(--pine);color:#fff6dd;font:inherit;line-height:1.4;white-space:normal}
+#dlgActions button:focus-visible{outline:2px solid var(--inkstone);outline-offset:2px}
+#resActions button{flex:1 1 140px;min-width:0;white-space:normal}
+#resActions:not(:empty)+#resClose{margin-top:10px;background:transparent;color:var(--inkstone);border-color:var(--brass)}
+@media(max-width:420px){#dlgActions{gap:6px}#dlgActions button{flex:1 1 120px}#resActions{gap:6px}#resActions button{flex-basis:100%}}
+@media(max-height:500px){#dlg{max-height:calc(100dvh - var(--foot) - 55px)}#dlgActions button{padding-block:5px}}

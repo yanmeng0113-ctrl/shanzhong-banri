@@ -71,7 +71,7 @@ test('定时听雨到时是中性结束而不是失败评价',()=>{
 test('结果卡尊重听雨自定义标题，关闭后离开活动',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8');
  const nodes=new Map();
- const element=id=>{if(!nodes.has(id)){const classes=new Set(['hidden']);nodes.set(id,{textContent:'',innerHTML:'',classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v)}})}return nodes.get(id)};
+  const element=id=>{if(!nodes.has(id)){const classes=new Set(['hidden']);nodes.set(id,{textContent:'',innerHTML:'',replaceChildren(){this.innerHTML=''},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v)}})}return nodes.get(id)};
  const c={window:{},document:{getElementById:element,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}},Phaser:{Scene:class{}},MAPS:{},FISH:[],Store:{get:(k,d)=>d,set(){},read:()=>({ok:true,found:false})},Mini:{},Robe:{cur:{}},Dialog:{open:false},Sfx:{},Look:{current:()=>true},Tasks:{today:()=>'2026-11-20',dailyView:()=>({verified:true,tasks:[]}),state(){}},Dao:{},matchMedia:()=>({matches:false}),setTimeout:()=>0,clearTimeout(){},console};
  vm.createContext(c);
  vm.runInContext(source.slice(0,source.indexOf('window.Game=Game;'))+'\nwindow.Game=Game;',c);

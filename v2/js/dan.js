@@ -21,7 +21,7 @@ class DanScene extends Phaser.Scene{
   cam.setBackgroundColor('#25281e');cam.setZoom(zoom);
   cam.centerOn(W<H?175:160,W<H?180:166);
  }
- button(id){if(id==='make')this.start();else if(id==='retry'&&this.state==='retry')this.done();else if(id==='cancel'&&['retry','pick'].includes(this.state)){this.state='pick';this.draw()}else if(id==='herb'&&this.state==='pick'&&Game.mg==='dan'){Game.endMinigame();Game.goGuidedHot('dao','herb')}}
+ button(id){if(id==='make')this.start();else if(id==='retry'&&this.state==='retry')this.done();else if(id==='cancel'&&['retry','pick'].includes(this.state)){this.state='pick';this.draw()}else if(id==='herb'&&this.state==='pick'&&Game.mg==='dan'&&!Game.ui.blocked(true))Game.goGuidedHot('dao','herb')}
  inventory(){return Dao.readInventory()}
  can(g,v){if(!Dao.GOODS[g])return false;v=v||this.inventory();return !!v&&Object.entries(Dao.GOODS[g].need).every(([k,n])=>Number.isSafeInteger(v.herbs[k])&&v.herbs[k]>=n)}
  needTxt(g,v){return Object.entries(Dao.GOODS[g].need).map(([k,n])=>{const count=v.herbs[k]===undefined?0:v.herbs[k];return Dao.HERBS[k].name+' '+(Number.isSafeInteger(count)&&count>=0?count:'—')+'/'+n}).join(' · ')}
@@ -54,7 +54,7 @@ class DanScene extends Phaser.Scene{
   const recorded=Dao.recoverPending();
   const totalText=recorded?'山中记 +1（累计做了 '+event.total+' 份）':'成品已保存，山中记待补写';
   Sfx.chime();
-  Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:[totalText,'可以送给知了、松云师父或阿墨'],taskId:'dan'});
+  Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:[totalText,'可以先收好，或选择一位朋友去送礼'],taskId:'dan',gift:g});
   const im=this.add.image(this.workX,this.workY,Dao.GOODS[g].tex).setScale(.5).setDepth(30);this.tweens.add({targets:im,y:this.workY-40,scale:2,duration:700,ease:'Back.easeOut'});
   this.tweens.add({targets:this.fire,alpha:0,duration:1500});
   this.time.delayedCall(900,()=>{if(this.state==='done'&&!Game.ui.blocked(true))Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，已放入成品库存<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',3000,this);

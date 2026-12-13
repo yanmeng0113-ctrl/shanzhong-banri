@@ -23,7 +23,7 @@ function safeInv(){const r=Store.read('inv');if(!r.ok)return null;const v=r.foun
  return object(v)&&object(v.herbs)&&object(v.goods)&&(!('giftbook' in v)||object(v.giftbook))?v:null}
 function giftBook(v){const r=Store.read('giftbook');if(!r.ok||(r.found&&!object(r.value)))return null;
  return {...(r.found?r.value:{}),...(v.giftbook||{})}}
-function availableGoods(id,v){const n=v&&v.goods[id]||0;if(!Number.isSafeInteger(n)||n<0)return null;
+function availableGoods(id,v){const n=v&&v.goods[id]!==undefined?v.goods[id]:0;if(!Number.isSafeInteger(n)||n<0)return null;
  if(!window.Hut)return n;const free=window.Hut.freeGoods(id);
  return Number.isSafeInteger(free)&&free>=0&&free<=n?free:null}
 // 单标签内以库存键承载待办；localStorage 不能保证跨标签读改写的原子性。
@@ -114,10 +114,11 @@ const D={HERBS,GOODS,GIFT_NPC,
   return {ok:true,count:a.length,already:false}},
  // 赠礼图鉴：每位 NPC × 每种成品各一条
  gifts(){const v=safeInv();return v?giftBook(v)||{}:{}},
- giftFor(npc){if(!GIFT_NPC[npc])return null;const v=safeInv(),b=v&&giftBook(v);if(!v||!b)return null;
-  return Object.keys(GOODS).find(k=>availableGoods(k,v)>0&&!b[npc+':'+k])||null},
+ giftOptions(npc){if(!Object.prototype.hasOwnProperty.call(GIFT_NPC,npc))return [];const v=safeInv(),b=v&&giftBook(v);if(!v||!b)return null;
+  const options=[];for(const k of Object.keys(GOODS)){const n=availableGoods(k,v);if(n===null)return null;if(n>0&&!b[npc+':'+k])options.push(k)}return options},
+ giftFor(npc){const options=D.giftOptions(npc);return options&&options[0]||null},
  give(npc,g){const v=safeInv(),b=v&&giftBook(v),k=npc+':'+g;
-  if(!GIFT_NPC[npc]||!Object.prototype.hasOwnProperty.call(GOODS,g)||!v||!b||b[k]||!(availableGoods(g,v)>0))return {ok:false,reason:'成品暂时无法赠送，请检查库存和小屋摆放'};
+  if(!Object.prototype.hasOwnProperty.call(GIFT_NPC,npc)||!Object.prototype.hasOwnProperty.call(GOODS,g)||!v||!b||b[k]||!(availableGoods(g,v)>0))return {ok:false,reason:'成品暂时无法赠送，请检查库存和小屋摆放'};
   const event=newEvent(v,'gift');if(!event)return {ok:false,reason:'赠礼未能保存，请检查浏览器存储'};
   v.goods[g]-=1;if(v.goods[g]<=0)delete v.goods[g];v.giftbook={...(v.giftbook||{}),[k]:event.date};
   if(!Store.set('inv',v))return {ok:false,reason:'赠礼未能保存，请检查浏览器存储'};

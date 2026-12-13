@@ -20,14 +20,15 @@ class HerbScene extends Phaser.Scene{
   this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove();this.side&&this.side.remove()});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('forest');
   Game.ui.mgOpen('药圃 · 种药采药','',[{id:'water',label:'浇水'}]);
-  Game.ui.onMgBtn=id=>{if(id==='water')this.water();else if(id==='retry')this.prepare()};
+  Game.ui.onMgBtn=id=>this.button(id);
   this.sel=null;this.side=document.createElement('div');this.side.id='herbSide';this.side.setAttribute('aria-hidden','true');document.getElementById('mg').appendChild(this.side);this.pick=document.createElement('div');this.pick.id='mgPick';this.pick.className='herbPick';this.pick.setAttribute('role','group');this.pick.setAttribute('aria-label','选择草药种子');document.getElementById('mg').appendChild(this.pick);
   this.pick.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement){e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click()}});
   this.input.on('pointerdown',p=>{if(!Game.onCanvas(p)||Game.ui.blocked(true))return;const w=Game.pointerWorld(this,p);this.lastClick={x:w.x,y:w.y};const i=this.hitPlot(w.x,w.y);if(i>=0)this.tapPlot(i)});
   window.__herb=this;this.prepare();this.fit();
  }
+ button(id){if(id==='water')this.water();else if(id==='retry')this.prepare();else if(id==='dan'&&!this.storageError&&Game.mg==='herb'&&!Game.ui.blocked(true))Game.goGuidedHot('dao','dan')}
  prepare(){const recovered=this.tx.recover();if(!recovered.ok){this.fail(recovered);return}const started=this.tx.starter();if(!started.ok){this.fail(started);return}
-  this.storageError=false;Game.ui.mgBtns([{id:'water',label:'浇水'}]);this.draw();
+  this.storageError=false;Game.ui.mgBtns([{id:'water',label:'浇水'},{id:'dan',label:'前往丹房',ghost:true}]);this.draw();
   if(recovered.kind==='harvest'){Game.renderBag&&Game.renderBag();Game.ui.result({ok:true,why:'已恢复收获：'+Dao.HERBS[recovered.herb].name,got:['药材 +2，已放入山中记','可以拿去丹房煮茶或缝香囊'],taskId:'herb'})}
   if(recovered.kind==='starter'||started.kind==='starter')this.time.delayedCall(400,()=>Game.ui.toast('明溪道长赠草药各一份 · 可去丹房试试',2800));
  }

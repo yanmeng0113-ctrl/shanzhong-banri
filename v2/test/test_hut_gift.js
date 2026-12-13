@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 function setup({hut = true} = {}) {
+ let now=1000;
  const records = {inv:{herbs:{},goods:{tea_mint:1}}};
  const errors = {read:new Set(),write:new Set()};
  const hits=[];const toasts=[];
@@ -16,20 +17,22 @@ function setup({hut = true} = {}) {
   localDate(){return '2026-11-12'},shanghaiHour(){return 10}
  };
  const elements={};
- const element=id=>elements[id]||(elements[id]={textContent:'',style:{},classList:{add(){},remove(){},contains(){return false}}});
+ const makeElement=()=>({textContent:'',style:{},children:[],classList:{add(){},remove(){},contains(){return true}},
+  addEventListener(){},replaceChildren(){this.children=[]},appendChild(el){this.children.push(el)},focus(){}});
+ const element=id=>elements[id]||(elements[id]=makeElement());
  const context={window:{},Store,Robe:{days:3},Phaser:{Scene:class{}},
-  document:{getElementById:element},
+  document:{getElementById:element,createElement:makeElement},
   Game:{renderBag(){},ui:{toast:v=>toasts.push(v),setAct(){},hint(){}}},
   Tasks:{hit:id=>hits.push(id),hitForDate:id=>{hits.push(id);return true}},Sfx:{type(){},meow(){},purr(){}},
   fetch:async()=>({json:async()=>({lines:[],groups:[]})}),
-  performance:{now:()=>1000},setInterval:()=>1,clearInterval(){},setTimeout(){},console};
+  performance:{now:()=>now},setInterval:()=>1,clearInterval(){},setTimeout(){},console};
  vm.createContext(context);
  context.window.Tasks=context.Tasks;
  if(hut)vm.runInContext(fs.readFileSync('v2/js/hut.js','utf8'),context);
  vm.runInContext(fs.readFileSync('v2/js/dao.js','utf8'),context);
  context.Dao=context.window.Dao;
  vm.runInContext(fs.readFileSync('v2/js/npc.js','utf8'),context);
- return {context,records,errors,hits,toasts,Dao:context.Dao,Hut:context.window.Hut,Dialog:context.window.Dialog};
+ return {context,records,errors,hits,toasts,advance:ms=>{now+=ms},Dao:context.Dao,Hut:context.window.Hut,Dialog:context.window.Dialog};
 }
 
 test('小屋已摆放的唯一成品不可赠送、不可通过负数 add 扣除',()=>{
@@ -63,12 +66,14 @@ test('库存读取或写入失败时不假赠、不扣库存或记任务',()=>{
  }
 });
 
-test('实际赠送前库存变化应重新校验，NPC 失败时回到普通对话且不说已送出',()=>{
+test('实际赠送前库存变化应重新校验，显式赠礼写入失败时保留清单且不说已送出',()=>{
  const x=setup();assert.equal(x.Dao.giftFor('zhiliao'),'tea_mint');x.records.inv.goods.tea_mint=0;
  assert.equal(x.Dao.give('zhiliao','tea_mint').ok,false);assert.deepEqual(x.hits,[]);
- x.records.inv.goods.tea_mint=1;x.errors.write.add('inv');x.Dialog.start('zhiliao');
+ x.records.inv.goods.tea_mint=1;x.Dialog.start('zhiliao');x.advance(300);x.Dialog.chooseGifts();x.advance(300);
+ x.errors.write.add('inv');assert.equal(x.Dialog.chooseGift('tea_mint'),false);
  assert.equal(x.Dialog.open,true);assert.equal(x.Dialog.gift,null);
- assert(!x.Dialog.lines.join('').includes('递给'));assert.deepEqual(x.hits,[]);
+ assert.equal(x.Dialog.mode,'gifts');assert(!x.Dialog.lines.join('').includes('递给'));assert.deepEqual(x.hits,[]);
+ assert.equal(x.records.inv.goods.tea_mint,1);assert.match(x.toasts.at(-1),/赠礼未能保存/);
 });
 
 test('没有小屋模块的旧存档继续可赠礼，且保留旧赠礼图鉴',()=>{

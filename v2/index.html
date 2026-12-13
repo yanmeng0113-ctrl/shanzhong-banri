@@ -82,6 +82,7 @@
   <div id="resWhy"></div>
   <div id="resGot"></div>
   <div id="resTask"></div>
+  <div id="resActions" aria-label="选择送礼对象"></div>
   <button id="resClose">好的</button>
 </div></div>
 <div id="daoGuide" class="hidden"><div class="cc">
@@ -96,7 +97,7 @@
 <!-- 大殿纸签（公版寄语，不算命） -->
 <div id="slip" class="hidden"><div class="qc"><div class="qh">纸签寄语</div><div class="stamp one" id="slipStamp" aria-hidden="true"><i>吉</i></div><div id="slipText" class="kai" aria-live="polite"></div><div id="slipCh"></div><div class="qn" id="slipNote">纸签寄语，仅供放松。每天一张。</div><button id="slipRetry" class="hidden">重试</button><button id="slipClose">收下</button></div></div>
 <!-- NPC 对话框 -->
-<div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgMore">▼</div></div>
+<div id="dlg" class="hidden" tabindex="-1" role="dialog" aria-labelledby="dlgName"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgActions" aria-label="对话操作"></div><div id="dlgMore">▼</div></div>
 <!-- 小游戏界面（DOM 叠层） -->
 <div id="mg" class="hidden">
   <div id="mgTop"><span id="mgTitle"></span><div id="mgControls"><button id="mgMap" type="button">地图</button><button id="mgMute" type="button">静音</button><button id="mgExit">结束活动</button><button id="mgLeave" type="button">离开山中</button></div></div>

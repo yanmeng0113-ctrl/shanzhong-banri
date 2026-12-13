@@ -23,21 +23,50 @@ const NPC={
   ['去祈愿亭，可以为牵挂的人点烛送纸，也可以抄一句《道德经》。']]},
 };
 const $=id=>document.getElementById(id);
-const D={NPC,open:false,lines:[],i:0,typing:false,shown:0,timer:0,readyAt:0,
- canAdvance(){return !['login','lookPicker','trip','exitConfirm','qian','slip','result','bag','map','daoGuide'].some(id=>{const el=$(id);return el&&!el.classList.contains('hidden')})},
- start(id){const n=NPC[id];if(!n)return;D.who=id;D.gift=null;
-  const g=window.Dao&&Dao.giftFor(id);
-  const r=g&&Dao.give(id,g);
-  if(r&&r.ok){D.gift={g,isNew:r.isNew};D.lines=['（你把一份'+Dao.GOODS[g].name+'递给'+n.name+'）',...r.lines]}
-  else{if(g&&r&&!r.ok)Game.ui.toast(r.reason);const k='talk_'+id,idx=Store.get(k,0);Store.set(k,idx+1);D.lines=n.talks[idx%n.talks.length]}
- D.i=0;D.open=true;D.readyAt=0;$('dlg').classList.remove('hidden');$('dlgName').textContent=n.name;
-  if(n.cat)(Math.random()<.5?Sfx.meow:Sfx.purr)();D.show();Game.ui.setAct(null);Game.ui.hint('')},
+const D={NPC,open:false,mode:'closed',session:0,actionVersion:0,actionReadyAt:0,lines:[],i:0,typing:false,shown:0,timer:0,readyAt:0,
+ canAdvance(){return !document.hidden&&!['login','lookPicker','trip','exitConfirm','qian','slip','result','journal','bag','map','daoGuide'].some(id=>{const el=$(id);return el&&!el.classList.contains('hidden')})},
+ actionContainer(){const el=$('dlgActions');return el&&typeof el.replaceChildren==='function'&&typeof el.appendChild==='function'&&typeof document.createElement==='function'?el:null},
+ clearActions(){D.actionVersion++;const el=D.actionContainer();if(el)el.replaceChildren()},
+ actions(items){D.clearActions();const el=D.actionContainer();if(!el)return;
+  const session=D.session,version=D.actionVersion;
+  for(const [label,run] of items){const b=document.createElement('button');b.type='button';b.textContent=label;
+   // 对话框本身在 pointerdown 翻页；按钮只能执行自己明确标出的操作。
+   b.addEventListener('pointerdown',e=>e.stopPropagation());
+   b.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopPropagation();if(!e.repeat)b.click()});
+   b.addEventListener('click',e=>{e.stopPropagation();if(!D.open||D.session!==session||D.actionVersion!==version)return;run()});el.appendChild(b)}
+  const first=el.firstElementChild;if(first&&first.focus)first.focus({preventScroll:true})},
+ takeAction(modes){if(!D.open||!modes.includes(D.mode)||!D.canAdvance()||performance.now()<D.actionReadyAt)return false;
+  D.actionReadyAt=performance.now()+250;return true},
+ start(id){const n=NPC[id];if(!n||!D.canAdvance())return;clearInterval(D.timer);D.session++;D.who=id;D.gift=null;D.lines=[];
+  D.i=0;D.open=true;D.typing=false;D.readyAt=0;D.actionReadyAt=0;$('dlg').classList.remove('hidden');$('dlgName').textContent=n.name;
+  if(n.cat)(Math.random()<.5?Sfx.meow:Sfx.purr)();Game.ui.setAct(null);Game.ui.hint('');
+  if(window.Dao&&Dao.GIFT_NPC&&Object.prototype.hasOwnProperty.call(Dao.GIFT_NPC,id)&&D.actionContainer()){
+   D.actionReadyAt=performance.now()+250;D.renderChoices()
+  }else D.beginChat()},
+ renderChoices(){D.mode='choices';D.typing=false;clearInterval(D.timer);$('dlgText').textContent='想和'+NPC[D.who].name+'做些什么？';$('dlgMore').style.visibility='hidden';
+  D.actions([['聊一聊',()=>D.chooseChat()],['送一件东西',()=>D.chooseGifts()],['先告辞',()=>D.leave()]])},
+ showChoices(){if(!D.takeAction(['gifts']))return false;D.renderChoices();return true},
+ chooseChat(){if(!D.takeAction(['choices']))return false;D.beginChat();return true},
+ beginChat(){const n=NPC[D.who],k='talk_'+D.who,idx=Store.get(k,0);Store.set(k,idx+1);D.beginLines('chat',n.talks[idx%n.talks.length])},
+ chooseGifts(){if(!D.takeAction(['choices','gifts']))return false;D.renderGifts();return true},
+ renderGifts(){D.mode='gifts';D.typing=false;clearInterval(D.timer);$('dlgMore').style.visibility='hidden';const options=Dao.giftOptions(D.who),items=[];
+  if(options===null){$('dlgText').textContent='赠礼清单暂时无法读取，原记录已保留。请稍后重试。';items.push(['重试',()=>D.chooseGifts()])}
+  else if(!options.length)$('dlgText').textContent='暂时没有可送给'+NPC[D.who].name+'的成品。可以去丹房做茶或香囊；已摆进小屋或已送过的成品不会列入这里。';
+  else{$('dlgText').textContent='选一件送给'+NPC[D.who].name+'，每次送出一份。';for(const g of options)items.push(['送出'+Dao.GOODS[g].name+' ×1',()=>D.chooseGift(g)])}
+  items.push(['返回',()=>D.showChoices()],['先告辞',()=>D.leave()]);D.actions(items)},
+ chooseGift(g){if(!D.takeAction(['gifts']))return false;
+  // 展开清单以后库存或小屋摆放仍可能变化，唯一提交入口会再次校验。
+  const r=Dao.give(D.who,g);if(!r.ok){Game.ui.toast(r.reason);D.renderGifts();return false}
+  D.gift={g,isNew:r.isNew};D.beginLines('gift',['（你把一份'+Dao.GOODS[g].name+'递给'+NPC[D.who].name+'）',...r.lines]);return true},
+ leave(){if(!D.takeAction(['choices','gifts']))return false;D.close();return true},
+ beginLines(mode,lines){D.mode=mode;D.lines=lines;D.i=0;D.readyAt=0;D.clearActions();const dlg=$('dlg');if(dlg.focus)dlg.focus({preventScroll:true});D.show()},
  show(){const t=D.lines[D.i];D.typing=true;D.shown=0;$('dlgText').textContent='';$('dlgMore').style.visibility='hidden';clearInterval(D.timer);
   D.timer=setInterval(()=>{D.shown++;$('dlgText').textContent=t.slice(0,D.shown);if(D.shown%2===0)Sfx.type();if(D.shown>=t.length){D.done()}},45)},
  done(){clearInterval(D.timer);D.typing=false;D.readyAt=performance.now()+250;$('dlgText').textContent=D.lines[D.i];$('dlgMore').style.visibility='visible';$('dlgMore').textContent=D.i<D.lines.length-1?'▼':'■'},
- next(){if(!D.open||!D.canAdvance())return;if(D.typing){D.done();return}if(performance.now()<D.readyAt)return;D.i++;if(D.i<D.lines.length)D.show();else D.close()},
- close(){clearInterval(D.timer);D.open=false;D.closedAt=performance.now();$('dlg').classList.add('hidden');const n=NPC[D.who];if(n&&n.task)Tasks.hit(n.task);
-  if(D.gift&&D.gift.isNew)setTimeout(()=>Game.ui.toast('赠礼图鉴 +1 · <b>'+n.name+'</b> 收下了'+Dao.GOODS[D.gift.g].name),300);
+ next(){if(!D.open||!['chat','gift'].includes(D.mode)||!D.canAdvance()||performance.now()<D.actionReadyAt)return;if(D.typing){D.done();return}if(performance.now()<D.readyAt)return;D.i++;if(D.i<D.lines.length)D.show();else D.close(true)},
+ close(completed=false){if(!D.open)return;clearInterval(D.timer);const n=NPC[D.who],session=D.session,gift=D.gift,name=n&&n.name,goods=gift&&Dao.GOODS[gift.g].name;
+  if(completed&&D.mode==='chat'&&n&&n.task)Tasks.hit(n.task);D.open=false;D.mode='closed';D.typing=false;D.closedAt=performance.now();D.clearActions();$('dlg').classList.add('hidden');
+  if(gift&&gift.isNew)setTimeout(()=>{if(D.session===session&&!D.open&&Game.started!==false)Game.ui.toast('赠礼图鉴 +1 · <b>'+name+'</b> 收下了'+goods)},300);
   const w=window.__world;if(w)w.hot=null}
 };
 function keyTargetBlocked(el){
