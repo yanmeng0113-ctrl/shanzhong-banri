@@ -37,20 +37,69 @@ let sitTotalPending=0,sitByPending={},sitTotalCached=0,sitByCached={},dailyUnver
 function safeRead(key,fallback){if(typeof Store.read==='function'){const r=Store.read(key);return r.ok?{ok:true,value:r.found?r.value:fallback}:{ok:false,value:fallback}}
  return {ok:true,value:Store.get(key,fallback)}}
 function validStoredDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s}
-// 赠礼图鉴有限，收齐后不能再抽到无法完成的赠礼小事。真实赠礼待办先交给恢复流程。
-function availableDaily(v){
- if(!v.ids.includes('gift')||v.done.gift)return v;
- const dao=window.Dao,obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
- if(!dao||!obj(dao.GIFT_NPC)||!obj(dao.GOODS))return v;
- const ir=safeRead('inv',{herbs:{},goods:{}}),br=safeRead('giftbook',{}),inv=ir.value;
- if(!ir.ok||!br.ok||!obj(inv)||!obj(inv.herbs)||!obj(inv.goods)||!obj(br.value)||('giftbook' in inv&&!obj(inv.giftbook)))return v;
- if('pendingEvents' in inv&&(!Array.isArray(inv.pendingEvents)||inv.pendingEvents.some(e=>!obj(e)||e.kind==='gift')))return v;
- const book={...br.value,...(inv.giftbook||{})},friends=Object.keys(dao.GIFT_NPC),goods=Object.keys(dao.GOODS);
- if(!friends.length||!goods.length||!friends.every(n=>goods.every(g=>book[n+':'+g])))return v;
- // 聊天可当天重复执行；不选已经领过就无法再次完成的每日野采。
+// 只读估算今天还可能做的方子，不领取、不收获，也不在这里恢复跨键事务。
+// 已种但未过北京时间零点的地块明天才可用。私人田沿用实际入口解锁条件。
+function recipesToday(dao,inv,date,goods){
+ const starter=safeRead('herb_starter',0),wild=safeRead('wild_date','');
+ if(!starter.ok||![0,1,false,true].includes(starter.value)||!wild.ok)return null;
+ const dates=[wild.value,'wildDate' in inv?inv.wildDate:''];
+ if(dates.some(d=>d!==''&&(!validStoredDate(d)||d>date)))return null;
+ for(const key of ['herb_txn','field_harvest_txn']){
+  const r=safeRead(key,null);if(!r.ok||r.value!==null)return null;
+ }
+ const herbs={...inv.herbs};
+ if(!starter.value)for(const id of Object.keys(dao.HERBS))herbs[id]=(herbs[id]||0)+1;
+ for(const [key,size] of [['plots',3],['field_plots',6]]){
+  const r=safeRead(key,Array(size).fill(null));
+  if(!r.ok||!Array.isArray(r.value)||r.value.length!==size)return null;
+  for(const p of r.value){
+   if(p===null)continue;
+   if(!p||typeof p.herb!=='string'||!Object.prototype.hasOwnProperty.call(dao.HERBS,p.herb)||
+      !validStoredDate(p.date)||p.date>date||typeof p.water!=='boolean')return null;
+   if(p.date===date)continue;
+   if(key==='field_plots'){
+    if(typeof window.Field?.canEnter!=='function')return null;
+    if(!window.Field.canEnter())continue;
+   }
+   herbs[p.herb]=(herbs[p.herb]||0)+2;
+  }
+ }
+ // 今天还可野采时，最多能补齐某一种药材的一份。采完按实际入库品种重新判断。
+ const extra=dates.includes(date)?0:1;
+ return goods.filter(g=>Object.entries(dao.GOODS[g].need).reduce((sum,[k,n])=>sum+Math.max(0,n-(herbs[k]||0)),0)<=extra);
+}
+function replaceWithChat(v,task){
  const choices=POOL.filter(t=>t.id.startsWith('talk_')&&!v.ids.includes(t.id));if(!choices.length)return v;
- const id=choices[Math.floor(rng('gift-replacement-'+v.date)()*choices.length)].id,done={...v.done};delete done[id];
- return {...v,ids:v.ids.map(x=>x==='gift'?id:x),done};
+ const id=choices[Math.floor(rng(task+'-replacement-'+v.date)()*choices.length)].id,done={...v.done};delete done[id];
+ return {...v,ids:v.ids.map(x=>x===task?id:x),done};
+}
+function availableDaily(v){
+ const gift=v.ids.includes('gift')&&!v.done.gift,dan=v.ids.includes('dan')&&!v.done.dan;
+ if(!gift&&!dan)return v;
+ const dao=window.Dao,obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+ if(!dao||!obj(dao.GIFT_NPC)||!obj(dao.GOODS)||!obj(dao.HERBS))return v;
+ if(!obj(v.done)||Object.values(v.done).some(done=>typeof done!=='boolean')||v.ids.length!==3||new Set(v.ids).size!==3||v.ids.some(id=>typeof id!=='string'))return v;
+ const ir=safeRead('inv',{herbs:{},goods:{}}),inv=ir.value;
+ if(!ir.ok||!obj(inv)||!obj(inv.herbs)||!obj(inv.goods)||('giftbook' in inv&&!obj(inv.giftbook)))return v;
+ if([...Object.values(inv.herbs),...Object.values(inv.goods)].some(n=>!Number.isSafeInteger(n)||n<0))return v;
+ // 扣完最后一份材料与任务补记之间，先让真实的制作或赠礼事件结算。
+ if('pendingEvents' in inv&&(!Array.isArray(inv.pendingEvents)||inv.pendingEvents.length))return v;
+ const friends=Object.keys(dao.GIFT_NPC),goods=Object.keys(dao.GOODS);
+ if(!friends.length||!goods.length)return v;
+ let needed=[];
+ if(gift){
+  const br=safeRead('giftbook',{});if(!br.ok||!obj(br.value))return v;
+  const book={...br.value,...(inv.giftbook||{})};
+  needed=goods.filter(g=>friends.some(n=>!book[n+':'+g]));
+  // 已摆进小屋的成品可以取回，因此这里看总库存。真正送出时仍须通过小屋预留校验。
+  if(!needed.length)v=replaceWithChat(v,'gift');
+  else if(needed.some(g=>inv.goods[g]>0))needed=[];
+ }
+ if(!dan&&!needed.length)return v;
+ const recipes=recipesToday(dao,inv,v.date,goods);if(!recipes)return v;
+ if(needed.length&&!needed.some(g=>recipes.includes(g)))v=replaceWithChat(v,'gift');
+ if(dan&&!recipes.length)v=replaceWithChat(v,'dan');
+ return v;
 }
 function repairStoredDaily(v){
  if(availableDaily(v)===v){dailyCached=v;return v}
@@ -58,6 +107,10 @@ function repairStoredDaily(v){
  const latest=safeRead('daily',null);
  if(!latest.ok||today()!==v.date||!validDaily(latest.value,v.date)){dailyCached=v;return v}
  v=latest.value;const next=availableDaily(v);if(next===v){dailyCached=v;return v}
+ // 复核药材和地块也需要多次读取。若期间进度又变动，本次只接收最新任务。
+ const check=safeRead('daily',null);
+ if(!check.ok||today()!==v.date||!validDaily(check.value,v.date)){dailyCached=v;return v}
+ if(JSON.stringify(check.value)!==JSON.stringify(v)){dailyCached=check.value;return check.value}
  // 旧任务迁移成功落盘后才展示新列表，避免失败时新任务增量被旧 ids 合并丢失。
  const written=Store.set('daily',next),saved=written===undefined?safeRead('daily',null):null;
  if(written===true||(written===undefined&&saved.ok&&JSON.stringify(saved.value)===JSON.stringify(next))){dailyCached=next;return next}
@@ -66,7 +119,7 @@ function repairStoredDaily(v){
 function validDaily(v,date){return v&&v.date===date&&Array.isArray(v.ids)&&v.done&&typeof v.done==='object'}
 function mergeDaily(stored,pending){const done={...stored.done};for(const key of stored.ids)if(pending.done[key]===true)done[key]=true;return {...stored,done}}
 function dailyComplete(v){return v.ids.length===3&&v.ids.every(id=>v.done[id]===true)}
-function writeDaily(v){dailyVolatile=v;const r=safeRead('daily',null);if(!r.ok)return v;
+function writeDaily(v){dailyVolatile=v;const r=safeRead('daily',null);if(!r.ok||today()!==v.date)return v;
  const stored=validDaily(r.value,v.date)?r.value:null,wasComplete=stored&&dailyComplete(stored);
  const recovering=dailyUnverifiedDate===v.date,pending=recovering&&dailyUnknownHits&&dailyUnknownHits.date===v.date?
   {...v,done:{...v.done,...dailyUnknownHits.done}}:v;
