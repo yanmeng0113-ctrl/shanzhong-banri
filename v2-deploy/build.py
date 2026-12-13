@@ -26,7 +26,7 @@ for directory in ['assets','audio','data','lib','texts']:
   path=os.path.join(SRC,directory)
   if not os.path.isdir(path):raise FileNotFoundError('Required build directory missing: '+path)
 fx_notices=('third-party/pixelfx/LICENSE','third-party/pixelfx/NOTICE.md')
-required=['index.html','css/style.css','lib/phaser.min.js','lib/PHASER-LICENSE.md','data/CREDITS.md','data/copy_lines.json',
+required=['index.html','css/style.css','lib/phaser.min.js','lib/PHASER-LICENSE.md','data/CREDITS.md','data/copy_lines.json','assets/map-mist-paper.webp',
           'assets/fx/fireflies.png','assets/fx/rain.png','assets/font/OFL.txt',*fx_notices,
           'texts/daily_lines.json','texts/qin_lines.json','texts/qingjing.simp.json','texts/xiu28.json',
           'audio/ambient/rain-loop.mp3','audio/bgm/kongshan-gui.mp3','audio/bgm/dabei-loop.mp3',

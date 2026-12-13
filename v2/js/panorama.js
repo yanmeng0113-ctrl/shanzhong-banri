@@ -48,7 +48,21 @@
   },
   invalidateVisits(){this._visited=null},
   visited(){if(!this._visited){const saved=Store.get('visited',[]);this._visited=new Set(Array.isArray(saved)?saved:[])}return this._visited},
-  open(){this.selected=null;this.invalidateVisits();this.reset(false);const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute();this.draw()},
+  open(){this.loadBackdrop();this.selected=null;this.invalidateVisits();this.reset(false);const current=nodes.find(n=>n.id===window.__world?.mapId);if(current)this.select(current);else document.getElementById('mapSelection').textContent='点选地图中的地点，或从下面选择活动';this.updateLocks();this.syncMute();this.draw()},
+  loadBackdrop(){
+   // Decoration loads once; navigation remains available on plain paper if it fails.
+   if(this._backdropRequested||typeof Image!=='function')return;
+   this._backdropRequested=true;const art=new Image();art.decoding='async';
+   art.onload=()=>{if(art.naturalWidth&&art.naturalHeight){this.backdrop=art;if(Game._mapOpen)this.draw()}art.onload=art.onerror=null};
+   art.onerror=()=>{art.onload=art.onerror=null};art.src='assets/map-mist-paper.webp';
+  },
+  drawBackdrop(c,cw,ch){
+   c.fillStyle='#f3efdf';c.fillRect(0,0,cw,ch);
+   const art=this.backdrop;if(!art||!art.naturalWidth||!art.naturalHeight)return;
+   // Cover preserves the painting's proportions; map nodes keep their own transform.
+   const scale=Math.max(cw/art.naturalWidth,ch/art.naturalHeight),w=art.naturalWidth*scale,h=art.naturalHeight*scale;
+   c.save();c.imageSmoothingEnabled=true;c.drawImage(art,(cw-w)/2,(ch-h)/2,w,h);c.restore();
+  },
   refreshSelected(){if(!this.selected)return;const box=document.getElementById('mapSelection'),active=document.activeElement,inside=box.contains(active),id=inside&&active.dataset.activityId,place=inside&&active.hasAttribute('data-place-go');
    this.select(this.selected);if(id){const next=[...box.querySelectorAll('[data-activity-id]')].find(b=>b.dataset.activityId===id);if(next){const fold=next.closest?.('details');if(fold)fold.open=true;next.focus({preventScroll:true})}}else if(place){const next=box.querySelector('[data-place-go]');if(next)next.focus({preventScroll:true})}},
   syncMute(){const b=document.getElementById('mapMute');b.setAttribute('aria-pressed',String(!!Sfx.muted));b.textContent=Sfx.muted?'开声音':'静音'},
@@ -98,33 +112,17 @@
    const dpr=Math.min(2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;
    if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);this.clamp()}
    const c=this.ctx,o=this.origin();
-   // 远山画在地形层，图标、路径和命中区域共用同一个平移缩放坐标系。
-   c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#ece3c8';c.fillRect(0,0,cw,ch);
-   c.save();c.scale(cw/100,ch/100);
-   for(const [color,points] of [
-    ['#d3d9bc',[16,9,12,8,9,1,4,3,12,9,17,11,13,6,8,4,11]],
-    ['#b1c1a9',[10,19,18,28,22,19,11,16,19,24,21,26,18,17,23,10,8]],
-    ['#97ad99',[27,29,34,41,40,31,28,32,40,38,41,35,30,33,28,26,24]]
-   ]){c.fillStyle=color;c.beginPath();c.moveTo(0,100);
-    points.forEach((y,i)=>c.lineTo(i*6.25,y));c.lineTo(100,100);c.fill()}
-   c.fillStyle='#d5dcc1';c.beginPath();c.moveTo(0,46);c.bezierCurveTo(44,34,69,48,100,36);c.lineTo(100,100);c.lineTo(0,100);c.fill();
-   c.fillStyle='#b5c5a5';c.beginPath();c.moveTo(0,59);c.bezierCurveTo(34,74,57,50,100,54);c.lineTo(100,100);c.lineTo(0,100);c.fill();
-   c.fillStyle='#8aa289';c.beginPath();c.moveTo(0,91);c.bezierCurveTo(58,84,77,91,100,70);c.lineTo(100,100);c.lineTo(0,100);c.fill();
-   c.fillStyle='#3d675a69';
-   for(const [x,y,s] of [[0,50,1],[7,53,.7],[36,32,.5],[91,42,1],[97,45,.75],[46,47,.65],[48,48,1],[88,90,1],[94,88,1.25],[35,103,1],[40,101,.66]]){
-    c.save();c.translate(x,y);c.scale(s,s);c.beginPath();
-    for(let i=0;i<3;i++){const a=2+i;c.moveTo(0,i*2-10);c.lineTo(-a,i*2-5);c.lineTo(a,i*2-5);c.closePath()}
-    c.fill();c.fillRect(-.4,-1,.8,2);c.restore()
-   }
-   c.restore();c.translate(o.x,o.y);c.scale(o.s,o.s);
+   // 地点、道路和命中区域仍共用原有的平移缩放坐标系。
+   c.setTransform(dpr,0,0,dpr,0,0);this.drawBackdrop(c,cw,ch);
+   c.translate(o.x,o.y);c.scale(o.s,o.s);
    // 两条上山路分别从山脚出发，家园在独立支路上。
    c.lineCap='round';c.lineJoin='round';c.beginPath();
    c.moveTo(186,790);c.bezierCurveTo(200,670,140,620,190,480);c.bezierCurveTo(258,305,150,350,186,170);
    c.bezierCurveTo(388,88,438,240,735,162);
    c.moveTo(186,790);c.bezierCurveTo(410,740,342,525,734,520);
    c.moveTo(186,790);c.bezierCurveTo(320,775,357,826,535,813);
-   c.lineWidth=23;c.strokeStyle='#826f4e';c.stroke();
-   c.lineWidth=15;c.strokeStyle='#fff1c9';c.stroke();
+   c.lineWidth=18;c.strokeStyle='#a69d81';c.stroke();
+   c.lineWidth=10;c.strokeStyle='#fffaf0';c.stroke();
    const visited=this.visited();nodes.forEach(n=>this.drawNode(c,n,visited,o.s));
   },
   drawNode(c,n,visited,z=this.origin().s){
@@ -138,7 +136,7 @@
    }
    const label=compact?n.short:n.id==='east'?'东院':n.id==='foot'?'山脚':n.id==='home'?'家园':n.title,cap=compact?100:80,vh=n.h-cap;
    c.save();c.translate(n.x,n.y);
-   c.fillStyle=chosen?'#943c2c':'#163e34';c.strokeStyle=chosen?'#fff5cf':'#ddc689';c.lineWidth=chosen?12:7;
+   c.fillStyle=chosen?'#954a38':'#f6f1e3';c.strokeStyle=chosen?'#fffaf0':'#b6a98a';c.lineWidth=chosen?9:4;
    c.beginPath();c.roundRect(0,0,n.w,n.h,18);c.fill();c.stroke();
    // 保留当前访客的地图坐标。其他窗景取建筑主体，避免原先横向留白和地名挡住位置标记。
    const scale=n.w/ms.w,slice=vh/scale,hero=here&&w.hero;
@@ -150,7 +148,7 @@
     c.drawImage(tex.getSourceImage(),0,sy,ms.w,slice,0,0,n.w,vh)}
    c.restore();
    const size=Math.min((n.w-12)/label.length,Math.max(30,(compact?12:14)/z));
-   c.fillStyle='#fff3d4';c.textAlign='center';c.textBaseline='middle';c.font='600 '+size+'px "LXGW WenKai Sub","Kaiti SC",serif';
+   c.fillStyle=chosen?'#fff8e8':'#26473b';c.textAlign='center';c.textBaseline='middle';c.font='600 '+size+'px "LXGW WenKai Sub","Kaiti SC",serif';
    c.fillText(label,n.w/2,vh+cap/2,n.w-12);
    if(hero){
     const r=Math.max(16,Math.min(30,6/z)),pad=r+9;

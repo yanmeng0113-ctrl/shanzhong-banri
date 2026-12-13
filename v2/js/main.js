@@ -136,6 +136,7 @@ const Game={
     Game.ui.renderResultTask(o,o.taskId?Tasks.dailyView():null);
     Game._resultLeave=!!o.leave;
      Game.ui.renderResultActions(o);
+    Game.ui.renderResultArtwork(o);
     $('result').classList.remove('hidden');
     Game.renderBag&&Game.renderBag();
     Game.renderTasks&&Game.renderTasks();
@@ -157,7 +158,20 @@ const Game={
          Sfx.ui();Game.ui.closeResult();Game.endMinigame();Game.goTask('gift',id)};box.appendChild(b)
      }
    },
-   closeResult(){$('result').classList.add('hidden');Game._resultTaskDetails=null;Game._resultLeave=false;Game._resultActionToken=null;const actions=$('resActions');if(actions)actions.replaceChildren()},
+   clearResultArtwork(){Game._resultArtworkToken=null;const result=$('result'),box=$('resArtwork');if(result?.dataset)delete result.dataset.kind;
+     if(!box)return;box.hidden=true;const img=box.querySelector?.('img');if(img){img.onload=null;img.onerror=null;img.hidden=true;img.removeAttribute('src')}},
+   renderResultArtwork(o){Game.ui.clearResultArtwork();const box=$('resArtwork'),goods=window.Dao&&Dao.GOODS;
+     const item=goods&&Object.prototype.hasOwnProperty.call(goods,o.gift)&&goods[o.gift];
+     const src=item&&item.tex==='spr_p_tea'?'assets/spr/p_tea.png':item&&item.tex==='spr_p_sachet'?'assets/spr/p_sachet.png':null;
+     if(!box||!src)return;const token=Game._resultArtworkToken={},img=document.createElement('img');
+     img.alt='';img.hidden=true;img.draggable=false;img.decoding='async';
+     // 每次创建独立图片节点，旧请求的事件不能被新一件成品的处理器接走。
+     const current=()=>Game._resultArtworkToken===token&&box.firstElementChild===img;
+     img.onload=()=>{if(!current()||!img.naturalWidth)return;img.hidden=false;box.hidden=false};
+     img.onerror=()=>{if(!current())return;Game._resultArtworkToken=null;img.onload=null;img.onerror=null;img.hidden=true;box.hidden=true;img.removeAttribute('src')};
+     box.replaceChildren(img);if($('result').dataset)$('result').dataset.kind='crafted';img.src=src;
+   },
+   closeResult(){$('result').classList.add('hidden');Game._resultTaskDetails=null;Game._resultLeave=false;Game._resultActionToken=null;Game.ui.clearResultArtwork();const actions=$('resActions');if(actions)actions.replaceChildren()},
   showLogin(preserveInput=false){const n=Store.get('nick','');if(!preserveInput||!$('nick').value)$('nick').value=n;if(preserveInput&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';$('login').classList.remove('hidden');$('hud').classList.add('hidden');
     const saved=Game.lastLocation(),failed=window.__scriptLoadFailed||window.__assetErrors?.length;
     const ready=window.__booted&&!failed;

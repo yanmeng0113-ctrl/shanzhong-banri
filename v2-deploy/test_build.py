@@ -95,7 +95,7 @@ process.stdout.write(JSON.stringify([...found]));
         trail.mkdir()
         for name in ('map_trail', 'mist_sheet', 'frog_sheet', 'mossbeast_sheet'):
             (trail / (name + '.png')).write_bytes(b'trail asset')
-        for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao', 'map_home'):
+        for name in ('map_outer', 'map_court', 'map_east', 'map_foot', 'map_dao', 'map_home', 'map-mist-paper'):
             (src / 'assets' / (name + '.webp')).write_bytes(b'webp image bytes')
         (src / 'assets' / 'looks').mkdir()
         for look in ('m_short', 'm_band', 'f_buns', 'f_long'):
@@ -452,7 +452,7 @@ process.stdout.write(JSON.stringify([...found]));
                    'assets/hero_sheet.png', 'assets/east_ginkgo_front.png', 'assets/court_south_gate_front.png',
                    'assets/foot_home_path.png', 'assets/foot_home_gate_front.png',
                    'assets/trail/map_trail.png', 'assets/trail/mist_sheet.png',
-                   'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp',
+                   'assets/map_foot.png', 'assets/map_foot.webp', 'assets/map_outer.webp', 'assets/map-mist-paper.webp',
                    'assets/map_court.webp', 'assets/map_east.webp', 'assets/map_dao.webp', 'assets/map_home.png', 'assets/map_home.webp', 'assets/looks/m_short_walk.png', 'assets/bg_hall.png',
                    'assets/spr/broom.png', 'assets/spr/d_fern.png', 'assets/spr/daozhang.png',
                    'assets/fish/fish_ji.png', 'assets/font/lxgw-wenkai-subset.woff2', 'data/copy_lines.json',

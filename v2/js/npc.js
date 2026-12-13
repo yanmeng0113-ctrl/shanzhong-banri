@@ -29,7 +29,7 @@ const D={NPC,open:false,mode:'closed',session:0,actionVersion:0,actionReadyAt:0,
  clearActions(){D.actionVersion++;const el=D.actionContainer();if(el)el.replaceChildren()},
  actions(items){D.clearActions();const el=D.actionContainer();if(!el)return;
   const session=D.session,version=D.actionVersion;
-  for(const [label,run] of items){const b=document.createElement('button');b.type='button';b.textContent=label;
+  for(const [label,run,tone] of items){const b=document.createElement('button');b.type='button';b.textContent=label;if(tone)b.className=tone;
    // 对话框本身在 pointerdown 翻页；按钮只能执行自己明确标出的操作。
    b.addEventListener('pointerdown',e=>e.stopPropagation());
    b.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopPropagation();if(!e.repeat)b.click()});
@@ -44,7 +44,7 @@ const D={NPC,open:false,mode:'closed',session:0,actionVersion:0,actionReadyAt:0,
    D.actionReadyAt=performance.now()+250;D.renderChoices()
   }else D.beginChat()},
  renderChoices(){D.mode='choices';D.typing=false;clearInterval(D.timer);$('dlgText').textContent='想和'+NPC[D.who].name+'做些什么？';$('dlgMore').style.visibility='hidden';
-  D.actions([['聊一聊',()=>D.chooseChat()],['送一件东西',()=>D.chooseGifts()],['先告辞',()=>D.leave()]])},
+  D.actions([['聊一聊',()=>D.chooseChat()],['送一件东西',()=>D.chooseGifts()],['先告辞',()=>D.leave(),'secondary']])},
  showChoices(){if(!D.takeAction(['gifts']))return false;D.renderChoices();return true},
  chooseChat(){if(!D.takeAction(['choices']))return false;D.beginChat();return true},
  beginChat(){const n=NPC[D.who],k='talk_'+D.who,idx=Store.get(k,0);Store.set(k,idx+1);D.beginLines('chat',n.talks[idx%n.talks.length])},
@@ -52,8 +52,8 @@ const D={NPC,open:false,mode:'closed',session:0,actionVersion:0,actionReadyAt:0,
  renderGifts(){D.mode='gifts';D.typing=false;clearInterval(D.timer);$('dlgMore').style.visibility='hidden';const options=Dao.giftOptions(D.who),items=[];
   if(options===null){$('dlgText').textContent='赠礼清单暂时无法读取，原记录已保留。请稍后重试。';items.push(['重试',()=>D.chooseGifts()])}
   else if(!options.length)$('dlgText').textContent='暂时没有可送给'+NPC[D.who].name+'的成品。可以去丹房做茶或香囊；已摆进小屋或已送过的成品不会列入这里。';
-  else{$('dlgText').textContent='选一件送给'+NPC[D.who].name+'，每次送出一份。';for(const g of options)items.push(['送出'+Dao.GOODS[g].name+' ×1',()=>D.chooseGift(g)])}
-  items.push(['返回',()=>D.showChoices()],['先告辞',()=>D.leave()]);D.actions(items)},
+  else{$('dlgText').textContent='选一件送给'+NPC[D.who].name+'，每次送出一份。';for(const g of options)items.push(['送出'+Dao.GOODS[g].name+' ×1',()=>D.chooseGift(g),'primary'])}
+  items.push(['返回',()=>D.showChoices(),'secondary'],['先告辞',()=>D.leave(),'secondary']);D.actions(items)},
  chooseGift(g){if(!D.takeAction(['gifts']))return false;
   // 展开清单以后库存或小屋摆放仍可能变化，唯一提交入口会再次校验。
   const r=Dao.give(D.who,g);if(!r.ok){Game.ui.toast(r.reason);D.renderGifts();return false}

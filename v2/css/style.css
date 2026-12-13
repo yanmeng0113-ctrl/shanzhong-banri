@@ -256,11 +256,13 @@ button{font-family:inherit;cursor:pointer}
 @media (min-width:700px){#mgPick.danPick{flex-wrap:nowrap;align-items:stretch;justify-content:flex-start}#mgPick.danPick .pk{flex-shrink:0}}
 
 /* Z5 统一结果卡、Z6 道观引导与地图活动按钮 */
-#resWhy{font-size:15px;color:#3a2a1e;margin:4px 0 8px;line-height:1.55}
-#resGot{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}
-#resGot .rg{font-size:14px;color:#5a3820;background:#efe3c8;border:1px solid #c4a06a;border-radius:8px;padding:6px 10px;text-align:left}
-#resGot .rg.dim{color:#8a7a62;border-style:dashed}
-#resTask{font-size:14px;margin:0 0 12px;line-height:1.5;color:#3a2a1e}
+#resWhy{font-size:15px;color:var(--inkstone);margin:4px 0 12px;line-height:1.7}
+#resGot{display:flex;flex-direction:column;gap:5px;margin:0 0 14px}
+#resGot .rg{font-size:14px;color:var(--muted);background:none;border:0;border-radius:0;padding:0;text-align:center;line-height:1.65}
+#resGot .rg:first-child{font-weight:500}
+#resGot .rg.dim{color:var(--muted);font-weight:400}
+#resTask{font-size:14px;margin:0;line-height:1.6;color:var(--inkstone)}
+#resTask:not(:empty){margin:12px 0 16px;padding-top:12px;border-top:1px solid #d4daca}
 #resTask .rt.ok{color:#2d6a45;font-weight:600}#resTask .rt{color:#3a2a1e}#resTask .rx{color:#6b4a32;font-size:12px;margin-top:4px}
 #daoGuide{position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;background:#1d231d66;pointer-events:auto}
 #daoGuide.hidden{display:none}
@@ -515,9 +517,8 @@ body{height:100vh;height:100dvh}
 /* 山中半日 · 入山画卷 */
 :root{
  --song:"Kaiti SC","STKaiti","KaiTi","Songti SC","Noto Serif CJK SC",serif;
- --pine:#1c5145;--tea:#665539;--rice:#fbf3df;--bronze:#ae8a50;
- --rule:linear-gradient(#a08048,#c49856);
- --sheet:linear-gradient(116deg,#fff9e9fb,#f9f0d9fa 60%,#efe1c4fc);
+ --pine:#214e43;--tea:#626653;--rice:#f7f6ee;--bronze:#9b8d6a;
+ --sheet:linear-gradient(116deg,#fbfaf4,#f4f3e9);
 }
 button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-offset:2px}
 #login{
@@ -527,15 +528,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  background:linear-gradient(0deg,#0c20183b,transparent 23%),url("../assets/cloud-rest.webp") 35% 49%/cover no-repeat,#294335;
 }
 #login .card,#lookPicker .look-card,#trip .trip-card{
- position:relative;flex-shrink:0;color:#163e35;border-radius:7px;border:1px solid #cfaf74;
- background:
- var(--rule) 6px 6px/20px 2px,var(--rule) 6px 6px/2px 20px,
- var(--rule) right 6px top 6px/20px 2px,var(--rule) right 6px top 6px/2px 20px,
- var(--rule) left 6px bottom 6px/20px 2px,var(--rule) left 6px bottom 6px/2px 20px,
- var(--rule) right 6px bottom 6px/20px 2px,var(--rule) right 6px bottom 6px/2px 20px,
- var(--sheet);
- background-repeat:no-repeat;
- box-shadow:inset 0 0 0 5px #fff8, inset 0 0 0 6px #a9875059,0 12px 50px #101f1d47;
+ position:relative;flex-shrink:0;color:#253e34;border-radius:9px;border:1px solid #bcc4b3;
+ background:var(--sheet);
+ box-shadow:0 12px 36px #102b252e;
 }
 #login .card{width:min(92vw,386px);padding:34px 32px 24px;margin:auto 0}
 .title-print{display:flex;align-items:center;gap:12px;justify-content:center}
@@ -555,12 +550,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #login .err{min-height:0;line-height:1.45;color:#9b341b;font-size:13px;text-align:left;margin:5px 0 0}
 #login .err:empty{display:none}
 #login :is(button,#loadRetry,#loadReload),#lookPicker button,#trip button{
- min-height:42px;font-size:14px;color:#26473e;border:1px solid #bfad84;border-radius:5px;background:#fffcf0a6;
+ min-height:42px;font-size:14px;color:#26473e;border:1px solid #bec7b6;border-radius:6px;background:#fffef8b3;
 }
 #login #enter,#login #loginSaveConfirm,#lookPicker #lookConfirm,#trip #tripSkip{
- background:linear-gradient(115deg,#275c4d,#16453b);border:1px solid #123f37;color:#ffefd1;
+ background:var(--pine);border:1px solid #214e43;color:#f8f8ef;
  border-radius:5px;font:600 17px/1.3 var(--song);letter-spacing:.08em;
- box-shadow:inset 0 0 0 3px #1e5144,inset 0 0 0 4px #e2bf805e,0 2px 4px #223b3021
+ box-shadow:0 2px 4px #223b301a
 }
 #login #enter{margin-top:15px;min-height:50px}
 #login #enter:not(:disabled):after{content:"";display:inline-block;width:8px;height:8px;border-style:solid;border-color:#f2d79c;border-width:1.5px 1.5px 0 0;transform:translateY(-2px) rotate(45deg);margin-left:12px}
@@ -610,7 +605,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 }
 .nickname-row{display:flex;align-items:center;gap:7px}
 #login .nickname-row input{flex:1;min-width:0}
-#login #suggestNick{min-height:46px;white-space:nowrap;padding:6px 11px;color:#214d42;border-color:#ac9d74;background:#eae3c7a6}
+#login #suggestNick{min-height:46px;white-space:nowrap;padding:6px 11px;color:#214d42;border-color:#b7c2ad;background:#e8eddf}
 #login .nickname-row:has(input:not(:placeholder-shown)) #suggestNick{background:transparent}
 #lookPicker{padding-top:max(12px,env(safe-area-inset-top));background:#102d25a8;backdrop-filter:blur(4px)}
 #lookPicker .look-card{--look-space:calc(100dvh - var(--foot) - max(12px,env(safe-area-inset-top)));--look-size:144px;--look-thumb:60px;padding:22px;max-height:100%;overscroll-behavior:contain}
@@ -631,7 +626,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #lookSkins button:before{content:"";display:inline-block;vertical-align:-2px;width:14px;height:14px;background:#f2cc9b;border:1px solid #71492c80;border-radius:50%;margin-right:6px}
 #lookSkins [data-skin=medium]:before{background:#c49b6e}
 #lookSkins [data-skin=deep]:before{background:#885b41}
-#lookPicker button[aria-pressed=true]{background:#24574b;color:#fff5dc;box-shadow:inset 0 0 0 2px #225649,inset 0 0 0 3px #dac592a1;border-color:#1b4739}
+#lookPicker button[aria-pressed=true]{background:#24574b;color:#f7f8ee;box-shadow:none;border-color:#1b4739}
 #lookPicker #lookConfirm{flex:1;min-height:46px;white-space:nowrap}
 #lookPicker #lookConfirm:disabled{background:#626953;box-shadow:none;opacity:.8}
 #lookPicker #lookCancel{padding-inline:20px}
@@ -731,7 +726,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  #trip #tripSkip{grid-area:3/2;margin:0}
 }
 /* 锁屏、解锁和跨图传送同时出现时，给状态文字留出独立位置。 */
-#toast,#assetStatus{background:#173d35f5;border:1px solid #d6ba7f;border-radius:6px;box-shadow:0 3px 14px #19281c45;color:#fff1d8;max-width:min(94vw,460px);line-height:1.5;padding:8px 13px;overflow-wrap:anywhere}
+#toast,#assetStatus{background:#173d35f5;border:1px solid #b5c7a780;border-radius:6px;box-shadow:0 3px 12px #19281c30;color:#f5f5e9;max-width:min(94vw,460px);line-height:1.5;padding:8px 13px;overflow-wrap:anywhere}
 #toast{left:50%;top:calc(63px + env(safe-area-inset-top));transition:opacity .22s,transform .22s}
 #toast.on + #assetStatus{top:auto;bottom:calc(var(--foot) + 57px)}
 #toast b{color:#f9d897}
@@ -739,11 +734,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 
 /* 山行工具栏。图形只作装饰，按钮文案和读屏名称仍由原有控件提供。 */
 #hud,#mgTop,#overlayControls,#worldActions{
-  --hud-ink:#132f29ed;
-  --hud-paper:#f5ead0;
-  --hud-line:#d8bc7c8a;
-  --hud-brass:#efd097;
-  --hud-shadow:0 3px 9px #091a1445,inset 0 1px #fff1c410;
+  --hud-ink:#183c33ed;
+  --hud-paper:#f3f5e9;
+  --hud-line:#b4c4a957;
+  --hud-brass:#d3dbc2;
+  --hud-shadow:0 2px 6px #091a142e;
   --hud-inset:clamp(6px,1.8vw,16px);
   --hud-font:"LXGW WenKai Sub","KaiTi","STKaiti","Noto Serif CJK SC",serif;
 }
@@ -756,7 +751,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
   color:var(--hud-paper);
   border:1px solid var(--hud-line);
   border-radius:8px;
-  background:linear-gradient(135deg,#3c64542b,transparent),var(--hud-ink);
+  background:var(--hud-ink);
   box-shadow:var(--hud-shadow);
 }
 #who{
@@ -799,7 +794,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
   touch-action:manipulation;
 }
 #hud #btnMap,#mgControls #mgMap{background:#67a58726}
-#mgControls #mgExit{background:#edd29d;color:#163d34}
+#mgControls #mgExit{background:#e2e8d7;color:#163d34}
 #hud #btnHelp{font-size:0;gap:0}
 #hud .btns button::before,#mgTop button::before,#overlayControls button::before,#mgTitle::before,#act.optional-route::before{
   content:"";
@@ -873,12 +868,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #hint{font-size:13px;padding:5px 10px}
 #act{
   min-height:44px;
-  background:linear-gradient(#f9dfaa,#e6c17f);
+  background:#eff2e3;
   color:#17392e;
-  border:1px solid #fff1c7;
+  border:1px solid #d7dfc7;
   padding:9px 19px;
   border-radius:7px;
-  box-shadow:0 3px 10px #06191361,inset 0 0 0 2px #c29d5a85;
+  box-shadow:0 3px 9px #0619133b;
   animation:none;
 }
 #act.optional-route{display:flex;align-items:center;gap:7px}
@@ -927,28 +922,21 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 
 /* 云栖 · 纸本地图与札记。给常驻浮层按钮、底部说明留出独立空间。 */
 :is(#bag,#map,#qian,#slip,#result,#journal,#exitConfirm,#daoGuide,#dlg){
- --pine:#205347;--inkstone:#193830;--muted:#625a43;--brass:#b5945d;--rice:#f5ead0;
+ --pine:#214e43;--inkstone:#253e34;--muted:#626c5c;--brass:#b3bba6;--rice:#f7f6ee;
  --book:"LXGW WenKai Sub","Kaiti SC","KaiTi","STKaiti","Songti SC",serif;
- --trim:linear-gradient(var(--brass),var(--brass));
- scrollbar-color:#b49d70 #efe3c9;scrollbar-width:thin;
+ scrollbar-color:#a8b69e #eeefe6;scrollbar-width:thin;
 }
 :is(#bag,#map,#dlg),:is(#qian,#slip,#result,#journal,#exitConfirm,#daoGuide) :is(.qc,.journal-card,.trip-card,.cc){
- border:1px solid var(--brass);border-radius:7px;color:var(--inkstone);
- background:
- var(--trim) 5px 5px/18px 2px,var(--trim) 5px 5px/2px 18px,
- var(--trim) right 5px top 5px/18px 2px,var(--trim) right 5px top 5px/2px 18px,
- var(--trim) left 5px bottom 5px/18px 2px,var(--trim) left 5px bottom 5px/2px 18px,
- var(--trim) right 5px bottom 5px/18px 2px,var(--trim) right 5px bottom 5px/2px 18px,
- linear-gradient(118deg,#fbf3df,var(--rice) 65%,#ebdbb9);
- background-repeat:no-repeat;box-shadow:inset 0 0 0 4px #fff8, inset 0 0 0 5px #b5945d69,0 14px 48px #0c201b70;
+ border:1px solid var(--brass);border-radius:9px;color:var(--inkstone);
+ background:var(--sheet);box-shadow:0 12px 36px #0c201b45;
 }
 :is(#bag,#map,#qian,#slip,#result,#journal,#exitConfirm,#daoGuide) :is(button,[role=button],summary,textarea):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 :is(#bag,#map,#exitConfirm,#daoGuide) button,#map .mapActivities button,#mapControls button,#bag .tabs button,#bag .save-actions button{
- min-height:38px;background:#fff9e885;border:1px solid #ab9468;border-radius:5px;color:var(--inkstone);font-size:14px
+ min-height:38px;background:#fffef8b3;border:1px solid #bac4b0;border-radius:6px;color:var(--inkstone);font-size:14px
 }
 #map :is(.mpGo,[data-place-go]),#bag .tabs button.on,#bag #saveConfirm,#bag #saveExport,#exitConfirm #exitAccept,#daoGuide #daoNext,
-:is(#qian,#slip,#result,#journal) button{background:var(--pine);border:1px solid #173e35;color:#fff6dd;border-radius:5px;box-shadow:inset 0 0 0 2px #f5ead025}
-:is(#bag,#map) .x{font-size:23px;background:none;border:none;color:#314538;padding:0;width:40px;line-height:36px;text-align:center}
+:is(#qian,#slip,#result,#journal) button{background:var(--pine);border:1px solid #214e43;color:#f7f8ee;border-radius:6px;box-shadow:none}
+:is(#bag,#map) .x{font-size:23px;background:none;border:none;color:#314538;padding:0;width:44px;min-height:44px;line-height:44px;text-align:center}
 
 /* 同一地点不论从全景还是目录选择，都保留活动名称和导航操作。 */
 #map.panel{
@@ -967,7 +955,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #map .mapZoom{grid-area:2/2/3/3;justify-self:end;align-self:center;margin:0}
 #map .mapZoom button{font-size:17px;min-width:36px;padding:2px 6px}
 #map #mapReset{font-size:13px}
-#map .mapViewport{grid-area:3/1/4/-1;min-height:0;margin:0;border:1px solid #aa9263;border-radius:5px;background:#ecdfbb}
+#map .mapViewport{grid-area:3/1/4/-1;min-height:0;margin:0;border:1px solid #b7c0ac;border-radius:6px;background:#e7ebdd}
 #mapSelection{grid-area:4/1/5/-1;min-height:0;max-height:25dvh;padding:4px 0 6px;color:var(--inkstone);border-color:#b5945d88;font-size:14px;line-height:1.5}
 #mapSelection>span{font-weight:600}
 #mapSelection .mapActivities{gap:5px}
@@ -982,12 +970,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #mapBody{grid-area:6/1/7/-1;min-height:0;max-height:25dvh;scroll-padding:4px}
 #mapBody .mapRoute{gap:8px}
 #mapBody .mapLink{display:none}
-#mapBody .mapPl{border:1px solid #c5b18a;background:#fffcf059;border-radius:5px;padding:10px}
+#mapBody .mapPl{border:1px solid #c8cfbd;background:#fffef870;border-radius:6px;padding:10px}
 #mapBody .mapPl.here{background:#2053470f;border-color:#759789}
 #mapBody .mpN{padding-right:70px;min-height:36px;color:var(--inkstone);font-weight:600}
 #mapBody .here .mpN{padding:0}
 #mapBody .mpN small,#mapBody .mpA,#mapBody .mpR{font-weight:400;color:var(--muted);line-height:1.6}
-#mapBody .tag{display:inline-block;background:#99432c;color:#fff4d7;border-radius:3px}
+#mapBody .tag{display:inline-block;background:#984b3b;color:#fff8eb;border-radius:3px}
 #mapBody .mpGo{top:6px;transform:none;padding:3px 9px}
 #mapBody .mpA{display:flex;flex-wrap:wrap;gap:4px}
 #mapBody button.mpAct{font-size:13px}
@@ -1027,20 +1015,31 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 }
 
 /* 山中记只滚动正文。标签、关闭和常用操作不随列表移出屏幕。 */
-#bag{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);gap:7px 0;
- width:min(94vw,490px);height:min(68dvh,580px);
+#bag{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);gap:12px 0;
+ width:min(94vw,660px);height:min(74dvh,640px);
  --bag-bottom:max(var(--foot),var(--entry-keyboard,0px));bottom:calc(var(--bag-bottom) + 10px);
  max-height:calc(100dvh - var(--bag-bottom) - max(env(safe-area-inset-top),var(--entry-top,0px)) - 68px);
- padding:12px 15px 15px;overflow:hidden}
+ padding:16px 20px 20px;overflow:hidden}
 #bag .x{grid-area:1/2;position:static;margin:0}
-#bagTitle{grid-area:1/1;align-self:center}
-#bag .tabs{position:static;display:grid;grid-template-columns:repeat(4,1fr) 1.35fr 1fr;grid-area:2/1/3/-1;margin:0;gap:4px;padding:0;background:none;overflow:visible}
-#bag .tabs button{padding:0 1px;min-width:0;font-size:13px}
-#bag>[id^=tab-]{grid-area:3/1/4/-1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:2px;scroll-padding:4px}
+#bagTitle{grid-area:1/1;align-self:center;font-size:23px;line-height:40px;letter-spacing:.08em}
+#bag .tabs{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr) minmax(0,1fr);grid-area:2/1/3/-1;margin:0;gap:4px;padding:0 0 12px;background:none;overflow:visible;border-bottom:1px solid #d7ddce}
+#bag .tabs button{padding:0 1px;min-width:0;min-height:44px;font-size:13px;white-space:nowrap}
+#bag>[id^=tab-]{grid-area:3/1/4/-1;min-height:0;min-width:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:2px 4px 2px 0;scroll-padding:4px;scrollbar-gutter:stable}
 #bag .sub,#bag .cd,#bag .fc small,#bag #sitTotal small,#bag #daoBox small,#bag .qline small,#bag .qline.un,#bag #saveStatus{color:var(--muted);font-size:13px;line-height:1.5}
-#bag :is(.sw,.fc,.task,#sitTotal),#bag #daoBox .it,#bag .qline{border-radius:5px;border:1px solid #c7b790;background:#fffcf065;color:var(--inkstone)}
-#bag .sw{min-height:46px}
-#bag .sw.cur{background:#d9e4cf;border-color:#688e7b}
+#bag :is(.sw,.fc,.task,#sitTotal),#bag #daoBox .it,#bag .qline{border-radius:6px;border:1px solid #d0d7c6;background:#fdfdf7b3;color:var(--inkstone)}
+#bag .sub{margin-bottom:12px}
+#bag .sw{min-height:54px}
+#bag .sw.cur{background:#e6eddf;border-color:#809e86}
+#bag .fishgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#bag .fc{min-height:132px;padding:15px 8px 12px;font-size:14px;line-height:1.5}
+#bag .fc .fishimg{width:96px;max-width:100%;height:52px;object-fit:contain;margin:0 auto 8px}
+#bag .fc.un .fishimg{filter:none;opacity:.65}
+#bag #daoBox h4{margin:20px 0 9px;font-size:15px;line-height:1.5}
+#bag #daoBox h4:first-child{margin-top:4px}
+#bag #daoBox .items{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#bag #daoBox .items:not(:has(>:nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
+#bag #daoBox .it{min-height:100px;padding:12px 5px 9px;gap:4px;font-size:13px;line-height:1.35}
+#bag #daoBox .it img{height:34px;max-width:100%;object-fit:contain}
 #bag .chip{border:1px solid #19383070;border-radius:4px}
 #bag .lock,#bag .fc.un,#bag #daoBox .it.un{opacity:1}
 #bag .lock .chip{position:relative;font-size:0}
@@ -1048,14 +1047,24 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #bag .lock .chip:before{width:6px;height:6px;bottom:12px;border:2px solid #fff4d6;background:none;border-radius:7px 7px 0 0}
 #bag #daoBox .it.un img{opacity:.6}
 #bag #daoBox h4,#bag #sitTotal b,#bag #daoBox .xg b{color:var(--pine)}
-#bag #daoBox :is(.xg,.gr) span{color:var(--muted);background:#e4d7b8}
+#bag #daoBox :is(.xg,.gr) span{color:var(--muted);background:#e5eadf}
 #bag #daoBox :is(.xg,.gr) span.on,#bag .task.done .ck{background:var(--pine);color:white;border-color:var(--pine)}
-#bag .qline{padding-right:48px;line-height:1.6}
+#bag .qline{padding:11px 48px 11px 12px;line-height:1.7}
 #bag .qline+.qline{margin-top:8px}
 #bag .save-panel{color:var(--inkstone)}
-#bag textarea{background:#fffcf0;color:var(--inkstone);margin-bottom:4px;border-radius:4px}
+#bag textarea{background:#fffef8;color:var(--inkstone);margin-bottom:4px;border-radius:6px}
 #bag textarea::placeholder{color:var(--muted)}
-#bag :is(#lookOpen,.task,.save-actions button){min-height:42px}
+#bag :is(#lookOpen,.task,.save-actions button){min-height:44px}
+@media(max-width:699px){
+ #bag{padding:12px 16px 16px;gap:10px 0}
+ #bag .fishgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #bag .fc .fishimg{width:80px}
+ #bag #daoBox .items{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #bag #daoBox .it{min-height:94px;padding-block:10px 8px}
+}
+@media(max-width:360px){
+ #bag .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 
 /* 可滚动的签笺和结果卡，矮横屏也能收签。 */
 :is(#qian,#slip,#result,#journal,#exitConfirm,#daoGuide){
@@ -1066,6 +1075,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  max-height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;margin:0;padding:20px;overflow-wrap:anywhere
 }
 #exitConfirm h2,#journalTitle,#daoGuide .ch,:is(#qian,#slip,#result) .qh{font:700 20px/1.5 var(--book);letter-spacing:.1em;color:var(--pine)}
+#result .qc{width:min(92vw,460px);padding:24px}
+#result .qh{font-size:23px;letter-spacing:.06em;margin:0 0 14px}
+#resArtwork{width:88px;height:88px;margin:0 auto 15px;place-items:center;background:#e9efe2;border:1px solid #d1dac7;border-radius:12px}
+#resArtwork:not([hidden]){display:grid}
+#resArtwork img{width:76px;height:76px;object-fit:contain;image-rendering:pixelated}
+#resArtwork[hidden],#resArtwork img[hidden]{display:none!important}
 #exitConfirm .trip-tools{float:right;margin-left:4px}
 #exitConfirm #exitSummary{clear:both;padding-top:6px}
 #exitConfirm p,#exitJournal,#resWhy,#resTask .rt,#dlgText,#resGot .rg{color:var(--inkstone)}
@@ -1074,7 +1089,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #exitConfirm .confirm-actions button{flex:1;text-align:center;min-height:44px}
 :is(#result,#qian,#slip,#journal) button{min-width:96px;min-height:44px;padding-inline:17px}
 #qianText,#slipText{color:var(--inkstone);text-wrap:balance}
-#dlgName{background:var(--pine);color:#fff6dd;border:1px solid var(--brass);border-radius:4px;font:700 16px/1.55 var(--book)}
+#dlgName{background:none;color:var(--pine);border:0;border-radius:0;padding:0;font:700 18px/1.55 var(--book);letter-spacing:.08em}
 #dlgMore{color:var(--pine)}
 @media(prefers-reduced-motion:reduce){#dlgMore,#qianText span,#slipText span{animation:none}}
 @media(hover:hover) and (pointer:fine){
@@ -1095,10 +1110,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 /* 山中诸事。界面随屏幕改变，活动的绘制坐标和触碰区域保持独立。 */
 #mg{
   --scene-ink:#102f29ed;
-  --scene-line:#d8bc7c99;
-  --scene-paper:#f8edd4;
-  --scene-brass:#ecd299;
-  --scene-shadow:0 2px 7px #08171459;
+  --scene-line:#b6c4a980;
+  --scene-paper:#f2f4e7;
+  --scene-brass:#d5dcbd;
+  --scene-shadow:0 2px 6px #08171438;
 }
 #mgInfo:not(:empty),#activityTip,#copyPaper .src,#fishRule{
   background:#102820e3;color:var(--scene-paper,#f8edd4);
@@ -1121,8 +1136,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 #mg[data-activity=bell] #activityTip{margin-bottom:10px}
 #mg[data-activity=bell]:has(#mgBtnRow button) #activityTip{display:none}
 #mg #mgBtnRow button,#mg #mgBtnRow button.trailAtk,.prayer-panel :is([type=submit],.prayer-actions button:first-of-type){
-  color:#18382f;background:linear-gradient(#f8e2ad,#e6bf7c);
-  border:1px solid #fff0bf;box-shadow:inset 0 0 0 2px #b68f4b88,var(--scene-shadow);
+  color:#18382f;background:#edf1e1;
+  border:1px solid #d7dfc6;box-shadow:var(--scene-shadow);
   border-radius:6px;
 }
 #mgBtnRow button{min-height:44px;padding:7px 16px;line-height:1.3}
@@ -1133,16 +1148,17 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 }
 #mgBtnRow button.ghost{padding:7px 12px;font-size:14px;font-weight:500}
 #mg #mgBtnRow button.ghost.on,#mgPick .pk.sel,.prayer-papers .prayer-paper[aria-pressed=true]{
-  background:#265448;color:#ffe3a3;border-color:#efd08c;
-  box-shadow:inset 0 0 0 2px #265448,inset 0 0 0 3px #efd08c99,var(--scene-shadow);
+  background:#315e4e;color:#f7f8e9;border-color:#c6d3b5;
+  box-shadow:inset 0 0 0 1px #c6d3b570,var(--scene-shadow);
 }
 #mg :is(#mgBtnRow,#mgPick,#copyPaper,.taiji-pad,.prayer-panel) :is(button,summary):focus-visible{
   outline:2px solid #ffebae;outline-offset:2px;box-shadow:0 0 0 5px #143529;
 }
 #mg #mgBtnRow button:only-child{min-width:112px}
-#mgPick .pk{min-height:42px}
-#mgPick .pk small,#mgPick.danPick .pk.dis small{font-size:12px;color:#e2ddc8}
-#mgPick.danPick .pk.dis{background:#273c36ef;border-color:#9a936f;color:#f3e7cd}
+#mgPick .pk{min-height:44px}
+#mgPick.danPick .pk{min-height:48px}
+#mgPick .pk small,#mgPick.danPick .pk.dis small{font-size:12px;color:#cbd7c5}
+#mgPick.danPick .pk.dis{background:#213c32ed;border-color:#83977d;color:#e1e9d7}
 #mgPick.herbPick .pk{min-width:90px;justify-content:space-between}
 #mgPick.herbPick .pk img{max-width:21px;object-fit:contain}
 #mgPick.herbPick .pk small{font-variant-numeric:tabular-nums}
@@ -1198,6 +1214,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
   #mg[data-activity=zen] #mgBtnRow button{padding:6px 8px;font-size:13px}
   #mg.trail-mg #mgBtnRow{max-width:300px}
   #mg.trail-mg #mgBtnRow button.ghost{min-width:86px}
+}
+/* 药圃竖屏提示放回信息栏下方，底部完整留给浇水与前往丹房。 */
+@media(max-width:699px) and (orientation:portrait){
+ #mg[data-activity=herb] #activityTip{
+   position:static;order:0;align-self:center;left:auto;bottom:auto;
+   max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+   margin:5px auto 0;padding:4px 8px
+ }
 }
 @media(max-height:500px){
   #mg #mgInfo{font-size:12px;line-height:1.35}
@@ -1286,14 +1310,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 
 /* 山中按键：按下即落印，松手淡出。外框、原有居中和点击范围都不移动。 */
 :where(button,summary,[role="button"]){
- --press-edge:#ffdd98;--press-wash:#eec47442;
+ --press-edge:#d6dfc4;--press-wash:#d6e5c529;
  --press-shadow:inset 0 0 0 2px var(--press-edge),inset 0 3px 7px #0d261d52,inset 0 0 0 72px var(--press-wash);
  --focus-edge:#ffe2a4;
  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
  transition:box-shadow 115ms ease-out,filter 115ms ease-out,border-color 115ms ease-out;
 }
 :where(#login,#lookPicker,#trip,#map,#bag,#exitConfirm,#result,#journal,#qian,#slip,#daoGuide) :where(button,summary,[role="button"]){
- --press-edge:#aa7939;--press-wash:#cc954435;--focus-edge:currentColor;
+ --press-edge:#81977b;--press-wash:#8fa77e24;--focus-edge:currentColor;
 }
 :is(button,summary,[role="button"]):is(:disabled,[aria-disabled=true]){cursor:not-allowed}
 :where(button:disabled,[role="button"][aria-disabled=true]){opacity:.6}
@@ -1328,13 +1352,24 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
 }
 
 /* 对话和送礼分别选择；小屏中按钮保持可点，长礼物列表可滚动。 */
-#dlg{max-height:calc(100dvh - var(--foot) - 90px);overflow-y:auto;overscroll-behavior:contain}
-#dlgName{position:static;display:table;margin:-2px 0 5px}
-#dlgActions,#resActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+#dlg{width:min(94vw,560px);padding:18px 20px 20px;max-height:calc(100dvh - var(--foot) - 90px);overflow-y:auto;overscroll-behavior:contain}
+#dlgName{position:static;display:table;margin:0 0 6px}
+#dlg:has(#dlgActions:not(:empty)) #dlgText{min-height:0;margin:0}
+#dlgActions,#resActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 #dlgActions:empty,#resActions:empty{display:none}
-#dlgActions button{min-height:44px;padding:8px 12px;border:1px solid var(--brass);border-radius:6px;background:var(--pine);color:#fff6dd;font:inherit;line-height:1.4;white-space:normal}
+#dlgActions button{min-width:0;min-height:44px;padding:10px 12px;border:1px solid #b9c5ae;border-radius:6px;background:#fdfdf7;color:var(--pine);font:inherit;font-size:14px;line-height:1.5;white-space:normal;box-shadow:none}
+#dlgActions button.primary,#dlgActions button:first-child:not(.secondary){background:var(--pine);border-color:var(--pine);color:#f7f8ec}
+#dlgActions button.secondary{background:transparent;color:var(--muted);border-color:#c9d1bd}
+#dlgActions button.secondary:last-child{grid-column:1/-1}
+#dlgActions button.secondary:nth-last-child(2){grid-column:1}
+#dlgActions:has(>button.secondary:nth-last-child(2)) button.secondary:last-child{grid-column:auto}
 #dlgActions button:focus-visible{outline:2px solid var(--inkstone);outline-offset:2px}
-#resActions button{flex:1 1 140px;min-width:0;white-space:normal}
-#resActions:not(:empty)+#resClose{margin-top:10px;background:transparent;color:var(--inkstone);border-color:var(--brass)}
-@media(max-width:420px){#dlgActions{gap:6px}#dlgActions button{flex:1 1 120px}#resActions{gap:6px}#resActions button{flex-basis:100%}}
+#resActions button{min-width:0;min-height:44px;padding:10px 12px;font-size:14px;line-height:1.5;white-space:normal}
+#resActions button:last-child:nth-child(odd){grid-column:1/-1}
+#result #resClose{width:100%}
+#resActions:not(:empty)+#resClose{margin-top:10px;background:transparent;color:var(--inkstone);border-color:var(--brass);box-shadow:none}
+@media(max-width:699px){
+ #dlgActions,#resActions{grid-template-columns:minmax(0,1fr);gap:8px}
+ #result .qc{padding:20px}
+}
 @media(max-height:500px){#dlg{max-height:calc(100dvh - var(--foot) - 55px)}#dlgActions button{padding-block:5px}}
