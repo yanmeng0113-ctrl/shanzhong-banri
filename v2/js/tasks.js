@@ -37,6 +37,32 @@ let sitTotalPending=0,sitByPending={},sitTotalCached=0,sitByCached={},dailyUnver
 function safeRead(key,fallback){if(typeof Store.read==='function'){const r=Store.read(key);return r.ok?{ok:true,value:r.found?r.value:fallback}:{ok:false,value:fallback}}
  return {ok:true,value:Store.get(key,fallback)}}
 function validStoredDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00.000Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s}
+// 赠礼图鉴有限，收齐后不能再抽到无法完成的赠礼小事。真实赠礼待办先交给恢复流程。
+function availableDaily(v){
+ if(!v.ids.includes('gift')||v.done.gift)return v;
+ const dao=window.Dao,obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+ if(!dao||!obj(dao.GIFT_NPC)||!obj(dao.GOODS))return v;
+ const ir=safeRead('inv',{herbs:{},goods:{}}),br=safeRead('giftbook',{}),inv=ir.value;
+ if(!ir.ok||!br.ok||!obj(inv)||!obj(inv.herbs)||!obj(inv.goods)||!obj(br.value)||('giftbook' in inv&&!obj(inv.giftbook)))return v;
+ if('pendingEvents' in inv&&(!Array.isArray(inv.pendingEvents)||inv.pendingEvents.some(e=>!obj(e)||e.kind==='gift')))return v;
+ const book={...br.value,...(inv.giftbook||{})},friends=Object.keys(dao.GIFT_NPC),goods=Object.keys(dao.GOODS);
+ if(!friends.length||!goods.length||!friends.every(n=>goods.every(g=>book[n+':'+g])))return v;
+ // 聊天可当天重复执行；不选已经领过就无法再次完成的每日野采。
+ const choices=POOL.filter(t=>t.id.startsWith('talk_')&&!v.ids.includes(t.id));if(!choices.length)return v;
+ const id=choices[Math.floor(rng('gift-replacement-'+v.date)()*choices.length)].id,done={...v.done};delete done[id];
+ return {...v,ids:v.ids.map(x=>x==='gift'?id:x),done};
+}
+function repairStoredDaily(v){
+ if(availableDaily(v)===v){dailyCached=v;return v}
+ // 写前再次采用最新任务和进度；另一标签已完成、已迁移或已换日时不覆盖旧快照。
+ const latest=safeRead('daily',null);
+ if(!latest.ok||today()!==v.date||!validDaily(latest.value,v.date)){dailyCached=v;return v}
+ v=latest.value;const next=availableDaily(v);if(next===v){dailyCached=v;return v}
+ // 旧任务迁移成功落盘后才展示新列表，避免失败时新任务增量被旧 ids 合并丢失。
+ const written=Store.set('daily',next),saved=written===undefined?safeRead('daily',null):null;
+ if(written===true||(written===undefined&&saved.ok&&JSON.stringify(saved.value)===JSON.stringify(next))){dailyCached=next;return next}
+ dailyCached=v;return v;
+}
 function validDaily(v,date){return v&&v.date===date&&Array.isArray(v.ids)&&v.done&&typeof v.done==='object'}
 function mergeDaily(stored,pending){const done={...stored.done};for(const key of stored.ids)if(pending.done[key]===true)done[key]=true;return {...stored,done}}
 function dailyComplete(v){return v.ids.length===3&&v.ids.every(id=>v.done[id]===true)}
@@ -183,9 +209,9 @@ const T={POOL,today,
   const valid=validDaily(stored,d);if(!r.ok){if(!dailyVolatile){dailyVolatile=valid?{...stored,ids:[...stored.ids],done:{...stored.done}}:{date:d,ids:pick(d),done:{}};if(!valid)dailyUnverifiedDate=d}return dailyVolatile}
   if(dailyVolatile){
    // 以恢复的任务列表为准，只合并该列表中真实完成的项目。
-   return writeDaily(dailyVolatile);
+   const next=writeDaily(dailyVolatile);return dailyVolatile?next:repairStoredDaily(next);
   }
-  if(valid){dailyCached=stored;return stored}const s={date:d,ids:pick(d),done:{}};return writeDaily(s)},
+  if(valid)return repairStoredDaily(stored);const s=availableDaily({date:d,ids:pick(d),done:{}});return writeDaily(s)},
  dailyNeedsVerification(){return dailyUnverifiedDate===today()},
  dailyView(){const s=T.state();return {tasks:s.ids.map(id=>({...POOL.find(p=>p.id===id),done:!!s.done[id]})),verified:dailyUnverifiedDate!==s.date}},
  list(){return T.dailyView().tasks},
