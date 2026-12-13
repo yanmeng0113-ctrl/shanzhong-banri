@@ -58,14 +58,16 @@ function showCourtRetry(){
 
 // 原创 20ms 零值 PCM，仅在玩家首次点击内解锁媒体实例，不替代背景录音。
 const SILENT_PRIMER='data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
-function recordingPlayer(recording,ac){
- let p=recordingPlayers.get(recording.src);if(p)return p;
- const media=new Audio();media.preload='none';media.loop=true;media.playsInline=true;
- const source=ac.createMediaElementSource(media);p={id:++playerId,media,source,epoch:0};recordingPlayers.set(recording.src,p);return p;
+function recordingPlayer(recording){
+ let p=recordingPlayers.get(recording.src);
+ if(!p){const media=new Audio();media.preload='none';media.loop=true;media.playsInline=true;
+  p={id:++playerId,media,source:null,epoch:0};recordingPlayers.set(recording.src,p)}
+ return p;
 }
 A.primeMusic=function(){const ac=A.ctx();if(!ac)return;
  for(const recording of [DAO_RECORDING,HALL_RECORDING,...Object.values(SCENE_RECORDINGS)]){let p;
-  try{p=recordingPlayer(recording,ac);if(p.primed||p.priming||cur&&cur.media===p.media)continue;
+  // 已绑定的媒体始终保留正式录音路径，重入时由真实手势重试，不能重新换回解锁音。
+  try{p=recordingPlayer(recording);if(p.source||p.primed||p.priming||cur&&cur.media===p.media)continue;
    const epoch=++p.epoch;p.priming=true;p.media.loop=false;p.media.src=SILENT_PRIMER;
    const finish=ok=>{p.priming=false;p.primed=ok;if(p.epoch!==epoch)return;p.media.pause();p.media.removeAttribute('src');p.media.load()};
    const playing=p.media.play();if(playing&&playing.then)playing.then(()=>finish(true),e=>{p.primeError={name:e.name,message:e.message};finish(false)});else finish(true);
@@ -182,7 +184,9 @@ A.music=function(id,initialPaused=false){
  }
  A.musicOff(2);const bus=ac.createGain();bus.gain.setValueAtTime(0,ac.currentTime);bus.gain.linearRampToValueAtTime(recording.volume,ac.currentTime+2.5);bus.connect(A.out());
  let media,source,player;
- try{player=recordingPlayer(recording,ac);media=player.media;source=player.source;[...fading].filter(old=>old.media===media).forEach(stopPart);player.epoch++;media.loop=true;media.src=recording.src;source.connect(bus)}catch(e){
+ try{player=recordingPlayer(recording);media=player.media;[...fading].filter(old=>old.media===media).forEach(stopPart);player.epoch++;media.loop=true;media.src=recording.src;
+  // 先指定正式录音再绑定，避免旧 WebKit 的媒体节点经历解锁音到录音的格式切换。
+  source=player.source||(player.source=ac.createMediaElementSource(media));source.connect(bus)}catch(e){
   try{media&&media.pause();source&&source.disconnect();bus.disconnect()}catch(_){}failedRecordings.add(recording.src);if(HALL_SCENES.has(id)){hallRecordingUnavailable(id,initialPaused);return}A.musicError='背景音乐暂时无法播放，已切换为程序配乐';synthMusic(id);if(initialPaused)A.pauseMusicRecording(true);return;
  }
  const r={id,src:recording.src,recording,bus,media,playerId:player.id,practicePaused:false,playVersion:0,parts:[]};let stopped=false;

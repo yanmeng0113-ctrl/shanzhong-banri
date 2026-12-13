@@ -165,8 +165,29 @@ test('已停止的同一音轨重新进入时复用媒体与来源节点',()=>{
  const b=boot();b.A.music('home');const first=b.media[0],source=first.source;b.A.musicOff(0);b.A.music('home');assert.equal(b.media.length,1);assert.equal(b.media[0],first);assert.equal(first.source,source);assert.equal(first.paused,false);
 });
 test('点击内预解锁仅使用零值PCM，五首录音各复用一个媒体实例',async()=>{
- const b=boot();b.A.primeMusic();assert.equal(b.media.length,5);for(const media of b.media){const bytes=Buffer.from(media.src.split(',')[1],'base64');assert.equal(bytes.length,364);assert.equal(bytes.readUInt32LE(40),320);assert(bytes.subarray(44).every(x=>x===0));assert.equal(media.source.links.length,0)}
+ const b=boot();b.A.primeMusic();assert.equal(b.media.length,5);for(const media of b.media){const bytes=Buffer.from(media.src.split(',')[1],'base64');assert.equal(bytes.length,364);assert.equal(bytes.readUInt32LE(40),320);assert(bytes.subarray(44).every(x=>x===0));assert.equal(media.source,undefined,'静音解锁不接入媒体音频源，避免旧 WebKit 在切正式录音时崩溃')}
  await Promise.resolve();assert(b.media.every(m=>m.paused));for(const scene of ['home','copy','outer','east','dao','muyu'])b.A.music(scene);assert.equal(b.media.length,5);
+});
+test('正式配乐才绑定媒体音频源，跨图返回仍复用一个节点',async()=>{
+ const b=boot();b.A.primeMusic();const media=b.media[0];assert.equal(media.source,undefined);assert.equal(media.playCount,1);await Promise.resolve();
+ b.A.music('dao');const source=media.source;assert(source);assert.equal(source.links.length,1);assert.equal(media.paused,false);assert.equal(media.src,'audio/bgm/kongshan-gui.mp3');
+ b.A.music('foot');assert.equal(media.paused,true);assert.equal(source.links.length,0);b.A.music('dao');assert.equal(media.source,source);assert.equal(source.links.length,1);assert.equal(b.media.length,5);
+});
+test('首次解锁后同一输入立即播曲，绑定媒体音频源时已切换正式录音',async()=>{
+ const b=boot(),create=b.ac.createMediaElementSource,seen=[];b.ac.createMediaElementSource=media=>{seen.push(media.src);return create(media)};
+ b.A.primeMusic();b.A.music('outer');assert.deepEqual(seen,['audio/bgm/outer-loop-v1.mp3']);
+ await Promise.resolve();const media=b.media.find(m=>m.src==='audio/bgm/outer-loop-v1.mp3');assert(media);assert.equal(media.paused,false);assert.equal(media.loop,true);assert.equal(media.source.links.length,1);assert.equal(b.A.recordedMusic.status,'playing');
+});
+test('迟到解锁失败和再次入山都不能让已绑定媒体音频源重播静音解锁音',async()=>{
+ const b=boot({deferred:true});b.A.primeMusic();const media=b.media[0],rejectPrimer=media.reject;
+ b.A.music('dao');const source=media.source;rejectPrimer(Object.assign(Error('old primer rejected'),{name:'AbortError'}));await Promise.resolve();
+ b.A.music('foot');const sets=media.srcSetCount,plays=media.playCount;b.A.primeMusic();assert.equal(media.srcSetCount,sets);assert.equal(media.playCount,plays);assert.equal(media.source,source);assert.equal(media.paused,true);
+ b.A.music('dao');assert.equal(media.source,source);assert.equal(media.src,'audio/bgm/kongshan-gui.mp3');assert.equal(media.paused,false);
+});
+test('预解锁成功后媒体音频源创建失败可重试，沿用同一媒体实例',async()=>{
+ const b=boot();b.A.primeMusic();await Promise.resolve();const media=b.media[1],create=b.ac.createMediaElementSource;
+ b.ac.createMediaElementSource=()=>{throw Error('source unavailable')};b.A.music('muyu');assert.equal(b.A.recordedMusic.status,'error');assert.equal(media.paused,true);
+ b.ac.createMediaElementSource=create;b.A.retryMusic(true);assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media.length,5);assert.equal(b.media[1],media);assert.equal(media.source.links.length,1);
 });
 test('预解锁的迟到回调不能暂停已经进入的场景音乐',async()=>{
  const b=boot();b.A.primeMusic();b.A.music('muyu');await Promise.resolve();assert.equal(b.A.recordedMusic.status,'playing');assert.equal(b.media[1].paused,false);assert.equal(b.media[1].source.links.length,1);
