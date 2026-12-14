@@ -68,16 +68,16 @@ const by=id=>document.getElementById(id);
 function setup(prefix,withExport){
  const panel=by(prefix+'Tools'),area=by(prefix+'Code'),status=by(prefix+'Status'),confirm=by(prefix+'Confirm'),restore=by(prefix+'Undo');
  const tell=s=>{status.textContent=s};
- let prepared=null;
- function clear(){prepared=null;confirm.hidden=true}
+ let prepared=null,checked='';
+ function clear(){prepared=null;checked='';confirm.hidden=true}
  area.addEventListener('input',()=>{clear();tell('')});
  if(!withExport)panel.addEventListener('toggle',()=>{if(!panel.open){clear();area.value='';tell('')}});
  const go=()=>location.reload();
  const sync=()=>{restore.hidden=!Store.slotStatus().previous};sync();
  if(withExport)by('saveExport').onclick=()=>{clear();try{Game.saveLocation();MuyuCounts.snapshot();CopyBook.snapshot();Journal.snapshot();area.value=encode(Store.snapshot());area.focus();area.select();tell('已生成存档串。请妥善保存，其中包括本机游戏昵称及祈福记录。')}catch(e){tell(e.message||'暂时无法读取存档。')}};
  if(withExport)by('saveCopy').onclick=async()=>{if(!area.value){tell('请先生成存档串。');return}try{await navigator.clipboard.writeText(area.value);tell('已复制。请勿公开分享存档串。')}catch{area.focus();area.select();tell('已选中存档串，请手动复制。')}};
- by(prefix+'Preview').onclick=()=>{clear();try{prepared=decode(area.value);tell('可导入：「'+prepared.nick+'」，已记录 '+new Set(prepared.login_dates).size+' 个登录日。导入需刷新，当前记录仍可恢复。');confirm.hidden=false;confirm.focus()}catch(e){tell(e.message)}};
- confirm.onclick=()=>{if(!prepared)return;try{Store.importSnapshot(prepared);clear();go()}catch(e){tell(e.message)}};
+ by(prefix+'Preview').onclick=()=>{clear();try{prepared=decode(area.value);checked=area.value;tell('可导入：「'+prepared.nick+'」，已记录 '+new Set(prepared.login_dates).size+' 个登录日。导入需刷新，当前记录仍可恢复。');confirm.hidden=false;confirm.focus()}catch(e){tell(e.message)}};
+ confirm.onclick=()=>{if(!prepared)return;if(checked!==area.value){clear();tell('存档串已变化，请重新检查导入。');return}try{Store.importSnapshot(prepared);clear();go()}catch(e){tell(e.message)}};
  restore.onclick=()=>{if(!window.confirm('恢复导入前的那份存档？本次存档仍可切回。'))return;try{Store.restoreSnapshot();go()}catch(e){tell(e.message)}};
  function checkSlot(){
   if(Store.slotStatus().current)return;
@@ -91,7 +91,9 @@ function setup(prefix,withExport){
  window.addEventListener('storage',e=>{if(e.key===Store.slotKey||e.key===null)checkSlot()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSlot()});
  panel.addEventListener('keydown',e=>{if(e.target===area)e.stopPropagation()});
+ // 离开存档页即撤销覆盖授权，保留文本，回来后需重新检查。
+ return ()=>{if(prepared){clear();tell('')}};
 }
-window.GameSave={init(){setup('save',true);setup('loginSave',false)},encode,decode};
+window.GameSave={init(){this.cancelPreview=setup('save',true);setup('loginSave',false)},encode,decode};
 })();
 

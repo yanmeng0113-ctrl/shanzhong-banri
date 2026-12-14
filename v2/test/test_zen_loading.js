@@ -11,7 +11,7 @@ function boot(){
  }
  const C={Phaser:{Scene:class{}},Chant:{ChantPlayer:Player,renderSubtitle:(s,t)=>{s.innerHTML=t;renders.push(t)},highlight(){},audioNote:()=>''},
   Store:{P:{get:()=>null,has:()=>false},shanghaiHour:()=>10,get:(k,d)=>d,set(){}},
-  Sit:{fmt:()=>'',total:()=>0,beginSession(){sessions.push('begin')},commitSession(){sessions.push('commit')},taskSecondsToday:z=>z.elapsed},
+  Sit:{fmt:()=>'',total:()=>0,beginSession(){sessions.push('begin')},commitSession(){sessions.push('commit')},checkMinute(z,id){if(z.elapsed>=60)tasks.push(id)}},
   Tasks:{hit:id=>tasks.push(id)},Game:{ui:{mgInfo:s=>infos.push(s),mgBtns:a=>buttons.push(a),result(){}}},
   AbortController,window:{},document:{},Sfx:{soft(){},bowl(){},muted:false},console};
  vm.createContext(C);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/zen.js'),'utf8')+'\nglobalThis.ZenScene=ZenScene',C);

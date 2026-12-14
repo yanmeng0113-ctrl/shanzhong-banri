@@ -35,7 +35,7 @@ test('全景重绘复用到访快照，首次到访后立即更新，重开时�
  P.ctx=methods;
  P.pointers=new Map();
  P.updateLocks=()=>{};P.syncMute=()=>{};
- w.textures={get:key=>({getSourceImage:()=>key})};w.events={once(){}};w.robe={apply(){}};
+ w.textures={exists:()=>true,get:key=>({getSourceImage:()=>key})};w.events={once(){}};w.robe={apply(){}};
  P.open();
  assert.equal(shading.get('map_court'),.58);
  assert.equal(reads,1);

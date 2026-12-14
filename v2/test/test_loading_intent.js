@@ -96,9 +96,9 @@ function journalSetup(){
  h.c.setTimeout=setTimeout;h.G.game.scene.isActive=()=>true;h.G.ui.blocked=()=>!h.node('map').classList.contains('hidden')||!h.node('bag').classList.contains('hidden');
  h.G.renderJournal=()=>{};h.node('journalClose').focus=()=>{};return {...h,shown:()=>shown};
 }
-test('全景等待时不显示或标记札记，取消后原队列可恢复',async()=>{
+test('全景显示时不标记札记，关闭后原队列可恢复',async()=>{
  const h=journalSetup();h.G.openMap();await flush();h.G.tryJournal();assert.equal(h.shown(),0);assert.equal(h.node('journal').classList.contains('hidden'),true);
- h.listeners.get('keydown')({type:'keydown',key:'Escape',repeat:false,preventDefault(){},stopPropagation(){}});
+ h.G.closeMap();
  h.G.queueJournal();await new Promise(resolve=>setTimeout(resolve,10));assert.equal(h.shown(),1);assert.equal(h.node('journal').classList.contains('hidden'),false);
 });
 test('全景成功或出现新弹层及离开游戏时，札记仍遵守原显示条件',async()=>{
@@ -107,21 +107,35 @@ test('全景成功或出现新弹层及离开游戏时，札记仍遵守原显�
  h.node('bag').classList.add('hidden');h.G.started=false;h.G.tryJournal();assert.equal(h.shown(),0);
  h.G.started=true;h.G.queueJournal();await new Promise(resolve=>setTimeout(resolve,10));assert.equal(h.shown(),1);
 });
-test('首次打开全景时先请求六张地图，失败保留画面且可重试',async()=>{
- const h=mapSetup();h.G.openMap();await flush();assert.equal(h.node('map').classList.contains('hidden'),true);assert.equal(h.calls.length,1);
- const list=[...h.calls[0]];assert.deepEqual(list.map(d=>d.key).sort(),['map_court','map_dao','map_east','map_foot','map_home','map_outer']);assert(list.every(d=>d.url.endsWith('.webp')&&d.fallback.endsWith('.png')));
- h.pending[0].resolve(false);await flush();assert.equal(h.node('map').classList.contains('hidden'),true);assert.match(h.node('assetStatus').textContent,/再试一次/);assert(!h.events.some(e=>e[0]==='open'));
- h.G.openMap();await flush();h.pending[1].resolve(true);await flush();assert.equal(h.node('map').classList.contains('hidden'),false);assert(h.events.some(e=>e[0]==='open'));
+test('全景目录同步可用：六张图独立请求，失败不阻塞，重开仅补缺图',async()=>{
+ const h=mapSetup(),loaded=new Set();let draws=0;
+ h.G.game.textures.exists=key=>loaded.has(key);h.c.Panorama.draw=()=>draws++;
+ h.G.openMap();assert.equal(h.node('map').classList.contains('hidden'),false);assert.equal(h.calls.length,6);
+ assert(h.calls.every(a=>a.length===1));const list=h.calls.flat();
+ assert.deepEqual(list.map(d=>d.key).sort(),['map_court','map_dao','map_east','map_foot','map_home','map_outer']);
+ assert(list.every(d=>d.url.endsWith('.webp')&&d.fallback.endsWith('.png')));
+ h.pending.forEach((p,i)=>{if(i)loaded.add(list[i].key);p.resolve(i!==0)});await flush();
+ assert.equal(draws,5);assert(h.G._assetWait==null);
+ assert.equal(h.node('map').classList.contains('hidden'),false);assert(h.node('assetStatus').classList.contains('hidden'));
+ h.G.closeMap();h.G.openMap();assert.equal(h.calls.length,7);assert.equal(h.calls[6][0].key,list[0].key);
+ h.pending[6].resolve(true);await flush();assert.equal(draws,6);assert.equal(h.events.filter(e=>e[0]==='open').length,2);
 });
-test('活动中全景等待立即暂停，Esc 只取消等待且恢复原活动',async()=>{
- const h=mapSetup('fishing');h.G.openMap();await flush();assert.deepEqual(h.events,[['pause']]);assert.equal(h.G._mapPausedMg,'fishing');
- let prevented=false,stopped=false;h.listeners.get('keydown')({type:'keydown',key:'Escape',repeat:false,preventDefault(){prevented=true},stopPropagation(){stopped=true}});
- assert(prevented&&stopped);assert.equal(h.G._assetWait,null);assert.deepEqual(h.events,[['pause'],['resume','Fishing']]);
- h.pending[0].resolve(true);await flush();assert.equal(h.node('map').classList.contains('hidden'),true);assert(!h.events.some(e=>e[0]==='open'));
+test('活动中全景立即暂停，真实 Esc 关闭全景且只恢复一次，迟到的缩略图不能重开',async()=>{
+ const h=mapSetup('fishing');h.G.openMap();await flush();
+ assert.deepEqual(h.events,[['pause'],['render'],['open']]);assert.equal(h.G._mapPausedMg,'fishing');
+ h.node('map').querySelector=selector=>selector==='[data-close="map"]'?{click:()=>h.G.closeMap()}:null;
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/dismiss.js'),'utf8'),h.c);
+ let prevented=false;h.listeners.get('keydown')({type:'keydown',key:'Escape',repeat:false,preventDefault(){prevented=true}});
+ assert(prevented);assert(h.G._assetWait==null);assert.deepEqual(h.events.at(-1),['resume','Fishing']);
+ h.pending.forEach(p=>p.resolve(true));await flush();assert.equal(h.node('map').classList.contains('hidden'),true);
+ assert.equal(h.events.filter(e=>e[0]==='open').length,1);assert.equal(h.events.filter(e=>e[0]==='resume').length,1);
 });
-test('活动中全景加载失败恢复活动；用户已离开活动时不恢复旧场景',async()=>{
- const first=mapSetup('fishing');first.G.openMap();await flush();first.pending[0].resolve(false);await flush();assert.deepEqual(first.events,[['pause'],['resume','Fishing']]);assert.match(first.node('assetStatus').textContent,/再试一次/);
- const second=mapSetup('fishing');second.G.openMap();await flush();second.G.mg=null;second.pending[0].resolve(true);await flush();assert.deepEqual(second.events,[['pause']]);assert.equal(second.node('map').classList.contains('hidden'),true);assert.equal(second.G._mapPausedMg,null);
+test('缩略图失败不自行关闭地图或恢复游戏；离开旧活动后不得恢复旧场景',async()=>{
+ const first=mapSetup('fishing');first.G.openMap();await flush();first.pending[0].resolve(false);await flush();
+ assert.deepEqual(first.events,[['pause'],['render'],['open']]);assert(!first.node('map').classList.contains('hidden'));
+ first.G.closeMap();assert.deepEqual(first.events.at(-1),['resume','Fishing']);
+ const second=mapSetup('fishing');second.G.openMap();await flush();second.G.mg=null;second.G.closeMap();second.pending[0].resolve(true);await flush();
+ assert.deepEqual(second.events,[['pause'],['render'],['open']]);assert.equal(second.node('map').classList.contains('hidden'),true);assert.equal(second.G._mapPausedMg,null);
 });
 test('六张地图已缓存时立即打开，关闭后恢复活动',()=>{
  const h=mapSetup('fishing');h.setLoaded(true);h.G.openMap();assert.deepEqual(h.events,[['pause'],['render'],['open']]);assert.equal(h.calls.length,0);assert.equal(h.node('map').classList.contains('hidden'),false);

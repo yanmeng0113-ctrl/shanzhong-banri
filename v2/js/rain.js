@@ -52,8 +52,8 @@ class RainScene extends Phaser.Scene{
  end(timeUp){this.state='done';this.commit();Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));
   if(timeUp)Game.ui.toast('雨还在下 · 这一程静坐结束了',3000);
-  Game.ui.mgBtns(this.soundButtons([{id:'again',label:'再听一会儿'}]));this.lastSession={sec:Math.round(this.elapsed),timeUp};
-  const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('rain',{quiet:true});
+  Game.ui.mgBtns(this.soundButtons([{id:'again',label:'再听一会儿'}]));this.lastSession={sec:this.saved,timeUp};
+  const ok=this.elapsed+1e-8>=60;Sit.checkMinute(this,'rain',true);
   Game.ui.result({ok,title:timeUp?'时间到了':'起身了',why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.saved),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'rain',leave:true})}
  cleanup(){if(this.state==='sitting')this.commit();Sfx.stopAmbient()}
  update(t,dt){const s=Math.min(dt,50)/1000;
@@ -80,7 +80,7 @@ class RainScene extends Phaser.Scene{
   // 呼吸起伏：静坐时按「吸 4 秒、呼 6 秒」（与禅堂光圈同一节律），未开始时放慢
   {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600);this.breathE=B.e;this.hero.setScale(this.sitScale*(1+B.e*.015),this.sitScale*(1+B.e*(this.state==='sitting'?.04:.015)))}
   if(this.state!=='sitting')return;
-  if(Sit.advanceSession(this,s*(this.fast?60:1),'rain')+1e-8>=60)Tasks.hit('rain');
-  if(this.target){const left=this.target-this.elapsed;if(left<=0)this.end(true);else Sit.updateHud(this,left,'静坐中 · 还剩 ','',this.soundNote())}
+  Sit.tickSession(this,dt,'rain');
+  if(this.target){const left=this.target-this.elapsed;if(left<=1e-8)this.end(true);else Sit.updateHud(this,left,'静坐中 · 还剩 ','',this.soundNote())}
   else Sit.updateHud(this,this.elapsed,'静坐中 ','（不限时）',this.soundNote())}
 }

@@ -67,8 +67,8 @@ class JingshiScene extends Phaser.Scene{
  end(timeUp){this.state='done';this.commit();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');this.sub.replaceChildren();Sfx.bowl();if(timeUp)this.time.delayedCall(1800,()=>Sfx.bowl());
   this.tweens.add({targets:this.sit,scaleY:this.sitScale*1.05,duration:200,yoyo:true});
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));
-  Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession={sec:Math.round(this.elapsed),timeUp};
-  const ok=this.elapsed+1e-8>=60;if(Sit.taskSecondsToday(this)+1e-8>=60)Tasks.hit('jingshi',{quiet:true});
+  Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession={sec:this.saved,timeUp};
+  const ok=this.elapsed+1e-8>=60;Sit.checkMinute(this,'jingshi',true);
   Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.saved),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'jingshi'})}
  cleanup(){if(this.state==='sitting')this.commit();const request=this.readingRequest;this.readingRequest=null;request?.abort();this.sub.replaceChildren()}
  update(t,dt){const s=Math.min(dt,50)/1000;
@@ -77,10 +77,9 @@ class JingshiScene extends Phaser.Scene{
   {const B=Breath.cycle(this.state==='sitting'?this.elapsed:t/1600),e=B.e;
    if(this.state==='sitting'){this.sit.setScale(this.sitScale*(1+e*.015),this.sitScale*(1+e*.04));
     if(this.breathOn){const r=16+e*22;this.ring.setVisible(true).setRadius(r).setStrokeStyle(1.5,0xf2f0d8,.35+.45*e);this.ringGlow.setVisible(true).setRadius(r).setAlpha(.04+.08*e);
-     this.breathTxt.setText(B.inh?'吸 ……':'呼 ……').setY(this.sy-50-e*18);const ph=B.inh?'in':'out';if(ph!==this._ph){this._ph=ph;Sfx.breath(B.inh)}}}}
+     const label=B.inh?'吸 ……':'呼 ……';if(this.breathTxt.text!==label)this.breathTxt.setText(label);this.breathTxt.setY(this.sy-50-e*18);const ph=B.inh?'in':'out';if(ph!==this._ph){this._ph=ph;Sfx.breath(B.inh)}}}}
   if(this.state!=='sitting')return;
-  if(Sit.advanceSession(this,s*(this.fast?60:1),'jingshi')+1e-8>=60)Tasks.hit('jingshi');this.tickRead(s);
-  const tot=Sit.fmt(Sit.total()+this.elapsed-this.saved);
-  if(this.target){const left=this.target-this.elapsed;Game.ui.mgInfo('静坐中 · 还剩 '+Sit.clock(left)+' · 累计 '+tot);if(left<=0)this.end(true)}
-  else Game.ui.mgInfo('静坐中 '+Sit.clock(this.elapsed)+'（不限时）· 累计 '+tot)}
+  Sit.tickSession(this,dt,'jingshi');this.tickRead(s);
+  if(this.target){const left=this.target-this.elapsed;if(left<=1e-8)this.end(true);else Sit.updateHud(this,left,'静坐中 · 还剩 ')}
+  else Sit.updateHud(this,this.elapsed,'静坐中 ','（不限时）')}
 }

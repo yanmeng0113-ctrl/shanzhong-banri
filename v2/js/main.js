@@ -328,17 +328,23 @@ const Game={
  PLACES:[{id:'dao',name:'青崖小观',sub:'道观',route:'山脚右路上山'},{id:'foot',name:'山脚岔路口',sub:'左路去佛寺，右路去道观',route:'起点 · 从山门外下山可返回'},
   {id:'outer',name:'山门外',sub:'佛寺「云栖小院」门前',route:'山脚左路上山'},{id:'court',name:'云栖小院',sub:'佛寺院子',route:'山门外往上进山门'},{id:'east',name:'东院',sub:'抄经堂、禅堂、竹林雨亭',route:'小院右侧往东'},{id:'home',name:'我的家园',sub:'小屋与屋后的田',route:'从山脚岔路口进入'}],
  pauseMinigame(owner){if(!Game.mg||Game._mapPausedMg||Game._exitPausedMg||Game._hiddenPausedMg)return;const scene=Game.game.scene.getScene(Game.MG[Game.mg]);if(!scene||!scene.scene.isActive())return;if('holding' in scene)scene.holding=false;const chant=scene.chant,audio=chant&&chant.audio;Game['_'+owner+'PausedAudio']=audio&&!audio.paused&&!audio.ended?audio:null;if(Game['_'+owner+'PausedAudio'])audio.pause();Game['_'+owner+'PausedClock']=chant&&chant.pauseClock&&chant.pauseClock()?chant:null;Game['_'+owner+'PausedMg']=Game.mg;scene.scene.pause()},
- resumeMinigame(owner){const paused=Game['_'+owner+'PausedMg'],audio=Game['_'+owner+'PausedAudio'],clock=Game['_'+owner+'PausedClock'];Game['_'+owner+'PausedMg']=null;Game['_'+owner+'PausedAudio']=null;Game['_'+owner+'PausedClock']=null;if(paused&&Game.mg===paused){if(document.hidden){Game._hiddenResumeOwner=owner;Game['_'+owner+'PausedAudio']=audio;Game['_'+owner+'PausedClock']=clock;Game['_'+owner+'PausedMg']=paused;return}Game.game.scene.resume(Game.MG[paused]);if(clock)clock.resumeClock();if(audio&&!audio.ended){const p=audio.play();if(p&&p.catch)p.catch(()=>Game.ui.toast('音频暂停了，可继续静坐'))}}},
- openMap(){Game.cancelAssetWait();Game.cancelTaskGuide();const files=Object.keys(MAPS).map(id=>mapAssets(id)[0]);
-  const show=()=>{Game.clearAssetNotice();const w=window.__world;if(w)Game.ui.clearToast(w._introToastScope);Game.pauseMinigame('map');$('bag').classList.add('hidden');$('map').classList.remove('hidden');Game.renderMap();Panorama.open();Game._mapOpen=true;
-   $('map').scrollTop=0;$('mapClose')?.focus?.({preventScroll:true})};
-  if(Game.assetsReady(files)){show();return}
-  const w=window.__world,mg=Game.mg,version=Game._navVersion,ids=['login','lookPicker','trip','exitConfirm','journal','qian','slip','result','daoGuide','bag','map'];
-  const layers=ids.map(id=>$(id).classList.contains('hidden')),dialog=Dialog.open;
-  Game.pauseMinigame('map');if(!mg&&w&&w.hero)w.hero.setVelocity(0,0);
-  const valid=()=>Game.started&&window.__world===w&&Game.mg===mg&&Game._navVersion===version&&Dialog.open===dialog&&ids.every((id,i)=>$(id).classList.contains('hidden')===layers[i]);
-  const resume=()=>Game.resumeMinigame('map');
-  Game.waitForAssets(files,valid,show,{world:mg?null:w,consumeEscape:true,cancel:resume,fail:resume})},
+ resumeMinigame(owner){const paused=Game['_'+owner+'PausedMg'],audio=Game['_'+owner+'PausedAudio'],clock=Game['_'+owner+'PausedClock'];Game['_'+owner+'PausedMg']=null;Game['_'+owner+'PausedAudio']=null;Game['_'+owner+'PausedClock']=null;if(paused&&Game.mg===paused){if(document.hidden){Game._hiddenResumeOwner=owner;Game['_'+owner+'PausedAudio']=audio;Game['_'+owner+'PausedClock']=clock;Game['_'+owner+'PausedMg']=paused;return}const active=Game.game.scene.getScene(Game.MG[paused]);if(active?.state==='sitting'&&active._sitDay)Sit.resetClock(active);Game.game.scene.resume(Game.MG[paused]);if(clock)clock.resumeClock();if(audio&&!audio.ended){const p=audio.play();if(p&&p.catch)p.catch(()=>Game.ui.toast('音频暂停了，可继续静坐'))}}},
+ openMap(){
+  Game.cancelAssetWait();Game.clearAssetNotice();Game.cancelTaskGuide();
+  const w=window.__world;if(w)Game.ui.clearToast(w._introToastScope);
+  Game.pauseMinigame('map');if(!Game.mg&&w?.hero)w.hero.setVelocity(0,0);
+  $('bag').classList.add('hidden');$('map').classList.remove('hidden');
+  Game.renderMap();Game._mapOpen=true;Panorama.open();
+  $('map').scrollTop=0;$('mapClose')?.focus?.({preventScroll:true});
+  // 目录和带路无需等待全山图片。共用纹理请求，单张失败不影响其余地点或已选活动。
+  const ticket=Game._mapTicket={},gate=Game.assetGate;if(!gate)return;
+  for(const id of Object.keys(MAPS)){
+   const file=mapAssets(id)[0];if(!file||Game.assetsReady([file]))continue;
+   gate.ensure([file]).then(ok=>{
+    if(ok&&Game._mapOpen&&Game._mapTicket===ticket&&window.__world===w&&!document.hidden)Panorama.draw();
+   }).catch(()=>{}); // 重开时可重试；真正进入地点仍须通过场景资源检查。
+  }
+ },
  closeMap(){$('map').classList.add('hidden');Game._mapOpen=false;Game.resumeMinigame('map');
   window.requestAnimationFrame?.(()=>{if(Game.started&&!Game.ui.blocked(true))$(Game.mg?'mgMap':'btnMap').focus({preventScroll:true})})},
  renderMap(view=Tasks.dailyView()){Game._mapViewDate=Tasks.today();Game._mapViewVerified=view.verified;const w=window.__world,cur=w&&w.mapId,seen=Store.get('visited',[]);const tg=Mini.target(view);
@@ -555,6 +561,7 @@ const syncOverlayControls=()=>{const visible=id=>!$(id).classList.contains('hidd
 };
 const overlayObserver=new MutationObserver(records=>{
  syncOverlayControls();
+ if($('bag').classList.contains('hidden'))GameSave.cancelPreview?.();
  const panel=topPanel();
  if(panel&&panelEntry[panel.id]&&records.some(r=>r.target===panel)&&!panel.contains(document.activeElement)){
   panel.querySelector(panelEntry[panel.id])?.focus({preventScroll:true});
@@ -579,10 +586,13 @@ const bagTabs=document.querySelectorAll('#bag .tabs button');
 bagTabs.forEach(b=>{
  b.setAttribute('aria-controls','tab-'+b.dataset.tab);
  b.setAttribute('aria-pressed',String(b.classList.contains('on')));
- b.onclick=()=>bagTabs.forEach(x=>{
-  x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));
-  $('tab-'+x.dataset.tab).classList.toggle('hidden',x!==b);
- });
+ b.onclick=()=>{
+  if(b.dataset.tab!=='save')GameSave.cancelPreview?.();
+  bagTabs.forEach(x=>{
+   x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));
+   $('tab-'+x.dataset.tab).classList.toggle('hidden',x!==b);
+  });
+ };
 });
 $('qianClose').onclick=e=>{e.stopPropagation();Sfx.ui();Slips.close('qian');restorePanelFocus()};
 $('qian').addEventListener('pointerdown',e=>e.stopPropagation());

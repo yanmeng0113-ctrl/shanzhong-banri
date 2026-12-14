@@ -14,7 +14,7 @@ function loadRain(){
   Sit:{
    beginSession(s){s._sitDay={date:'2026-11-20',elapsed:0,saved:0}},
    commitSession(s){const add=Math.floor((s.elapsed||0)-(s.saved||0)+1e-8);if(add>0){sit.total+=add;s.saved+=add}},
-   taskSecondsToday(s){return s.elapsed||0},
+   checkMinute(s,id,quiet){if(s.elapsed>=60)c.Tasks.hit(id,{quiet})},
    total(){return sit.total},
    fmt(sec){sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+' 小时 ':'')+(h||m?m+' 分 ':'')+s+' 秒'},
    clock(sec){sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
