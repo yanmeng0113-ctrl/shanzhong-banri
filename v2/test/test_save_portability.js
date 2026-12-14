@@ -83,3 +83,17 @@ test('重复的本地登录日期不会提前解锁，未跨日也不写回原�
  Store.set('login_dates',[d,d,d]);
  assert.equal(Store.recordLogin(),1);assert.deepEqual([...Store.get('login_dates')],[d,d,d]);
 });
+
+test('导入检查在离开后失效；检查后静默替换文本也不能导入先前的快照',()=>{
+ const elements={},imports=[];
+ const node=id=>elements[id]??={addEventListener(){},focus(){},value:'',hidden:true,textContent:''};
+ const c=vm.createContext({window:{addEventListener(){}},document:{getElementById:node,addEventListener(){}},
+  location:{reload(){}},Store:{slotStatus:()=>({current:true}),importSnapshot:o=>imports.push(o.nick)},
+  MAPS:{foot:{w:320,h:400}},TextEncoder,TextDecoder,atob,btoa});
+ vm.runInContext(file('save'),c);const save=c.window.GameSave;save.init();
+ const area=node('saveCode'),preview=node('savePreview'),confirm=node('saveConfirm'),before=save.encode(good);
+ area.value=before;preview.onclick();assert.equal(confirm.hidden,false);
+ save.cancelPreview();assert.equal(confirm.hidden,true);assert.equal(area.value,before);confirm.onclick();assert.deepEqual(imports,[]);
+ preview.onclick();area.value=save.encode({...good,nick:'新山客'});confirm.onclick();assert.equal(confirm.hidden,true);
+ assert.deepEqual(imports,[]);assert.match(node('saveStatus').textContent,/重新检查/);preview.onclick();confirm.onclick();assert.deepEqual(imports,['新山客']);
+});

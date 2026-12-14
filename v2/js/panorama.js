@@ -125,10 +125,24 @@
    c.lineWidth=10;c.strokeStyle='#fffaf0';c.stroke();
    const visited=this.visited();nodes.forEach(n=>this.drawNode(c,n,visited,o.s));
   },
+  // 原图尚未到达时用留白和山形占位，不能误画成上个地点或 Phaser 的缺图棋盘。
+  drawMist(c,w,h){
+   c.save();c.scale(w,h);c.fillStyle='#e5e2cf';c.fillRect(0,0,1,1);
+   c.fillStyle='#bd7050';c.beginPath();c.ellipse(.69,.28,.065,.065*w/h,0,0,Math.PI*2);c.fill();
+   for(const [color,start,top,end] of [['#afbbab',.57,.19,.67],['#798e80',.47,.89,.48],['#526f62',.87,.25,.65]]){
+    c.fillStyle=color;c.beginPath();c.moveTo(0,start);c.lineTo(top,end*.56);
+    c.lineTo(1,end);c.lineTo(1,1);c.lineTo(0,1);c.closePath();c.fill();
+   }
+   c.restore();
+  },
   drawNode(c,n,visited,z=this.origin().s){
    const w=window.__world,here=w&&w.mapId===n.id,chosen=(this.selected?.days?'home':this.selected?.id)===n.id;
-   const ms=MAPS[n.id],tex=w&&w.textures.get(ms.key),compact=z<.235;
+   const ms=MAPS[n.id],tex=w&&w.textures.exists(ms.key)&&w.textures.get(ms.key),compact=z<.235;
    const preview=this.preview;
+   if(chosen&&!tex&&preview?.clientWidth&&preview.dataset.view!=='pending'){
+    preview.width=ms.w;preview.height=ms.h;preview.dataset.view='pending';
+    const c=preview.getContext('2d');if(c)this.drawMist(c,ms.w,ms.h);
+   }
    if(chosen&&tex&&preview?.clientWidth&&preview.dataset.view!==n.id){
     preview.width=ms.w;preview.height=ms.h;preview.dataset.view=n.id;
     preview.style.objectPosition='50% '+(n.focus<.3?0:Math.round(n.focus*100))+'%';
@@ -146,6 +160,7 @@
    c.fillStyle='#697864';c.fillRect(0,0,n.w,vh);
    if(tex){c.globalAlpha=(visited.has(n.id)||here) ? .95 : .58;
     c.drawImage(tex.getSourceImage(),0,sy,ms.w,slice,0,0,n.w,vh)}
+   else this.drawMist(c,n.w,vh);
    c.restore();
    const size=Math.min((n.w-12)/label.length,Math.max(30,(compact?12:14)/z));
    c.fillStyle=chosen?'#fff8e8':'#26473b';c.textAlign='center';c.textBaseline='middle';c.font='600 '+size+'px "LXGW WenKai Sub","Kaiti SC",serif';
