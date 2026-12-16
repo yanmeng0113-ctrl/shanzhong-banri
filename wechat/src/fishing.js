@@ -224,8 +224,10 @@ function paintFishing(ctx, room, images, { oval, label }) {
     const c = room.catch, age = (room.time - c.time) / 1740;
     if (age < 1) {
       const fish = images.get('assets/fish/fish_' + c.fish.id + '.png');
-      ctx.drawImage(fish, c.at.x - fish.width * .4, c.at.y - Math.sin(age * Math.PI) * 26 - fish.height * .4,
-        fish.width * .8, fish.height * .8);
+      if (fish) {
+        ctx.drawImage(fish, c.at.x - fish.width * .4, c.at.y - Math.sin(age * Math.PI) * 26 - fish.height * .4,
+          fish.width * .8, fish.height * .8);
+      }
     }
   }
 }
@@ -241,8 +243,10 @@ function paintFishingOverlay(ctx, viewport, room, view, images, { label, panel }
       const stat = room.book?.[fish.id];
       const y = top + 147 + i * 44;
       const image = images.get('assets/fish/fish_' + fish.id + (stat?.n ? '' : '_sil') + '.png');
-      const scale = Math.min(1.25, 50 / image.width, 34 / image.height);
-      ctx.drawImage(image, 22, y - image.height * scale / 2, image.width * scale, image.height * scale);
+      if (image && image.width && image.height) {
+        const scale = Math.min(1.25, 50 / image.width, 34 / image.height);
+        ctx.drawImage(image, 22, y - image.height * scale / 2, image.width * scale, image.height * scale);
+      }
       label(ctx, stat?.n ? fish.name + ' · ' + stat.n + ' 条 · 最大 ' + stat.max + ' cm' : '未解锁',
         w * .55, y, 14, '#fff0d1', w * .65);
     });

@@ -315,7 +315,7 @@ function paintDaoRoom(ctx, room, images, primitives) {
   if (room.id === 'herb') {
     paintHerbBeds(ctx, images, room.Dao, herbBeds, room.plots, primitives, room.selected, true);
     const basket = images.get('assets/spr/p_basket.png');
-    ctx.drawImage(basket, 128 - basket.width / 2, 600 - basket.height);
+    if (basket) ctx.drawImage(basket, 128 - basket.width / 2, 600 - basket.height);
     return;
   }
   if (room.state === 'work' || room.state === 'retry') {
@@ -324,15 +324,17 @@ function paintDaoRoom(ctx, room, images, primitives) {
       for (let i = 0; i < room.n + 2; i++) oval(ctx, 147 + i * 3, 151 - (i * 23) % 41, 5, 5, '#f3ecdf76');
     } else if (!room.tea) {
       const cloth = images.get('assets/spr/p_sachet.png');
-      ctx.drawImage(cloth, 220 - cloth.width * .75, 210 - cloth.height * .75, cloth.width * 1.5, cloth.height * 1.5);
+      if (cloth) ctx.drawImage(cloth, 220 - cloth.width * .75, 210 - cloth.height * .75, cloth.width * 1.5, cloth.height * 1.5);
       ctx.fillStyle = '#c94a3a';
       for (let i = 1; i <= room.n; i++) ctx.fillRect(room.workX + (i - 3.5) * 5, room.workY, 3, 1);
     }
   } else if (room.state === 'done') {
     const item = images.get('assets/spr/' + room.Dao.GOODS[room.selected].tex.slice(4) + '.png');
-    const t = Math.min(1, room.resultAge / 700), scale = .5 + t * 1.5;
-    ctx.drawImage(item, room.workX - item.width * scale / 2, room.workY - 40 * t - item.height * scale / 2,
-      item.width * scale, item.height * scale);
+    if (item) {
+      const t = Math.min(1, room.resultAge / 700), scale = .5 + t * 1.5;
+      ctx.drawImage(item, room.workX - item.width * scale / 2, room.workY - 40 * t - item.height * scale / 2,
+        item.width * scale, item.height * scale);
+    }
   }
 }
 

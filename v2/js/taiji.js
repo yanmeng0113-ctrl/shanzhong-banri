@@ -25,25 +25,27 @@ class TaijiScene extends Phaser.Scene{
   this.input.on('pointerdown',p=>{this.sw=Game.onCanvas(p)?{x:p.x,y:p.y}:null});
   this.input.on('pointerup',p=>{if(!this.sw)return;const dx=p.x-this.sw.x,dy=p.y-this.sw.y;this.sw=null;if(Math.hypot(dx,dy)<30)return;
    this.input_(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'),'swipe')});
-  this.state='ready';this.i=-1;this.ok=0;this.log=[];window.__taiji=this;
+  this.state='ready';this.i=-1;this.ok=0;this.log=[];this._timers=[];window.__taiji=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/320,H/320)*(W<H?1.15:1));cam.centerOn(this.cx,this.cy)}
- cleanup(){this.cue&&this.cue.remove();this.pad&&this.pad.remove()}
+ clearTimers(){if(this._timers){this._timers.forEach(t=>t&&t.remove(false));this._timers=[]}}
+ cleanup(){this.clearTimers();this.cue&&this.cue.remove();this.pad&&this.pad.remove()}
  bindPad(){this.pad.querySelectorAll('button').forEach(b=>{
   b.addEventListener('pointerdown',e=>{e.stopPropagation();this.input_(b.dataset.d,'pad')});
   // 指针在按下时计分；键盘或辅助技术产生的 click(detail=0) 才在这里计分。
   b.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0)this.input_(b.dataset.d,'pad')});
  })}
  waitCue(){GameHTML.into(this.cue).value='<div class="nm">稍候，准备下一式</div>'}
- begin(){this.state='play';this.i=-1;this.ok=0;this.log=[];Game.ui.mgBtns([]);this.pad.style.display='';
+ begin(){this.clearTimers();this.state='play';this.i=-1;this.ok=0;this.log=[];Game.ui.mgBtns([]);this.pad.style.display='';
   Game.ui.mgInfo('划屏、方向键或下面的按钮都可以 · 慢一点也没关系');this.next()}
- next(){this.dao.setFrame(0);this.hero.setFrame(0);this.cur=null;this.waitCue();this.i++;
+ next(){this.clearTimers();this.dao.setFrame(0);this.hero.setFrame(0);this.cur=null;this.waitCue();this.i++;
   if(this.i>=this.SEQ.length){this.finish();return}
-  this.time.delayedCall(500,()=>{const d=this.SEQ[this.i],m=this.MOVES[d];this.cur={d,t0:this.time.now,done:false};
+  this._timers.push(this.time.delayedCall(500,()=>{if(this.state!=='play'||!this.scene?.isActive())return;
+   const d=this.SEQ[this.i],m=this.MOVES[d];this.cur={d,t0:this.time.now,done:false};
    this.dao.setFrame(m.f);Sfx.tok&&Sfx.tok();this.say('现在按 '+m.arr+' · '+m.name);
    GameHTML.into(this.cue).value='<div class="arr">'+m.arr+'</div><div class="nm">跟着按 '+m.arr+' · '+m.name+' <small>'+(this.i+1)+'/'+this.SEQ.length+'</small></div><div class="bar"><i style="width:100%"></i></div>';
-   this.time.delayedCall(this.WIN,()=>{if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('这一拍时间到了，准备下一式');this.waitCue()}});
-   this.time.delayedCall(this.BEAT-500,()=>this.next())})}
+   this._timers.push(this.time.delayedCall(this.WIN,()=>{if(this.state!=='play'||!this.scene?.isActive())return;if(this.cur&&!this.cur.done){this.cur.done=true;this.log.push(0);this.say('这一拍时间到了，准备下一式');this.waitCue()}}));
+   this._timers.push(this.time.delayedCall(this.BEAT-500,()=>{if(this.state!=='play'||!this.scene?.isActive())return;this.next()}))}))}
  input_(d,how,event){if(this.state!=='play'||(event&&event.repeat))return;if(!this.cur||this.cur.done){this.say('稍候，准备下一式');return}this.lastHow=how||'key';
   if(d!==this.cur.d){Sfx.soft();this.say('方向不一样，试试 '+this.MOVES[this.cur.d].arr+'（'+this.MOVES[this.cur.d].name+'）');return}
   this.cur.done=true;this.ok++;this.log.push(1);this.hero.setFrame(this.MOVES[d].f);this.waitCue();
@@ -51,7 +53,7 @@ class TaijiScene extends Phaser.Scene{
   this.tweens.add({targets:this.hero,y:{from:458,to:456},duration:220,ease:'Quad.easeOut'})}
  say(t){Game.ui.mgInfo(t)}
  glow(){for(let k=0;k<2;k++){const c=this.add.ellipse(240,452,16,5).setStrokeStyle(1,0xfff3d6,.8).setDepth(40);this.tweens.add({targets:c,scaleX:3.4,scaleY:3.4,alpha:0,delay:k*160,duration:800,onComplete:()=>c.destroy()})}}
- finish(){if(this.state!=='play')return;
+ finish(){if(this.state!=='play')return;this.clearTimers();
   this.state='done';this.pad.style.display='none';this.cue.replaceChildren();this.dao.setFrame(4);this.hero.setFrame(this.ok?4:0);
   const n=this.ok,tot=this.SEQ.length,r=Store.read('taiji_total'),prior=r.found?r.value:0;
   const saved=r.ok&&Number.isSafeInteger(prior)&&prior>=0&&Number.isSafeInteger(prior+1)&&Store.set('taiji_total',prior+1)===true;

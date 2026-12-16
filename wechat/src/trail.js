@@ -246,9 +246,11 @@ function paintTrail(ctx, room, images, primitives, view) {
         e.hurtT > 0 ? [boss ? 24 : 16, 3, 6] : [0, 4, boss ? 5 : 6];
     const frame = frames[0] + Math.floor(s.time / 1000 * frames[2]) % frames[1];
     const image = images.get(file);
-    const columns = image.width / w;
-    ctx.drawImage(image, frame % columns * w, Math.floor(frame / columns) * h, w, h,
-      e.x - w / 2, e.y - foot, w, h);
+    if (image && image.width) {
+      const columns = image.width / w;
+      ctx.drawImage(image, frame % columns * w, Math.floor(frame / columns) * h, w, h,
+        e.x - w / 2, e.y - foot, w, h);
+    }
     ctx.fillStyle = '#372c23c2'; ctx.fillRect(e.x - 15, e.y - foot + 3, 30, 3);
     ctx.fillStyle = '#ddbb80'; ctx.fillRect(e.x - 15, e.y - foot + 3, 30 * Math.max(0, e.hp) / e.maxHp, 3);
   }

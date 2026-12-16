@@ -457,7 +457,9 @@ const Game={
   const n=FISH.filter(f=>book[f.id]?.n>0).length;$('fishSub').textContent='已收集 '+n+' / '+FISH.length+' 种（在小院池塘钓鱼）';
   GameHTML.into(G).value='<div class="fishgrid"></div>';const g=G.firstChild;
   FISH.forEach(f=>{const e=book[f.id]?.n>0?book[f.id]:null;const c=document.createElement('div');c.className='fc'+(e?'':' un');c.appendChild(fishImg(f,!e));
-   c.insertAdjacentHTML('beforeend','<div>'+(e?f.name:'？？？')+'</div><small>'+(e?'钓到 '+e.n+' 次 · 最大 '+e.max+'cm':(f.rare>=3?'稀有':'尚未遇见'))+'</small>');g.appendChild(c)})},
+   const title=document.createElement('div');title.textContent=e?f.name:'？？？';
+   const sub=document.createElement('small');sub.textContent=e?'钓到 '+e.n+' 次 · 最大 '+e.max+'cm':(f.rare>=3?'稀有':'尚未遇见');
+   c.append(title,sub);g.appendChild(c)})},
  onCanvas(p){const t=p&&p.event&&p.event.target;return !t||t.tagName==='CANVAS'}, // 只认落在画布上的点按（DOM 按钮上的按下不算）
  pointerWorld(scene,p){
   const cam=scene.cameras.main,canvas=scene.game.canvas,r=canvas.getBoundingClientRect();

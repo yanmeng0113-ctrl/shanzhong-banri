@@ -72,8 +72,8 @@ class ZenScene extends Phaser.Scene{
  rise(){this.state='done';this.commit();if(this._chantLoadState==='ready')this.chant.stop();this.ring.setVisible(false);this.ringGlow.setVisible(false);this.breathTxt.setText('');Sfx.bowl();
   this.tweens.add({targets:this.sit,scaleY:this.sitScale*1.05,duration:200,yoyo:true});
   Game.ui.mgInfo('本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession=this.saved;
-  const ok=this.elapsed+1e-8>=60;Sit.checkMinute(this,'zen',true);
-  Game.ui.result({ok,why:ok?'静坐满了一分钟':'这次坐了 '+Sit.fmt(this.saved)+'，满一分钟会记入今日小事',got:['本次 '+Sit.fmt(this.saved),'累计 '+Sit.fmt(Sit.total())],taskId:'zen'})}
+  const todaySec=Sit.taskSecondsToday(this),ok=todaySec+1e-8>=60,crossed=this.elapsed+1e-8>=60&&!ok;Sit.checkMinute(this,'zen',true);
+  Game.ui.result({ok,why:ok?'静坐满了一分钟':(crossed?'跨过零点，今日已计 '+Sit.fmt(todaySec)+'，满一分钟会记入今日小事':'这次坐了 '+Sit.fmt(this.saved)+'，满一分钟会记入今日小事'),got:['本次 '+Sit.fmt(this.saved),'累计 '+Sit.fmt(Sit.total())],taskId:'zen'})}
  cleanup(){if(this.state==='sitting')this.commit();this._chantClosed=true;this._chantLoadVersion=(this._chantLoadVersion||0)+1;if(this._chantLoadController)this._chantLoadController.abort();this.chant&&this.chant.stop();this.man=null;this.sub.replaceChildren()}
  update(t,dt){const s=dt/1000;
   this.motes.forEach(p=>{p.x+=p.vx*s;p.y+=p.vy*s;p.alpha=.25+.25*Math.sin(t/700+p.x);if(p.y<20){p.y=220;}});

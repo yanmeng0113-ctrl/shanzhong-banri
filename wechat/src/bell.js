@@ -115,6 +115,7 @@ function bellLayout(room, { bodyY, line, full }) {
 
 function paintBell(ctx, room, images, { label, oval }) {
   const bell = images.get('assets/spr/bell.png'), ram = images.get('assets/spr/ram.png');
+  if (!bell || !ram) return;
   const hit = room.lastStrike;
   const age = hit ? room.time - hit.at : Infinity;
   const beta = age < 3500 ? Math.cos(age / 419 * Math.PI) * (2 + hit.p * 7) * Math.exp(-age / 2070) : 0;
