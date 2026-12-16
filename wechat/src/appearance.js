@@ -2,11 +2,7 @@
 
 const rules = require('./fixed/look-rules.js');
 const createPixelCanvas = require('./pixel-canvas.js');
-const art = {
-  walk: ['assets/hero_sheet.png', 'assets/hero_robe_mask.png'],
-  sit: ['assets/hero_sit.png', 'assets/hero_sit_mask.png'],
-  exercise: ['assets/hero_lian.png', 'assets/hero_lian_mask.png']
-};
+const { art } = require('./fixed/avatar-layout.js');
 
 class Appearance {
   constructor(host, store, display) {
@@ -61,6 +57,7 @@ class Appearance {
     const image = get(file);
     const mask = maskFile && get(maskFile);
     if (!image || !mask) return image;
+    const bit = rules.bitFor(look.id);
     const key = [kind, look.id, look.skin, tier.id].join(':');
     if (this.cache.has(key)) return this.cache.get(key);
     let result = image;
@@ -68,14 +65,14 @@ class Appearance {
       const data = createPixelCanvas(this.host, this.display, image.width, image.height);
       const ctx = data.getContext('2d');
       ctx.drawImage(mask, 0, 0);
-      const alpha = ctx.getImageData(0, 0, image.width, image.height).data;
+      const channels = ctx.getImageData(0, 0, image.width, image.height).data;
       ctx.clearRect(0, 0, image.width, image.height);
       ctx.drawImage(image, 0, 0);
-      const pixels = rules.tintSkin(ctx.getImageData(0, 0, image.width, image.height), alpha, look.skin);
+      const pixels = rules.tintSkin(ctx.getImageData(0, 0, image.width, image.height), channels, look.skin, look.id);
       if (tier.hex) {
         const d = pixels.data;
         for (let i = 0; i < d.length; i += 4) {
-          if (alpha[i + 3]) d.set(rules.mapColor([d[i], d[i + 1], d[i + 2]], tier), i);
+          if (d[i + 3] && (channels[i] & bit)) d.set(rules.mapColor([d[i], d[i + 1], d[i + 2]], tier), i);
         }
       }
       ctx.putImageData(pixels, 0, 0);

@@ -16,10 +16,11 @@ function buildDaily({ getFixed, put, exported }) {
   const slips = getFixed('v2/js/slips.js').toString('utf8');
   const dao = getFixed('v2/js/dao.js').toString('utf8');
   const display = section(dao, "  Slips.ready('qian');", ' renderTab(){');
-  const xiuFetch = "fetch('texts/xiu28.json').then(r=>r.json()).then(d=>D.xiu=d).catch(()=>{});";
-  assert(dao.includes(xiuFetch));
+  const starLoader = section(dao, ' loadStars(){', ' starState(){');
+  assert(starLoader.includes("fetch('texts/xiu28.json'"), 'Cannot locate Web star data loader');
   const dailyLoader = section(dao, ' loadDaily(){', ' qianIdx(date){');
-  const prepared = dao.replace(xiuFetch, '').replace(dailyLoader, ' loadDaily(){return Promise.resolve(true);},\n');
+  const prepared = dao.replace(starLoader, ' loadStars(){return Promise.resolve(!!D.xiu);},\n')
+    .replace(dailyLoader, ' loadDaily(){return Promise.resolve(true);},\n');
   const rules = prepared.replace(display, [
     "  Sfx.qin(196,{vol:.16});",
     "  Tasks.hit('qian',{quiet:true});",
@@ -29,13 +30,14 @@ function buildDaily({ getFixed, put, exported }) {
   put('fixed/daily-rules.js', [
     "'use strict';",
     "const daily = require('./daily-paper-data.js');",
+    "const xiu = require('./star-data.js');",
     'module.exports = function createDailyRules(Store, Tasks, Journal, play, Hut) {',
     'const window = {Tasks, Journal, Hut};',
     'const Game = {ui:{toast(){}}};',
     'const Sfx = {chime:()=>play("chime"),qin:()=>play("daily-qin")};',
     rules,
     'const Dao = window.Dao;',
-    'Dao.daily = daily;',
+    'Dao.daily = daily; Dao.xiu = xiu;',
     section(slips, 'const RANKS=', 'const versions='),
     'let answer;',
     'const Slips = {',

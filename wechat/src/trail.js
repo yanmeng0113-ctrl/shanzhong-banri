@@ -1,5 +1,7 @@
 'use strict';
 
+const { drawAvatarFrame } = require('./avatar-frame.js');
+
 const createTrailRules = require('./fixed/trail-rules.js');
 const { hero: heroSheet } = require('./fixed/meta.js');
 const mapFile = 'assets/trail/map_trail.png';
@@ -255,8 +257,7 @@ function paintTrail(ctx, room, images, primitives, view) {
   const anim = heroSheet.anims['walk-' + p.facing];
   const frame = anim.frames[Math.floor(s.time * anim.frameRate / 1000) % anim.frames.length];
   const image = images.actor('walk');
-  ctx.drawImage(image, frame % heroSheet.columns * 48, Math.floor(frame / heroSheet.columns) * 48, 48, 48,
-    p.x - 24, p.y - 45, 48, 48);
+  drawAvatarFrame(ctx, image, 'walk', frame, p.x - 24, p.y - 45);
   if (p.attackT) primitives.oval(ctx, p.x, p.y - 16, 50, 23, '#efd29c35', '#efd29cb0');
   const since = s.time - room.flashAt;
   if (since < 180 && !room.motionPreference?.matches) {

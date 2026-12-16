@@ -1,5 +1,7 @@
 'use strict';
 
+const { drawAvatarFrame } = require('./avatar-frame.js');
+
 const { titles } = require('./meditation.js');
 const quietRoom = require('./fixed/quiet-room.js');
 const rainMotion = typeof globalThis.matchMedia === 'function'
@@ -125,12 +127,12 @@ function paintMeditation(ctx, room, images, { circle, oval, label }) {
     const hero = images.actor('sit');
     const fw = 32 * (1 + pose.e * .015);
     const fh = 42 * (1 + pose.e * (room.state === 'sitting' ? .04 : .015));
-    ctx.drawImage(hero, room.rain ? 0 : 32, 0, 32, 42, x - fw / 2, y - fh, fw, fh);
+    drawAvatarFrame(ctx, hero, 'sit', room.rain ? 0 : 1, x - fw / 2, y - fh, fw, fh);
   } else {
     const cushion = images.get('assets/spr/cushion.png');
     const hero = images.actor('walk');
     ctx.drawImage(cushion, x - cushion.width / 2, y - cushion.height);
-    ctx.drawImage(hero, 4 * 48, 3 * 48, 48, 48, x - 24, y - 51, 48, 48);
+    drawAvatarFrame(ctx, hero, 'walk', 22, x - 24, y - 51);
   }
 
   if (room.rain) {

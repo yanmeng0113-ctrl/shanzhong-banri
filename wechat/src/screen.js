@@ -1,7 +1,9 @@
 'use strict';
 
+const { drawAvatarFrame, frames: actorFrames } = require('./avatar-frame.js');
+
 const { maps, homeAccess } = require('./fixed/maps.js');
-const { hero, overview, pictures, npcTextures, overlays } = require('./fixed/meta.js');
+const { hero, overview, pictures, npcTextures, npcSizes, overlays } = require('./fixed/meta.js');
 const { activityLayout, paintActivity } = require('./activity-view.js');
 const { paintHerbBeds } = require('./dao-rooms.js');
 const { choices, skins, TIERS } = require('./appearance.js');
@@ -329,12 +331,10 @@ function paintHero(ctx, image, journey, time) {
   const state = journey.moving ? 'walk-' : 'idle-';
   const anim = hero.anims[state + journey.hero.face];
   const frame = anim.frames[Math.floor(time / 1000 * anim.frameRate) % anim.frames.length];
-  const width = hero.frameWidth;
-  const height = hero.frameHeight;
+  const { displayWidth: width, displayHeight: height } = actorFrames.walk;
   const { x, y } = journey.hero;
   oval(ctx, x, y - 1, 18, 6, '#2b1d164c');
-  ctx.drawImage(image, (frame % hero.columns) * width, Math.floor(frame / hero.columns) * height,
-    width, height, Math.round(x - width * hero.origin.x), Math.round(y - height * hero.origin.y), width, height);
+  drawAvatarFrame(ctx, image, 'walk', frame, Math.round(x - width * hero.origin.x), Math.round(y - height * hero.origin.y));
 }
 
 function paintRoute(ctx, journey) {
@@ -421,7 +421,15 @@ function paintWorld(ctx, viewport, model, images, time) {
     const texture = npcTextures[n.id];
     const image = texture === 'cat_sit' && model.mode !== 'start'
       ? catImage(journey.hero, images, time) : images.get(pictures[texture]);
-    layers.push({ y: n.y, draw: () => paintArt(ctx, image, n.x, n.y, 0) });
+    const size = npcSizes[texture];
+    layers.push({ y: n.y, draw: () => {
+      if (!image) return;
+      if (!size) return paintArt(ctx, image, n.x, n.y, 0);
+      const [w, h] = size, smooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(image, Math.round(n.x) - w / 2, Math.round(n.y) - h, w, h);
+      ctx.imageSmoothingEnabled = smooth;
+    } });
   }
   if (mapId === 'east') layers.push({ y: 493, draw: () => paintEastArch(ctx, background) });
   if (model.ginkgoLocator) layers.push({ y: 511, draw: () =>
@@ -616,8 +624,7 @@ function paintButton(ctx, button, model, images) {
   panel(ctx, button, color, button.resultButton ? null : '#a78d68', button.resultButton ? 8 : 10);
   const avatar = button.avatar && images.actor('walk', { ...button.avatar, skin: model.picker.skin }, TIERS[0]);
   if (avatar) {
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(avatar, 192, 0, 48, 48, button.x + 1, button.y + 1, 42, 42);
+    drawAvatarFrame(ctx, avatar, 'walk', 4, button.x + 1, button.y + 1, 42, 42);
   }
   const textColor = button.disabled ? '#d3c3a7' : lit ? INK : CREAM;
   if (button.subLabel) {
@@ -704,7 +711,8 @@ function render(ctx, viewport, model, images, time) {
       const image = images.actor('walk', picker.look);
       if (image) {
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(image, 192, picker.face * 48, 48, 48, (w - preview.size) / 2, preview.y, preview.size, preview.size);
+        drawAvatarFrame(ctx, image, 'walk', picker.face * actorFrames.walk.columns + 4,
+        (w - preview.size) / 2, preview.y, preview.size, preview.size);
       }
     }
     label(ctx, picker.message || (model.appearance.colorError ? '肤色或袍色暂未能绘制' : ''), w / 2, preview.messageY, 12, GOLD, w - 26);

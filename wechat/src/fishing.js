@@ -1,5 +1,7 @@
 'use strict';
 
+const { drawAvatarFrame } = require('./avatar-frame.js');
+
 const fishKinds = require('./fixed/fish-data.js');
 const pool = fishKinds.flatMap(fish => Array(fish.w).fill(fish));
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -198,7 +200,7 @@ function paintFishing(ctx, room, images, { oval, label }) {
   oval(ctx, 128, 645, 18, 6, '#2b1d1648');
   const hero = images.actor('walk');
   const frame = room.state === 'cast' ? 11 : 10;
-  ctx.drawImage(hero, (frame % 6) * 48, Math.floor(frame / 6) * 48, 48, 48, 104, 601, 48, 48);
+  drawAvatarFrame(ctx, hero, 'walk', frame, 104, 601);
   if (room.bob) {
     const x = room.bob.x, y = room.bob.y + (room.state === 'bite' ? Math.abs(Math.sin((room.time - room.biteAt) / 104)) * 3 : 0);
     ctx.strokeStyle = '#f3ecdfcc';

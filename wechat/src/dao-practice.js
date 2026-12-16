@@ -1,5 +1,7 @@
 'use strict';
 
+const { drawAvatarFrame } = require('./avatar-frame.js');
+
 const { moves, sequence, beat, window: inputWindow } = require('./fixed/exercise-data.js');
 const xiu = require('./fixed/star-data.js');
 const starLayout = require('./fixed/star-layout.js');
@@ -132,7 +134,9 @@ class StarRoom {
     this.short = w < h && h / w < 1.9;
     this.sk = w < h ? 1.5 : 1;
     const top = (board.y - y) / scale;
-    this.sky = this.sk === 1.5 && 150 - top >= 170 ? [top, 150] : null;
+    this.z = scale;
+    const bottom = (board.y + board.h - y) / scale - 30;
+    this.sky = [top, Math.max(top + 24, Math.min(170, bottom))];
     starLayout.build.call(this);
   }
 
@@ -224,7 +228,7 @@ function paintPractice(ctx, room, images, { oval, circle, label }) {
     const actors = [[images.get('assets/spr/daozhang.png'), 182, room.coach], [images.actor('exercise'), 240, room.hero]];
     for (const [actor, x, frame] of actors) {
       oval(ctx, x, 455, 22, 7, '#2b1d164d');
-      ctx.drawImage(actor, frame * 56, 0, 56, 56, x - 28, 402, 56, 56);
+      drawAvatarFrame(ctx, actor, 'exercise', frame, x - 28, 402);
     }
     const age = room.elapsed - room.glowAt;
     if (age < 800) oval(ctx, 240, 452, 16 + 38 * age / 800, 5 + 12 * age / 800, null, '#fff3d6aa');

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { optimizePng } = require('./optimize-png.cjs');
+const { bakeAvatars } = require('./avatar-art.cjs');
 
 const packageBudget = { mainRawBytes: 4000000, totalRawBytes: 30000000 };
 const root = path.join(__dirname, '..');
@@ -83,15 +84,37 @@ const prefixEnd = panorama.indexOf(' const locks=');
 assert(prefixEnd > 0, 'Missing H5 town overview data');
 const overview = vm.runInNewContext(panorama.slice(0, prefixEnd) + '\nreturn {w: W, h: H, nodes};\n})();',
   {}, { timeout: 1000 });
-const roadStart = panorama.indexOf('c.lineWidth=18');
-const roadEnd = panorama.indexOf('const visited=this.visited();nodes', roadStart);
+// Copy the Web atlas topology, sampling each cubic into the existing Mini Game polyline view.
+const roadStart = panorama.indexOf("c.lineCap='round';c.lineJoin='round';c.beginPath();");
+const roadEnd = panorama.indexOf('c.lineWidth=18', roadStart);
 assert(roadStart >= 0 && roadEnd > roadStart, 'Missing H5 travel lines');
 const roads = [];
-for (const match of panorama.slice(roadStart, roadEnd).matchAll(/c\.(moveTo|lineTo)\((\d+),(\d+)\)/g)) {
-  if (match[1] === 'moveTo') roads.push([]);
-  roads[roads.length - 1].push([Number(match[2]), Number(match[3])]);
+for (const match of panorama.slice(roadStart, roadEnd).matchAll(/c\.(moveTo|lineTo|bezierCurveTo)\s*\(([^)]+)\)/g)) {
+  const method = match[1], args = match[2].split(',').map(Number);
+  assert(args.every(Number.isFinite), 'Unexpected H5 road command');
+  if (method === 'moveTo') {
+    assert.equal(args.length, 2);
+    roads.push([args]);
+  } else {
+    const route = roads.at(-1);
+    assert(route, 'Road command without start');
+    if (method === 'lineTo') {
+      assert.equal(args.length, 2);
+      route.push(args);
+    } else {
+      assert.equal(args.length, 6);
+      const [x0, y0] = route.at(-1);
+      const [x1, y1, x2, y2, x3, y3] = args;
+      for (let i = 1; i <= 16; i++) {
+        const t = i / 16, u = 1 - t;
+        const cubic = (a, b, c, d) => a*u*u*u + 3*b*u*u*t + 3*c*u*t*t + d*t*t*t;
+        route.push([cubic(x0, x1, x2, x3), cubic(y0, y1, y2, y3)]);
+      }
+    }
+  }
 }
 assert.equal(roads.length, 3);
+assert(roads.every(route => route.length > 1));
 overview.roads = roads;
 
 const npcFile = 'v2/js/npc.js';
@@ -111,6 +134,9 @@ const overlays = {
   east: [{ key: 'east_ginkgo_front', depth: 510 }]
 };
 const layers = getText('v2/js/world.js');
+const npcSizeLiteral = layers.match(/\bconst npcSize=(\{[^}]+\});/);
+assert(npcSizeLiteral, 'Missing H5 NPC display sizes');
+const npcSizes = vm.runInNewContext('(' + npcSizeLiteral[1] + ')', {}, { timeout: 1000 });
 put('fixed/ginkgo-cover.js', "'use strict';\n" + section(layers, 'const GINKGO_MARKER_SAMPLES=', '// 入口光圈') +
   '\nmodule.exports = ginkgoCoversHero;\n', 'v2/js/world.js');
 for (const { key, depth } of Object.values(overlays).flat()) {
@@ -126,16 +152,32 @@ put('fixed/look-rules.js', [
   "'use strict';",
   lookCore,
   robeCore,
-  'module.exports = {choices, original, skins, tintSkin, TIERS, mapColor, readLook(Store){return readCurrent(Store)}};'
+  'module.exports = {choices, original, skins, bitFor, tintSkin, TIERS, mapColor, readLook(Store){return readCurrent(Store)}};'
 ].join('\n').replace('let sessionLook=null;\n', '')
   .replace('const current=()=>{\n const value=sessionLook||Store.get', 'const readCurrent=Store=>{\n const value=Store.get'), 'v2/js/look.js');
 const looks = vm.runInNewContext(lookCore + '\nchoices;', {}, { timeout: 1000 });
 assert.equal(looks.length, 4);
-for (const { id } of looks) for (const kind of ['walk', 'sit', 'exercise']) {
-  const file = 'assets/looks/' + id + '_' + kind + '.png';
-  putFixed(file, 'v2/' + file);
+const actorArt = {
+  walk: ['assets/' + hero.image, 'assets/hero_robe_mask.png'],
+  sit: ['assets/hero_sit.png', 'assets/hero_sit_mask.png'],
+  exercise: ['assets/hero_lian.png', 'assets/hero_lian_mask.png']
+};
+const actorFrames = {
+  walk: { width: hero.frameWidth, height: hero.frameHeight, columns: hero.columns, rows: hero.rows,
+    displayWidth: 48, displayHeight: 48 },
+  sit: { width: 96, height: 126, columns: 2, rows: 1, displayWidth: 32, displayHeight: 42 },
+  exercise: { width: 168, height: 168, columns: 5, rows: 1, displayWidth: 56, displayHeight: 56 }
+};
+for (const layout of Object.values(actorFrames)) {
+  assert(layout.width === 3 * layout.displayWidth && layout.height === 3 * layout.displayHeight,
+    'Web RC3 source density differs from the Mini Game footprint');
 }
-for (const name of ['hero_robe_mask', 'hero_sit_mask', 'hero_lian_mask']) putFixed('assets/' + name + '.png', 'v2/assets/' + name + '.png');
+const poseCode = section(lookSource, 'function poseVisitor(', 'const Look=');
+const { poseVisitor, bitFor } = vm.runInNewContext(lookCore + '\n' + poseCode + '\n({poseVisitor, bitFor});',
+  {}, { timeout: 1000 });
+const avatarFrameCount = bakeAvatars({ getFixed, put, art: actorArt, layouts: actorFrames, looks, poseVisitor, bitFor });
+assert.equal(avatarFrameCount, 155);
+put('fixed/avatar-layout.js', exported({ art: actorArt, frames: actorFrames }), 'v2/js/look.js');
 const pictures = { hero: 'assets/' + hero.image };
 for (const map of Object.values(maps)) {
   pictures[map.key] = 'assets/' + map.key + '.png';
@@ -151,7 +193,7 @@ for (const key of Object.values(npcTextures)) {
   assert(npcFiles[key], key);
   pictures[key] = 'assets/spr/' + npcFiles[key] + '.png';
 }
-for (const file of new Set(Object.values(pictures))) putFixed(file, 'v2/' + file);
+for (const file of new Set(Object.values(pictures))) if (file !== actorArt.walk[0]) putFixed(file, 'v2/' + file);
 
 function dimensions(file) {
   const bytes = payload.get(file).bytes;
@@ -160,8 +202,11 @@ function dimensions(file) {
 }
 assert.deepEqual(dimensions(pictures.hero), [hero.columns * hero.frameWidth, hero.rows * hero.frameHeight]);
 assert.deepEqual(hero.rowsOrder, ['down', 'left', 'right', 'up']);
-assert.equal(hero.frameWidth, 48);
-assert.equal(hero.frameHeight, 48);
+for (const [key, size] of Object.entries(npcSizes)) {
+  assert.deepEqual(dimensions(pictures[key]), Array.from(size, n => 3*n), key + ' texture density');
+}
+assert.equal(hero.origin.x, .5);
+assert.equal(hero.origin.y, 45 / 48);
 for (const animation of Object.values(hero.anims)) {
   assert(animation.frames.every(frame => frame >= 0 && frame < hero.columns * hero.rows));
 }
@@ -255,7 +300,7 @@ put('fixed/quiet-text.js', exported({
   lines: quietText.paras.flatMap(p => p.split(/(?<=[。；？])/).map(s => s.trim()).filter(Boolean))
 }), 'v2/texts/qingjing.simp.json');
 for (const file of ['bg_qin.png', 'bg_jingshi.png']) putFixed('assets/' + file, 'v2/assets/' + file);
-for (const file of ['bg_hall.png', 'bg_copy.png', 'spr/muyu.png', 'spr/mallet.png', 'bg_zen.png', 'bg_rain.png', 'spr/cushion.png', 'spr/leaf_bamboo.png', 'hero_sit.png']) {
+for (const file of ['bg_hall.png', 'bg_copy.png', 'spr/muyu.png', 'spr/mallet.png', 'bg_zen.png', 'bg_rain.png', 'spr/cushion.png', 'spr/leaf_bamboo.png']) {
   putFixed('assets/' + file, 'v2/assets/' + file);
 }
 putFixed('fixed/farm.js', 'v2/js/farm.js');
@@ -266,7 +311,8 @@ function section(source, start, end) {
   return source.slice(first, last);
 }
 const hutRules = before(getText('v2/js/hut.js'), 'class HutScene');
-const legacyMigration = "if(!Store.set('hut_layout',{v:1,placements:next}))return {ok:false};\n if(!Store.set(TRAIL_LAYOUT,{v:1,placements:trailPl}))return {ok:false};";
+// Keep the Mini Game migration atomic: Web copies to the new key before removing the old one.
+const legacyMigration = "if(!Store.set(TRAIL_LAYOUT,{v:1,placements:trailPl}))return {ok:false};\n if(!Store.set('hut_layout',{v:1,placements:next}))return {ok:false};";
 assert(hutRules.replace(/\r\n/g, '\n').includes(legacyMigration));
 const atomicHut = hutRules.replace(/\r\n/g, '\n').replace(legacyMigration,
   "if(!Store.setMany({hut_layout:{v:1,placements:next},[TRAIL_LAYOUT]:{v:1,placements:trailPl}}))return {ok:false};");
@@ -348,6 +394,7 @@ put('fixed/program-sound.js', [
   section(bellAudio, 'function stopAmbientSource()', '// 仅在进入雨景后请求'),
   'function recordedRain(){throw Error("Rain uses its original recording");}',
   'const A={ctx:()=>ac,out:()=>master,stopAmbient:stopAmbientSource,',
+  ' canScheduleAmbient:()=>!ac.state||ac.state==="running",',
   section(bellAudio, ' tone(f,dur', ' // —— 音效'),
   section(bellAudio, ' ambient(kind)', ' // 雨：'),
   section(bellAudio, ' qin(f,', ' stopAmbient()'),
@@ -360,13 +407,8 @@ put('fixed/program-sound.js', [
 for (const file of ['bg_bell.png','spr/bell.png','spr/ram.png']) {
   putFixed('assets/' + file, 'v2/assets/' + file);
 }
-for (const file of ['hero_lian.png', 'spr/daozhang.png', 'bg_star.png']) putFixed('assets/' + file, 'v2/assets/' + file);
-for (const file of ['assets/hero_lian.png', 'assets/spr/daozhang.png']) assert.deepEqual(dimensions(file), [280, 56]);
-for (const { id } of looks) {
-  for (const [kind, size] of [['walk', [288, 192]], ['sit', [64, 42]], ['exercise', [280, 56]]]) {
-    assert.deepEqual(dimensions('assets/looks/' + id + '_' + kind + '.png'), size);
-  }
-}
+for (const file of ['spr/daozhang.png', 'bg_star.png']) putFixed('assets/' + file, 'v2/assets/' + file);
+assert.deepEqual(dimensions('assets/spr/daozhang.png'), [actorFrames.exercise.width * 5, actorFrames.exercise.height]);
 const star = getText('v2/js/star.js');
 const xiu = JSON.parse(getFixed('v2/texts/xiu28.json'));
 assert.equal(new Set(xiu.groups.flatMap(g => g.xiu)).size, 28);
@@ -375,7 +417,7 @@ put('fixed/star-layout.js', [
   "'use strict';",
   'module.exports = {',
   section(star, ' rng(seed)', ' day(){').trimEnd() + ',',
-  section(star, ' build(){', ' group(){').trimEnd() + ',',
+  section(star, ' build(){', ' savedGroup(){').trimEnd() + ',',
   '};'
 ].join('\n'), 'v2/js/star.js');
 const taiji = getText('v2/js/taiji.js');
@@ -401,9 +443,6 @@ for (const [file, width, height, frames] of [
   const [w, h] = dimensions('assets/trail/' + file);
   assert(w % width === 0 && h % height === 0 && w / width * h / height >= frames, file + ' frame geometry');
 }
-const sitSheet = getFixed('v2/assets/hero_sit.png');
-assert.equal(sitSheet.readUInt32BE(16), 64);
-assert.equal(sitSheet.readUInt32BE(20), 42);
 const { renderEffects, renderDailyQin } = require('./render-fx.cjs');
 const cues = [
   'tok', 'soft', 'brush', 'chime', 'rustle', 'sweep', 'splash', 'task', 'ui', 'type', 'meow', 'purr',
@@ -422,8 +461,8 @@ const main = getText('v2/js/main.js');
 const placesSource = section(main, ' PLACES:', '\n pauseMinigame').slice(' PLACES:'.length).trim().replace(/,$/, '');
 const places = vm.runInNewContext(placesSource, {}, { timeout: 1000 });
 assert.deepEqual(places.map(place => place.id).sort().join(','), Object.keys(maps).sort().join(','));
-put('fixed/meta.js', exported({ hero, overview, pictures, overlays, npcTextures, recordings, recordingAliases, programScenes, programTitles, places }));
-for (const file of ['game.js', 'journey.js', 'world-effects.js', 'music.js', 'save.js', 'screen.js', 'map-view.js', 'progress.js', 'effects.js', 'activities.js', 'activity-view.js', 'meditation.js', 'meditation-view.js', 'home-activities.js', 'home-view.js', 'archive.js', 'archive-view.js', 'bell.js', 'sweep.js', 'fishing.js', 'dao-rooms.js', 'dao-practice.js', 'trail.js', 'appearance.js', 'pixel-canvas.js', 'dialogue.js', 'program-audio.js', 'reverb.js']) {
+put('fixed/meta.js', exported({ hero, overview, pictures, overlays, npcTextures, npcSizes, recordings, recordingAliases, programScenes, programTitles, places }));
+for (const file of ['game.js', 'journey.js', 'world-effects.js', 'music.js', 'save.js', 'screen.js', 'map-view.js', 'progress.js', 'effects.js', 'activities.js', 'activity-view.js', 'meditation.js', 'meditation-view.js', 'home-activities.js', 'home-view.js', 'archive.js', 'archive-view.js', 'bell.js', 'sweep.js', 'fishing.js', 'dao-rooms.js', 'dao-practice.js', 'trail.js', 'appearance.js', 'avatar-frame.js', 'pixel-canvas.js', 'dialogue.js', 'program-audio.js', 'reverb.js']) {
   put(file, fs.readFileSync(path.join(root, 'src', file)));
 }
 put('game.json', asJson({ deviceOrientation: 'portrait', subpackages }));
@@ -472,7 +511,7 @@ assert(stagedAudio.every(file => file.byteIdentical), 'Staged audio differs from
 
 const wechatInputs = [
   ...namesAt(path.join(root, 'src'), 'src/'),
-  'tools/build.cjs', 'tools/build-daily.cjs', 'tools/optimize-png.cjs', 'tools/render-fx.cjs'
+  'tools/build.cjs', 'tools/build-daily.cjs', 'tools/optimize-png.cjs', 'tools/render-fx.cjs', 'tools/avatar-art.cjs'
 ].sort().map(file => {
   const bytes = fs.readFileSync(path.join(root, file));
   return { path: file, size: bytes.length, sha256: sha256(bytes) };
@@ -486,6 +525,7 @@ const manifest = {
     sceneTracks: [...outdoor].sort(),
     activityTracksStaged: ['v2/' + rain[1]]
   },
+  avatars: { poseSource: 'v2/js/look.js', frames: avatarFrameCount, layout: actorFrames },
   h5Inputs: [...used.keys()].sort().map(file => ({
     path: file, size: used.get(file).size, sha256: used.get(file).sha256
   })),

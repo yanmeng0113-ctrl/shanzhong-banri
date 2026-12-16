@@ -72,7 +72,7 @@ function optimizePng(bytes) {
   throw new Error('Missing PNG end chunk');
 }
 
-module.exports = { optimizePng };
+module.exports = { optimizePng, crc32 };
 
 if (require.main === module) {
   const files = process.argv.slice(2);

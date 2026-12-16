@@ -12,6 +12,7 @@ const config = require(path.join(build, 'game.json'));
 const { KEY } = require(path.join(build, 'save.js'));
 const { maps } = require(path.join(build, 'fixed/maps.js'));
 const { recordings } = require(path.join(build, 'fixed/meta.js'));
+const { frames: actorFrames } = require(path.join(build, 'fixed/avatar-layout.js'));
 const { distanceTo, fits } = require(path.join(build, 'journey.js'));
 const disclaimer = '仅供放松，非宗教服务或心理治疗';
 
@@ -229,9 +230,9 @@ function startRuntime(options = {}) {
   function hero() {
     const call = frame.draws.find(p => p.args.length === 8 && /^assets\/(hero_sheet|looks\/\w+_walk)\.png$/.test(p.file));
     assert(call, 'Hero not rendered');
-    assert.equal(call.args[2], 48);
-    assert.equal(call.args[3], 48);
-    return { x: call.args[4] + 24, y: call.args[5] + 45, row: call.args[1] / 48 };
+    assert.deepEqual(call.args.slice(2, 4), [actorFrames.walk.width, actorFrames.walk.height]);
+    assert.deepEqual(call.args.slice(6), [48, 48], 'Walk footprint must remain unchanged');
+    return { x: call.args[4] + 24, y: call.args[5] + 45, row: call.args[1] / actorFrames.walk.height };
   }
   function worldTap(x, y) {
     const bg = frame.draws.find(p => /^assets\/map_\w+\.png$/.test(p.file) &&
@@ -1170,7 +1171,7 @@ test('P2 morning Zen reads all 52 Heart Sutra characters without voice and keeps
   app.ui('坐上蒲团');
   app.tick(1150);
   assert.equal(highlight(), 0);
-  assert(app.frame.draws.some(p => p.file === 'assets/hero_sit.png' && p.args[0] === 32));
+  assert(app.frame.draws.some(p => p.file === 'assets/hero_sit.png' && p.args[0] === 96 && p.args[2] === 96 && p.args[3] === 126));
   app.ui('地图');
   app.tick(5000);
   app.ui('返回');
@@ -1957,7 +1958,8 @@ test('P10 eight exercise beats show fixed frames and preserve the window across 
   assert(app.text('跟着按 ↑ · 两手托天 · 1/8'));
   const coach = () => app.frame.draws.find(d => d.file === 'assets/spr/daozhang.png');
   const tourist = () => app.frame.draws.find(d => d.file === 'assets/hero_lian.png');
-  assert.equal(coach().args[0], 56);
+  assert.deepEqual(coach().args.slice(0, 4), [168, 0, 168, 168]);
+  assert.deepEqual(coach().args.slice(6), [56, 56]);
   assert.equal(tourist().args[0], 0);
   app.ui('地图');
   app.tick(4300);
@@ -1969,7 +1971,8 @@ test('P10 eight exercise beats show fixed frames and preserve the window across 
   app.touch('Move', 7, 197, 294);
   app.touch('End', 7, 197, 294);
   app.tick(20);
-  assert.equal(tourist().args[0], 56);
+  assert.deepEqual(tourist().args.slice(0, 4), [168, 0, 168, 168]);
+  assert.deepEqual(tourist().args.slice(6), [56, 56]);
   const arrows = ['→', '↓', '←', '↑', '↓', '→', '←'];
   for (const [i, arrow] of arrows.entries()) {
     for (let frame = 0; frame < 36 && !app.frame.texts.some(t => t.value.endsWith('· ' + (i + 2) + '/8')); frame++) app.tick(100);
@@ -2367,7 +2370,7 @@ test('P13 a reserved hut gift cannot be given, but an unreserved gift is journal
   assert.equal(progress(app).inv.goods.tea_mint, 1);
 });
 
-test('P13 the fixed robe mask distinguishes robe pixels from skin and preserves the rest in the three original sheets', () => {
+test('P13 the fixed robe mask distinguishes robe pixels from skin and preserves the rest in all three corrected atlas layouts', () => {
   const { Appearance, mapColor, TIERS } = require(path.join(build, 'appearance.js'));
   const profile = { look: { id: 'f_buns', gender: 'female', skin: 'deep' }, robe: 'tea' };
   let composed;
@@ -2384,29 +2387,36 @@ test('P13 the fixed robe mask distinguishes robe pixels from skin and preserves 
   };
   const appearance = new Appearance(host, { get: (key, fallback) => profile[key] ?? fallback });
   appearance.setDays(7);
-  for (const [kind, width, height, faceY] of [['walk', 288, 192, 14], ['sit', 64, 42, 14], ['exercise', 280, 56, 20]]) {
+  for (const [kind, f] of Object.entries(actorFrames)) {
+    const width = f.width * f.columns, height = f.height * f.rows, faceY = Math.round(f.height * .44);
     const art = new Uint8ClampedArray(width * height * 4);
     const mask = new Uint8ClampedArray(art.length);
     const face = (faceY * width + 21) * 4;
-    const clothing = face + 4, keep = face + 8;
+    const clothing = face + 4, keep = face + 8, other = face + 12;
     art.set([248, 211, 161, 255], face);
     art.set([244, 219, 169, 255], clothing);
     art.set([88, 70, 58, 255], keep);
-    mask[clothing + 3] = 255;
+    art.set([244, 219, 169, 255], other);
+    mask[face + 1] = 8;
+    mask[clothing] = 8;
+    mask[other] = 1;
+    mask[other + 1] = 16;
     appearance.actor(file => ({ width, height, data: file.endsWith('_mask.png') ? mask : art }), kind);
-    assert.deepEqual([...composed.slice(face, face + 4)], [151, 118, 84, 255]);
+    assert.deepEqual([...composed.slice(face, face + 4)], [156, 106, 69, 255]);
     assert.deepEqual([...composed.slice(clothing, clothing + 3)], mapColor([244, 219, 169], TIERS[2]));
     assert.deepEqual([...composed.slice(keep, keep + 4)], [88, 70, 58, 255]);
+    assert.deepEqual([...composed.slice(other, other + 4)], [244, 219, 169, 255], 'Other visitors must not tint this pixel');
   }
 });
 
 test('mini game canvas factory composites the selected skin when the separate offscreen API is absent', () => {
   const { Appearance } = require(path.join(build, 'appearance.js'));
-  const width = 288, height = 192;
-  const index = (14 * width + 21) * 4;
+  const width = 864, height = 576;
+  const index = (62 * width + 61) * 4;
   const sprite = { width, height, data: new Uint8ClampedArray(width * height * 4) };
   sprite.data.set([248, 211, 161, 255], index);
   const mask = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+  mask.data[index + 1] = 8;
   let bytes, written;
   const target = {
     getContext() {
@@ -2424,7 +2434,7 @@ test('mini game canvas factory composites the selected skin when the separate of
   assert.equal(appearance.colorError, false);
   assert.equal(rendered, target);
   assert.deepEqual([target.width, target.height], [width, height]);
-  assert.deepEqual([...written.slice(index, index + 4)], [151, 118, 84, 255]);
+  assert.deepEqual([...written.slice(index, index + 4)], [156, 106, 69, 255]);
 });
 
 test('mini game canvas factory reads the ginkgo canopy mask with the source dimensions', () => {
