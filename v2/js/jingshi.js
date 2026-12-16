@@ -68,7 +68,7 @@ class JingshiScene extends Phaser.Scene{
   this.tweens.add({targets:this.sit,scaleY:this.sitScale*1.05,duration:200,yoyo:true});
   Game.ui.mgInfo((timeUp?'时间到了，慢慢睁开眼睛 · ':'')+'本次静坐 '+Sit.fmt(this.saved)+' · 累计 '+Sit.fmt(Sit.total()));
   Game.ui.mgBtns([{id:'again',label:'再坐一会儿'}]);this.lastSession={sec:this.saved,timeUp};
-  const ok=this.elapsed+1e-8>=60;Sit.checkMinute(this,'jingshi',true);
+  const ok=Sit.taskSecondsToday(this)+1e-8>=60;Sit.checkMinute(this,'jingshi',true);
   Game.ui.result({ok,why:(timeUp?'时间到了，慢慢睁开眼睛':'起身了')+' · 本次 '+Sit.fmt(this.saved),got:['累计静坐 '+Sit.fmt(Sit.total())],taskId:'jingshi'})}
  cleanup(){if(this.state==='sitting')this.commit();const request=this.readingRequest;this.readingRequest=null;request?.abort();this.sub.replaceChildren()}
  update(t,dt){const s=Math.min(dt,50)/1000;

@@ -3816,3 +3816,19 @@ test('道长第五轮对话和网页源数据一致，提示点烛、送纸和�
   app.ui('继续对话');
   assert(progress(app).activity_marks.done.talk_daozhang);
 });
+
+test('跨零点静坐总长满一分钟但当日不足一分钟时，结果卡不误报已完成', () => {
+  const storage = activityStorage('east', 401, 404);
+  const app = startRuntime({ storage, date: '2026-12-05T23:59:30+08:00' });
+  app.ui('继续入山');
+  app.ui('入禅堂 · 静坐');
+  app.ui('坐上蒲团');
+  app.tick(30000);
+  app.setDate('2026-12-06T00:00:35+08:00');
+  app.tick(35000);
+  app.ui('起身');
+  assert(app.text('还差一点'));
+  assert(!app.text('静坐满了一分钟'));
+  assert.match(rendered(app), /跨过零点/);
+  assert.notEqual(progress(app).daily?.done?.zen, true);
+});

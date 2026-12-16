@@ -121,7 +121,9 @@ class Meditation {
     this.chant?.stop();
     this.play('bowl');
     this.secondCue = timeUp ? this.time + 1800 : null;
-    if (this.rules.Sit.taskSecondsToday(this) + 1e-8 >= 60) this.rules.Tasks.hit(this.id, { quiet: true });
+    const todaySec = this.rules.Sit.taskSecondsToday(this);
+    const completed = todaySec + 1e-8 >= 60;
+    if (completed) this.rules.Tasks.hit(this.id, { quiet: true });
     if (this.rain) {
       this.result = {
         title: timeUp ? '时间到了' : '起身了',
@@ -131,17 +133,19 @@ class Meditation {
         leave: true
       };
     } else if (this.id === 'zen') {
-      const completed = this.elapsed + 1e-8 >= 60;
+      const crossed = this.elapsed + 1e-8 >= 60 && !completed;
       const session = this.rules.Sit.fmt(this.saved);
       this.result = {
         title: completed ? '完成了' : '还差一点',
-        why: completed ? '静坐满了一分钟' : '这次坐了 ' + session + '，满一分钟会记入今日小事',
+        why: completed ? '静坐满了一分钟' : (crossed
+          ? '跨过零点，今日已计 ' + this.rules.Sit.fmt(todaySec) + '，满一分钟会记入今日小事'
+          : '这次坐了 ' + session + '，满一分钟会记入今日小事'),
         got: ['本次 ' + session, '累计 ' + this.rules.Sit.fmt(this.localTotal)],
         daily: this.rules.Tasks.dailyView()
       };
     } else if (this.quiet) {
       this.result = {
-        ok: this.elapsed + 1e-8 >= 60,
+        ok: completed,
         why: (timeUp ? '时间到了，慢慢睁开眼睛' : '起身了') + ' · 本次 ' + this.rules.Sit.fmt(this.saved),
         got: [this.totalLine], daily: this.rules.Tasks.dailyView()
       };

@@ -182,6 +182,7 @@ function paintSweep(ctx, room, images, { oval }) {
   for (const leaf of room.leaves) {
     if (!leaf.alpha) continue;
     const art = images.get(leaf.image);
+    if (!art) continue;
     ctx.save();
     ctx.translate(leaf.x, leaf.y);
     ctx.rotate(leaf.angle * Math.PI / 180);
@@ -192,11 +193,13 @@ function paintSweep(ctx, room, images, { oval }) {
     ctx.globalAlpha = 1;
   }
   const broom = images.get('assets/spr/broom.png');
-  ctx.save();
-  ctx.translate(room.head.x, room.head.y);
-  ctx.rotate(room.angle * Math.PI / 180);
-  ctx.drawImage(broom, -broom.width / 2, -broom.height * .92);
-  ctx.restore();
+  if (broom) {
+    ctx.save();
+    ctx.translate(room.head.x, room.head.y);
+    ctx.rotate(room.angle * Math.PI / 180);
+    ctx.drawImage(broom, -broom.width / 2, -broom.height * .92);
+    ctx.restore();
+  }
 }
 
 module.exports = { SweepRoom, sweepLayout, paintSweep };

@@ -292,17 +292,21 @@ function paintActivity(ctx, viewport, model, view, images, primitives) {
       const squash = age < 160 ? (1 - age / 160) : 0;
       const fish = images.get('assets/spr/muyu.png');
       const mallet = images.get('assets/spr/mallet.png');
-      const fw = fish.width * (1 + .06 * squash);
-      const fh = fish.height * (1 - .08 * squash);
-      ctx.drawImage(fish, 160 - fw / 2, 213 - fh, fw, fh);
+      if (fish) {
+        const fw = fish.width * (1 + .06 * squash);
+        const fh = fish.height * (1 - .08 * squash);
+        ctx.drawImage(fish, 160 - fw / 2, 213 - fh, fw, fh);
+      }
       const angle = age < 65 ? 46 - 36 * (age / 65) ** 2
         : age < 325 ? 10 + 26 * (1 - ((325 - age) / 260) ** 3) : 36 + 2 * Math.sin(room.elapsed / 445);
-      ctx.save();
-      ctx.translate(202, 198);
-      ctx.rotate(angle * Math.PI / 180);
-      ctx.scale(-1, 1);
-      ctx.drawImage(mallet, -mallet.width * .88, -mallet.height * .9, mallet.width, mallet.height);
-      ctx.restore();
+      if (mallet) {
+        ctx.save();
+        ctx.translate(202, 198);
+        ctx.rotate(angle * Math.PI / 180);
+        ctx.scale(-1, 1);
+        ctx.drawImage(mallet, -mallet.width * .88, -mallet.height * .9, mallet.width, mallet.height);
+        ctx.restore();
+      }
       for (let i = 0; i < 3; i++) {
         const t = (age - 65 - i * 90) / 620;
         if (t < 0 || t >= 1) continue;

@@ -131,7 +131,7 @@ function paintMeditation(ctx, room, images, { circle, oval, label }) {
   } else {
     const cushion = images.get('assets/spr/cushion.png');
     const hero = images.actor('walk');
-    ctx.drawImage(cushion, x - cushion.width / 2, y - cushion.height);
+    if (cushion) ctx.drawImage(cushion, x - cushion.width / 2, y - cushion.height);
     drawAvatarFrame(ctx, hero, 'walk', 22, x - 24, y - 51);
   }
 
@@ -159,13 +159,15 @@ function paintMeditation(ctx, room, images, { circle, oval, label }) {
       ctx.lineTo(dropX, dropY);
     }
     ctx.stroke();
-    clusters.forEach(([lx, ly], i) => {
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.rotate(Math.sin(time / 670 + i) * (.16 + gust * .14) + (i % 3 - 1) * .48);
-      ctx.drawImage(leaf, -leaf.width / 2, 0);
-      ctx.restore();
-    });
+    if (leaf) {
+      clusters.forEach(([lx, ly], i) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(Math.sin(time / 670 + i) * (.16 + gust * .14) + (i % 3 - 1) * .48);
+        ctx.drawImage(leaf, -leaf.width / 2, 0);
+        ctx.restore();
+      });
+    }
     if (!reduced && leaf) {
       const fall = Math.floor(time / 2600);
       const age = (time % 2600) / 1000;

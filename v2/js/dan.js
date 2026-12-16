@@ -7,7 +7,7 @@ class DanScene extends Phaser.Scene{
   this.hit=this.add.zone(160,190,80,80).setInteractive();this.hit.on('pointerdown',p=>{if(Game.onCanvas(p))this.work()});
   this.sew=this.add.image(220,210,'spr_p_sachet').setScale(1.5).setDepth(5).setVisible(false);
   this.input.keyboard.on('keydown-SPACE',e=>{if(!e.repeat&&e.target?.tagName!=='BUTTON')this.work()});
-  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);this.pick&&this.pick.remove();Game.ui.clearToast(this);if(window.__dan===this)delete window.__dan});
+  this.fit();this.scale.on('resize',this.fit,this);this.events.once('shutdown',()=>{this.scale.off('resize',this.fit,this);if(this._doneTimer){this._doneTimer.remove(false);this._doneTimer=null}this.pick&&this.pick.remove();Game.ui.clearToast(this);if(window.__dan===this)delete window.__dan});
   this.cameras.main.fadeIn(350,10,8,6);Sfx.ambient('hall');Sfx.music('dan');
   Game.ui.mgOpen('丹房 · 煮茶缝香囊','',[]);Game.ui.onMgBtn=id=>this.button(id);
   this.pick=document.createElement('div');this.pick.id='mgPick';this.pick.className='danPick';this.pick.setAttribute('role','group');this.pick.setAttribute('aria-label','选择方子');document.getElementById('mg').appendChild(this.pick);
@@ -57,7 +57,8 @@ class DanScene extends Phaser.Scene{
   Game.ui.result({ok:true,why:'做好一份「'+Dao.GOODS[g].name+'」',got:[totalText,'可以先收好，或选择一位朋友去送礼'],taskId:'dan',gift:g});
   const im=this.add.image(this.workX,this.workY,Dao.GOODS[g].tex).setScale(.5).setDepth(30);this.tweens.add({targets:im,y:this.workY-40,scale:2,duration:700,ease:'Back.easeOut'});
   this.tweens.add({targets:this.fire,alpha:0,duration:1500});
-  this.time.delayedCall(900,()=>{if(this.state==='done'&&!Game.ui.blocked(true))Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，已放入成品库存<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',3000,this);
-   this.time.delayedCall(1400,()=>{im.destroy();this.state='pick';this.draw()})})}
+  this._doneTimer=this.time.delayedCall(900,()=>{if(!this.scene?.isActive()||this.state!=='done')return;
+   if(!Game.ui.blocked(true))Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，已放入成品库存<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',3000,this);
+   this._doneTimer=this.time.delayedCall(1400,()=>{if(!this.scene?.isActive()||this.state!=='done')return;im.destroy();this.state='pick';this.draw()})})}
  retry(message){this.state='retry';Game.ui.mgInfo(message);Game.ui.mgBtns([{id:'retry',label:'重试保存'},{id:'cancel',label:'返回选方子',ghost:true}])}
 }

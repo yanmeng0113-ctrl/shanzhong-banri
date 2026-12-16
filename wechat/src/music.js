@@ -56,10 +56,17 @@ class SceneMusic {
 
   sync(mapId, permitted, retry = false) {
     const track = permitted && tracks[mapId] || null;
-    if (this.track === track && !retry) {
+    const sameFile = !!(this.track?.file && track?.file && this.track.file === track.file);
+    if ((this.track === track || sameFile) && !retry) {
+      this.track = track;
       if (this.scene !== mapId && this.state === 'error' && track?.file) {
         this.program.silence();
         this.fallback(mapId);
+      } else if (sameFile && this.player && this.state === 'playing') {
+        if (this.fade) this.fade.volume = track.volume;
+        else {
+          try { this.player.volume = track.volume; } catch (_) {}
+        }
       }
       this.scene = mapId;
       return;
@@ -135,8 +142,12 @@ class SceneMusic {
     if (this.fade) {
       const fade = this.fade;
       fade.age = Math.min(2500, fade.age + delta);
-      fade.player.volume = fade.volume * fade.age / 2500;
-      if (fade.age >= 2500) this.fade = null;
+      try {
+        fade.player.volume = fade.volume * fade.age / 2500;
+        if (fade.age >= 2500) this.fade = null;
+      } catch (_) {
+        this.fade = null;
+      }
     }
     if (this.state !== 'loading' || !this.track) return;
     this.age += delta;

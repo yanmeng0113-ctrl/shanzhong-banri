@@ -58,7 +58,7 @@ class FishingScene extends Phaser.Scene{
   window.__fishing=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height;this.cameras.main.setZoom(Math.max(W/480,Math.min(W/240,H/300)))}
- cleanup(){this.bar&&this.bar.remove();this.prog&&this.prog.remove();this.reelLabel&&this.reelLabel.remove();if(this._bt)this._bt.remove(false);if(this._prebite)this._prebite.remove(false)}
+ cleanup(){this.bar&&this.bar.remove();this.prog&&this.prog.remove();this.reelLabel&&this.reelLabel.remove();if(this._bt){this._bt.remove(false);this._bt=null}if(this.nibble){this.nibble.remove(false);this.nibble=null}if(this._prebite){this._prebite.remove(false);this._prebite=null}}
  layoutReel(){
   const c=this.cameras.main,r=this.game.canvas.getBoundingClientRect(),sx=r.width/c.width,sy=r.height/c.height;
   const x=r.left+(this.hero.x-c.worldView.x)*c.zoom*sx,y=r.top+(this.hero.y-c.worldView.y)*c.zoom*sy;
@@ -97,7 +97,7 @@ class FishingScene extends Phaser.Scene{
   const pool=FISH.flatMap(f=>Array(f.w).fill(f));this.fish=pool[Math.floor(Math.random()*pool.length)];
   this.zone={y:.32,h:.36,v:0};this.fishPos={y:.5,t:.5,v:0};this.progress=.3;this.bar.style.display='block';this.prog.style.display='block';this.reelLabel.style.display='block';this.layoutReel();
   Game.ui.mgInfo('按住屏幕让绿框上浮，松开下沉——罩住鱼');Game.ui.mgBtns([])}
- reset(){this.state='idle';this.bob.setVisible(false);this.line.clear();this.hero.setFrame(10);this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';if(this._bt)this._bt.remove(false);if(this.nibble)this.nibble.remove();if(this._prebite)this._prebite.remove(false);
+ reset(){this.state='idle';this.bob.setVisible(false);this.line.clear();this.hero.setFrame(10);this.bar.style.display='none';this.prog.style.display='none';this.reelLabel.style.display='none';if(this._bt){this._bt.remove(false);this._bt=null}if(this.nibble){this.nibble.remove(false);this.nibble=null}if(this._prebite){this._prebite.remove(false);this._prebite=null}
   Game.ui.mgInfo('规则：浮漂下沉后 6 秒内点「起竿」，按住或松开让绿框罩住鱼');Game.ui.mgBtns([{id:'cast',label:'抛竿'}])}
  land(){
   if(this.state!=='reel')return;
