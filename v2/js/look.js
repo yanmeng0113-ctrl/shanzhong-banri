@@ -92,22 +92,24 @@ function poseVisitor(img,mask,id,kind,previewRow){
    }
    else if(back)edge=long?6-a*.31:-a*.38;
    else edge=a<=13?.45-.033*a*a:a<=20?-5.3:-6;
-   if(long&&!side&&!back&&a>=11)edge=-5;
+   if(long&&!side&&!back)edge=a<6?1:1-(a-5)*.23;
    if(!side&&id==='f_buns'&&a>18)edge=-7;
-   if(!side&&back&&id==='m_band'&&x>7)edge=Math.max(edge,6-Math.abs(a-15)*1.6);
+   if(!side&&back&&id==='m_band'&&x>7)edge=Math.max(edge,1-Math.abs(a-15)*1.35);
    if(side&&id==='m_band'&&f>15)edge=Math.max(edge,2-Math.abs(f-21)*.54);
-   if(side&&id==='f_buns'&&f>10)edge=-8;
+   if(side&&id==='f_buns'&&f>6)edge=-8;
    const off=(cy*img.width+cx+x)*4;
    const upper=Math.max(r*fh-cy,-71);
    // 举臂与站立共享同一面部轮廓；按列倒序处理，使第 0 列始终保持原样。
    const neutral=arm?c*fw*4:0;
-   const tips=long&&(side?f>=5:back||a>=12);
+   const cheeks=long&&!side&&!back&&a>=11&&a<=19;
+   const tips=long&&(side?f>=5:back||a>=11);
    for(let y=upper;y<=5;y++){
     const i=off+y*stride;
     // 留住垂发和发带的末端；抬手处沿衣袖内缘遮挡。
-    const shift=tips&&y>-18?Math.max(0,Math.round((-y-4)*rise/14)):rise;
+    // 长发正面的两缕头发紧贴脸，颊边必须与下颌同步，不能把皮肤当成发梢。
+    const shift=cheeks?Math.min(-y,rise):tips&&y>-18?Math.max(0,Math.round((-y-4)*rise/14)):rise;
     const j=i+shift*stride-neutral;
-    if(tips&&y>=-4)continue;
+    if(tips&&y>=(cheeks?0:-4))continue;
     let color=null,zone=0;
     if((y+shift<=edge||tips)&&(!arm||d[j+3]>64&&!(mask[j]&bit))){
       d[i]=d[j];d[i+1]=d[j+1];d[i+2]=d[j+2];d[i+3]=d[j+3];
@@ -122,7 +124,7 @@ function poseVisitor(img,mask,id,kind,previewRow){
     }
     if(side&&id==='m_band'&&f>16&&y>=0&&y<4){color=-1;zone=0}
     else if(color===null&&(y<0||y<=2&&a>gap-5&&a<gap+2)){
-     if(y<shoulder)color=-1;
+     if(y<shoulder)color=long&&!side&&!back&&a<=11?0x352936:-1;
      else if(y<shoulder+2.5)color=ink;
      else if(y<1){
       if(!side&&a>10&&a<14)color=ink;
@@ -137,7 +139,8 @@ function poseVisitor(img,mask,id,kind,previewRow){
      if(ax>neck||y>end-1.3){color=ink;zone=0}
      else {
       zone=2;
-      color=y<=-rise+2.7-ax*.15||nx>neck-1.8?shadow:nx<-neck+1.8?rim:skin;
+      const shade=side?.6+nx*.46:2.5-ax*.15;
+      color=y<=-rise+shade||nx>neck-1.8?shadow:nx<-neck+1.8?rim:skin;
      }
     }
     if(color!==null){
