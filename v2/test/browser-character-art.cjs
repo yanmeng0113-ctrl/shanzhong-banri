@@ -25,6 +25,30 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,path.res
     for(const id of ids){
      const bit=Look.bitFor(id),source=await data(id==='original'?'hero_'+base:'looks/'+id+'_'+kind,w,h);
      const pixels=source.data;
+     const posed=mask.slice();
+     const frame={width:w,height:h,data:new Uint8ClampedArray(pixels)};
+     Look.poseVisitor(frame,posed,id,kind);
+     for(let i=0;i<rows*cols;i++){
+      const left=i%cols*fw,top=Math.floor(i/cols)*fh;
+      const collar=kind==='walk'?[67,64,67,64,67,68][i%cols]:kind==='sit'?63:i===3?105:94;
+      const back=(kind==='sit'&&i===1)||(kind==='walk'&&i>=18);
+      // Require visible neck between chin and collar, not skin hidden under a robe.
+      if(!back)for(let y=collar-3;y<collar;y++){
+       let width=0;
+       for(let x=-6;x<=6;x++){
+        const k=((top+y)*w+left+fw/2+x)*4;
+        if((posed[k+1]&bit)&&!(posed[k]&bit)&&frame.data[k+3]>=128)width++;
+       }
+       if(width<6)throw Error('missing neck '+JSON.stringify({kind,id,i,y,width}));
+      }
+      for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){
+       const k=((top+y)*w+left+x)*4;
+       if((posed[k]&bit)&&(posed[k+1]&bit))throw Error('posed mask overlap '+kind+id);
+       if(frame.data[k+3]>=128&&(!x||!y||x===fw-1||y===fh-1))throw Error('posed clip '+kind+id);
+       if(!frame.data[k+3]&&((posed[k]|posed[k+1])&bit))throw Error('empty mask '+kind+id);
+       if(y>collar+5&&frame.data[k+3]!==pixels[k+3])throw Error('moved anchor '+kind+id);
+      }
+     }
      const bins=Array.from({length:rows*cols},()=>({lit:0,robe:0,skin:0,clip:0}));
      const before=new Uint8ClampedArray(pixels);
      Look.tintSkin(source,mask,'deep',id);
@@ -49,6 +73,6 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,path.res
    return checks.reduce((a,b)=>a+b,0);
   });
   assert.equal(result,155);
-  console.log('PASS 155 player frames, borders, clothing and skin masks');
+  console.log('PASS 155 player frames, posed necks, anchors, borders, clothing and skin masks');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

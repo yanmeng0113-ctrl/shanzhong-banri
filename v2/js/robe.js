@@ -37,9 +37,11 @@ class RobeTex{
   const look=Look.current()||Look.original,sig=look.id+':'+look.skin;
   if(sig===this.lookSig)return;
   const source=this.textures.get(Look.sourceKey(this.srcKey,look)).getSourceImage();
-  const g=this.tex.context,md=this.mask,bit=Look.bitFor(look.id);
+  const g=this.tex.context,md=this.mask.slice(),bit=Look.bitFor(look.id);
   g.clearRect(0,0,this.w,this.h);g.drawImage(source,0,0);
-  this.orig=Look.tintSkin(g.getImageData(0,0,this.w,this.h),md,look.skin,look.id);
+  this.orig=g.getImageData(0,0,this.w,this.h);
+  Look.poseVisitor(this.orig,md,look.id,{hero_src:'walk',sit_src:'sit',lian_src:'exercise'}[this.srcKey]);
+  Look.tintSkin(this.orig,md,look.skin,look.id);
   const d=this.orig.data;
   // Phaser 已为 CanvasTexture 分配 ImageData。换形象时才复制底图，渐变只改衣料。
   this.tex.imageData.data.set(d);

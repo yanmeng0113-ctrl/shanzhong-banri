@@ -42,7 +42,9 @@ function drawFrame(canvas,item,row){
   ctx.drawImage(image,4*w,row*h,w,h,0,0,w,h);
   return ctx.getImageData(0,0,w,h);
  };
- const data=draw(mask).data,img=tintSkin(draw(source),data,Look.skin,item.id);
+ const data=draw(mask).data,img=draw(source);
+ poseVisitor(img,data,item.id,'walk',row);
+ tintSkin(img,data,Look.skin,item.id);
  if(Look.mode==='bag'&&Robe.cur.hex){
   const bit=bitFor(item.id),d=img.data,colors=new Map();
   for(let i=0;i<d.length;i+=4){
@@ -59,9 +61,96 @@ function sourceKey(base,look){
  const kind={hero_src:'walk',sit_src:'sit',lian_src:'exercise'}[base];
  return kind?'look_'+look.id+'_'+kind:base;
 }
+// 访客站姿：沿每帧原有起伏抬起下颌，在肩线上画出颈窝、交领和颌下阴影。
+// 仅在生成预览或切换人物时计算；脚底、手势、碰撞及每帧播放时序均不变。
+function poseVisitor(img,mask,id,kind,previewRow){
+ if(!['walk','sit','exercise'].includes(kind))return;
+ const [fw,fh,nc,nr]=kind==='walk'?[144,144,6,4]:kind==='sit'?[96,126,2,1]:[168,168,5,1];
+ const single=previewRow!==undefined,cols=single?1:nc,rows=single?1:nr;
+ if(img.width!==fw*cols||img.height!==fh*rows)return;
+ const d=img.data,stride=img.width*4,bit=bitFor(id);
+ const ink=0x442526,shadow=0xce8766,skin=0xffcfaa,rim=0xffdfbd,linen=0xf9dda7;
+ for(let r=0;r<rows;r++)for(let c=cols-1;c>=0;c--){
+  const row=single?previewRow:r,col=single?4:c;
+  const sit=kind==='sit',walk=kind==='walk',side=walk&&(row===1||row===2),back=walk?row===3:sit&&col===1;
+  // 每种动作的领口与原画对应，脖子在领口附近显露 4–7px。
+  const cx=c*fw+fw/2,cy=r*fh+(walk?67+[0,-3,0,-3,0,1][col]:sit?63:col===3?105:94);
+  const rise=sit?(id==='f_buns'||back?4:6):back&&id==='original'?5:id==='f_buns'?6:7;
+  const long=id==='f_long',direction=row===2?-1:1;
+  // 从上往下绘制，近处只读下一行及其以下的原像素，保留眼神和发丝的原始细节。
+  for(let x=-39;x<=39;x++){
+   const a=Math.abs(x),f=x*direction;
+   const arm=kind==='exercise'&&((col===1&&a>15)||(col===2&&x>15));
+   const gap=side?16:sit?21:kind==='exercise'?19:26;
+   const shoulder=-4.6+5.4*(Math.max(0,a-7)/(gap-7))**1.72;
+   let edge;
+   if(side){
+    if(f<-8)edge=-(f+9)*(f+9)*.035;
+    else if(f<0)edge=-.25-(f+8)*.5;
+    else if(f<6)edge=-4;
+    else edge=long?-6:f>15?-4:2-Math.abs(f-8)*.48;
+   }
+   else if(back)edge=long?6-a*.31:-a*.38;
+   else edge=a<=13?.45-.033*a*a:a<=20?-5.3:-6;
+   if(long&&!side&&!back&&a>=11)edge=-5;
+   if(!side&&id==='f_buns'&&a>18)edge=-7;
+   if(!side&&back&&id==='m_band'&&x>7)edge=Math.max(edge,6-Math.abs(a-15)*1.6);
+   if(side&&id==='m_band'&&f>15)edge=Math.max(edge,2-Math.abs(f-21)*.54);
+   if(side&&id==='f_buns'&&f>10)edge=-8;
+   const off=(cy*img.width+cx+x)*4;
+   const upper=Math.max(r*fh-cy,-71);
+   // 举臂与站立共享同一面部轮廓；按列倒序处理，使第 0 列始终保持原样。
+   const neutral=arm?c*fw*4:0;
+   const tips=long&&(side?f>=5:back||a>=12);
+   for(let y=upper;y<=5;y++){
+    const i=off+y*stride;
+    // 留住垂发和发带的末端；抬手处沿衣袖内缘遮挡。
+    const shift=tips&&y>-18?Math.max(0,Math.round((-y-4)*rise/14)):rise;
+    const j=i+shift*stride-neutral;
+    if(tips&&y>=-4)continue;
+    let color=null,zone=0;
+    if((y+shift<=edge||tips)&&(!arm||d[j+3]>64&&!(mask[j]&bit))){
+      d[i]=d[j];d[i+1]=d[j+1];d[i+2]=d[j+2];d[i+3]=d[j+3];
+      mask[i]=mask[j]&bit;mask[i+1]=mask[j+1]&bit;
+      continue;
+    }
+    if(arm&&a>=13-y*.43){
+     if(a>26-y*.46||y<=-39||y>2)continue;
+     const inner=a-13+y*.43;
+     color=inner<=2?ink:inner<5?0xd89b5b:linen;
+     zone=inner<=2?0:1;
+    }
+    if(side&&id==='m_band'&&f>16&&y>=0&&y<4){color=-1;zone=0}
+    else if(color===null&&(y<0||y<=2&&a>gap-5&&a<gap+2)){
+     if(y<shoulder)color=-1;
+     else if(y<shoulder+2.5)color=ink;
+     else if(y<1){
+      if(!side&&a>10&&a<14)color=ink;
+      else {color=linen;zone=1}
+     }
+    }
+    // 细颈在衣领处自然展开，明暗随朝向变化，反向时保持原有左右发饰。
+    const nx=side?f+2+Math.max(0,-y-3)*.39:x,ax=Math.abs(nx);
+    const neck=(id==='f_buns'||long?5.0:5.5)+(side?.7:0)+Math.max(0,y+3)*.46;
+    const end=(back?3:side?2:4)-ax*(back?.26:side?.39:.77);
+    if(y<=end&&ax<=neck+1.7){
+     if(ax>neck||y>end-1.3){color=ink;zone=0}
+     else {
+      zone=2;
+      color=y<=-rise+2.7-ax*.15||nx>neck-1.8?shadow:nx<-neck+1.8?rim:skin;
+     }
+    }
+    if(color!==null){
+     d[i]=color>>16&255;d[i+1]=color>>8&255;d[i+2]=color&255;d[i+3]=color<0?0:255;
+     mask[i]=zone===1?bit:0;mask[i+1]=zone===2?bit:0;
+    }
+   }
+  }
+ }
+}
 const picker=()=>document.getElementById('lookPicker');
 const el=id=>document.getElementById(id);
-const Look={choices,skins,original,current,bitFor,tintSkin,sourceKey,draft:null,mode:'enter',
+const Look={choices,skins,original,current,bitFor,tintSkin,poseVisitor,sourceKey,draft:null,mode:'enter',
  open(mode,old){
   Look.returnFocus=document.activeElement;Look.mode=mode;Look.draft=current();
   if(Look.draft&&Look.draft.id==='original'&&mode==='enter')Look.draft=null;
