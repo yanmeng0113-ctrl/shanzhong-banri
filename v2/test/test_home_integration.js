@@ -50,12 +50,16 @@ test('home hut is in front of the field; both remain reachable and the exit retu
  }
 });
 
-test('game loads farm before herb and field, and registers home scenes', () => {
- const html = source('index.html'), main = source('js/main.js');
+test('world can read farm and home models before activity scenes load', () => {
+ const html = source('index.html');
  const position = name => {const m=html.match(new RegExp('src="js/'+name+'\\.js(?:\\?[^\"]*)?"'));return m?html.indexOf(m[0]):-1};
- assert.ok(position('farm') >= 0 && position('farm') < position('herb'));
- assert.ok(position('herb') < position('field') && position('field') < position('main'));
+ assert.ok(position('farm') >= 0 && position('farm') < position('field'));
+ assert.ok(position('field') < position('main'));
  assert.ok(position('hut') >= 0 && position('hut') < position('main'));
- assert.match(main, /\bHutScene\b/);
- assert.match(main, /\bFieldScene\b/);
+ assert.ok(position('plant-bed') >= 0 && position('plant-bed') < position('main'));
+ const scripts=JSON.parse(html.match(/<script type="application\/json" id="activityScripts">([\s\S]+?)<\/script>/)[1]);
+ assert.equal(scripts.herb,'js/herb.js');
+ assert.equal(scripts.field,'js/field-scene.js');
+ assert.equal(scripts.hut,'js/hut-scene.js');
+ for(const name of ['herb','field-scene','hut-scene'])assert.equal(position(name),-1);
 });

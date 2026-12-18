@@ -139,7 +139,8 @@ test('库存数量无法增加时不得清除地块或留下事务', () => {
 test('首次仪式尚未完成时仍可以重试之前失败的事务', () => {
   const fs=require('node:fs'),vm=require('node:vm'),Farm=require('../js/farm.js');
   const window={},context={window,Farm,Phaser:{Scene:class{}},Store:{read:()=>({ok:true,found:false}),set:()=>true},Dao:{HERBS:{mint:{}}},Robe:{days:7},Game:{ui:{toast:()=>{}}},crypto:{randomUUID:()=> 'id'},globalThis:{}};
-  vm.runInNewContext(fs.readFileSync(require.resolve('../js/field.js'),'utf8'),context);
+  vm.createContext(context);
+  for(const file of ['field','field-scene'])vm.runInContext(fs.readFileSync(require.resolve('../js/'+file+'.js'),'utf8'),context);
   let refreshed=0;const scene={showIntro:true,error:{ok:false},refresh:()=>{refreshed++}};
   window.FieldScene.prototype.button.call(scene,'retry');
   assert.equal(scene.error.ok,true);assert.equal(refreshed,1);assert.equal(scene.showIntro,true);
@@ -161,7 +162,10 @@ function sceneHarness(file, extras={}) {
     Dao:{HERBS:{mint:{name:'薄荷'}},plots:()=>[null,null,null],plotStage:p=>p?'ready':'empty',today:()=> '2026-11-12',count:()=>0},
     Sfx:{rustle:()=>events.push(['rustle']),chime:()=>events.push(['chime']),soft:()=>{},splash:()=>events.push(['splash'])},
     Tasks:{hit:()=>events.push(['task'])},Store:{get:()=>0,set:()=>true},Robe:{days:7},...extras};
-  vm.runInNewContext(fs.readFileSync(require.resolve('../js/'+file+'.js'),'utf8')+(file==='herb'?';window.HerbScene=HerbScene;':''),context);
+  vm.createContext(context);
+  if(file==='field')vm.runInContext(fs.readFileSync(require.resolve('../js/field.js'),'utf8'),context);
+  const script=file==='field'?'field-scene':file;
+  vm.runInContext(fs.readFileSync(require.resolve('../js/'+script+'.js'),'utf8')+(file==='herb'?';window.HerbScene=HerbScene;':''),context);
   return {context,window,events};
 }
 

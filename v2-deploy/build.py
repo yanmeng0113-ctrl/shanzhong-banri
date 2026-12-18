@@ -1,4 +1,4 @@
-# 打包：index.html 内联 css/js（lib 除外），其余文件保持原路径；生成 b64 与 manifest.json
+# 打包：内联入口 CSS 和脚本，保留外部库与内容指纹命名的按需脚本。
 import re,os,shutil,hashlib,base64,json
 from urllib.parse import unquote,urlsplit
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -82,8 +82,28 @@ for name in ['xinjing','wangsheng','qingjing']:
     require_file(audio_path)
 
 h=open(SRC+'/index.html',encoding='utf8').read()
-for script in re.findall(r'<script src="([^"]+)"></script>',h):
-  require_file(os.path.join(SRC,local_src(script)))
+entry_scripts=[local_src(script) for script in re.findall(r'<script src="([^"]+)"></script>',h)]
+for script in entry_scripts:
+  require_file(os.path.join(SRC,script))
+# 保留按需脚本的原字节。入口引用内容指纹路径，避免缓存到不同版本的同名文件。
+activity_files={}
+activity_manifest=re.search(r'<script type="application/json" id="activityScripts">(.*?)</script>',h,re.DOTALL)
+if not activity_manifest and 'js/activity-scripts.js' in entry_scripts:
+  raise ValueError('Missing activity script manifest')
+if activity_manifest:
+  activity_paths=json.loads(activity_manifest.group(1))
+  if not isinstance(activity_paths,dict) or not activity_paths:
+    raise ValueError('Expected a nonempty activity script manifest')
+  for activity,path in activity_paths.items():
+    if (not re.fullmatch(r'[a-z]+',activity) or not isinstance(path,str) or
+        not re.fullmatch(r'js/[a-z-]+\.js',path) or path in entry_scripts):
+      raise ValueError('Invalid deferred activity script: '+activity)
+    with open(os.path.join(SRC,path),'rb') as source:data=source.read()
+    digest=hashlib.sha256(data).hexdigest()[:16]
+    output=path[:-3]+'.'+digest+'.js'
+    activity_paths[activity]=output
+    activity_files[output]=data
+  h=h[:activity_manifest.start(1)]+json.dumps(activity_paths,separators=(',',':'))+h[activity_manifest.end(1):]
 css_path=os.path.join(SRC,'css','style.css')
 with open(css_path,encoding='utf8') as css_file:css=css_file.read()
 # 校验 CSS 引用的本地资源（含字体）；外链、片段和内嵌数据不属于本地文件。
@@ -104,7 +124,7 @@ def rep(m):
   if p.startswith('lib/'):return m.group(0)
   return '<script>\n'+open(SRC+'/'+p,encoding='utf8').read().replace('</script','<\\/script')+'\n</script>'
 h=re.sub(r'<script src="([^"]+)"></script>',rep,h)
-files={'index.html':h.encode('utf8')}
+files={'index.html':h.encode('utf8'),**activity_files}
 for notice in fx_notices:
   with open(os.path.join(SRC,notice),'rb') as source:files[notice]=source.read()
 for top in ['assets','audio','data','lib']:

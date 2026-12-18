@@ -7,7 +7,9 @@ const vm=require('node:vm');
 async function check(file,name,days,mg){
  const ctx={window:{},Robe:{days},console,Promise,Store:{read:()=>({ok:true,found:false}),get:(_,d)=>d,set:()=>true},
   Phaser:{Scene:class{}},Farm:{fieldTransactions:()=>({}),unlocked:(d,n)=>Number(d)>=n},Dao:{HERBS:{}}};
- vm.createContext(ctx);vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+ vm.createContext(ctx);
+ vm.runInContext(fs.readFileSync(file+'.js','utf8'),ctx);
+ vm.runInContext(fs.readFileSync(file+'-scene.js','utf8'),ctx);
  const scene=new ctx.window[name+'Scene']();let status='CREATING',sleeping=true,closed=0;
  const ops=[];
  const manager={stop:()=>{status='SHUTDOWN'},isSleeping:()=>sleeping,wake:()=>{sleeping=false}};
@@ -26,7 +28,7 @@ async function check(file,name,days,mg){
  else{assert.equal(ctx.Game.mg,mg);assert.equal(sleeping,true);assert.equal(closed,0)}
 }
 (async()=>{
- for(const [file,name,days] of [['v2/js/hut.js','Hut',2],['v2/js/field.js','Field',6]]){
+ for(const [file,name,days] of [['v2/js/hut','Hut',2],['v2/js/field','Field',6]]){
   await check(file,name,days,name.toLowerCase());
   await check(file,name,days,null);
   await check(file,name,days,'other');

@@ -57,7 +57,8 @@ class BootScene extends Phaser.Scene{
   this._bootFiles.push({key:'hero_src',url:'assets/hero_sheet.png'},{key:'hero_mask',url:'assets/hero_robe_mask.png'});
   Look.choices.forEach(look=>this._bootFiles.push({key:'look_'+look.id+'_walk',url:'assets/looks/'+look.id+'_walk.png'}));
   this._bootFiles=[...new Map(this._bootFiles.map(d=>[d.key,d])).values()];
-  for(const d of this._bootFiles){const mode=this.load.imageLoadType;if(d.fallback)this.load.imageLoadType='HTMLImageElement';this.load.image(d.key,d.url);this.load.imageLoadType=mode}
+  // Match the entry image preloads so the browser can reuse them for Phaser.
+  for(const d of this._bootFiles){const mode=this.load.imageLoadType;if(d.fallback||d.key==='hero_src')this.load.imageLoadType='HTMLImageElement';this.load.image(d.key,d.url);this.load.imageLoadType=mode}
 
  }
  create(){this.load.off('loaderror',this._bootLoadError);this.load.off('progress',this._bootProgress);if(this._bootText){if(this._bootText.destroy)this._bootText.destroy();this._bootText=null}if(this.cameras&&this.cameras.main&&this.cameras.main.setVisible)this.cameras.main.setVisible(false);Game.assetGate=AssetGate.create(this);Game.bootFiles=this._bootFiles;if(this.textures?.exists)window.__assetErrors=this._bootFiles.filter(d=>!this.textures.exists(d.key)).map(d=>d.key);window.__booted=true;const bar=document.getElementById('loadProgress'),status=document.getElementById('loadStatus');if(window.__assetErrors.length||window.__scriptLoadFailed){bar.removeAttribute('value');status.textContent=window.__scriptLoadFailed?'游戏文件未能载入，请检查网络后重新载入游戏文件':'游戏资源未能载入，请点重试补齐素材'}else{bar.value=100;status.textContent='准备就绪'}Dao.loadDaily();Game.ui.showLogin(true);Game.startupNotice?.()}
@@ -108,7 +109,7 @@ const Game={
  clearAssetNotice(){const n=Game._assetNotice;if(!n)return;Game._assetNotice=null;clearTimeout(n.timer);$('assetStatus').classList.add('hidden');$('assetStatus').textContent=''},
  waitForAssets(files,valid,ready,options={}){
   Game.clearAssetNotice();
-  if(Game.assetsReady(files)){Game.cancelAssetWait();ready();return}
+  if(!options.loadScene&&Game.assetsReady(files)){Game.cancelAssetWait();ready();return}
   Game.cancelAssetWait();const j=options.world&&options.world.joy;
   const p={cancelled:false,world:options.world||null,joy:j?{vx:j.vx||0,vy:j.vy||0}:null,cancel:()=>{if(options.login&&$('nickErr').textContent==='正在准备山中风景，请稍等片刻')$('nickErr').textContent='';if(options.cancel)options.cancel()}};Game._assetWait=p;
   const interrupt=e=>{if(e.type==='keydown'&&e.repeat)return;Game.cancelAssetWait();if(options.consumeEscape&&e.type==='keydown'&&e.key==='Escape'){e.preventDefault();e.stopPropagation()}};
@@ -116,7 +117,15 @@ const Game={
   document.addEventListener('pointerdown',interrupt,true);document.addEventListener('keydown',interrupt,true);
   if(options.login)$('nickErr').textContent='正在准备山中风景，请稍等片刻';else{$('assetStatus').textContent='正在准备场景，请稍等片刻';$('assetStatus').classList.remove('hidden')}
   const gate=Game.assetGate;
-  Promise.resolve().then(()=>gate?gate.ensure(files):false).catch(()=>false).then(ok=>{const finish=()=>{
+  const prepare=()=>{
+   const textures=gate?gate.ensure(files):false;
+   if(!options.loadScene)return textures;
+   const requireReady=async wait=>{if(!await wait)throw new Error('场景未准备完成')};
+   return Promise.all([requireReady(textures),requireReady(options.loadScene())]).then(()=>true);
+  };
+  Promise.resolve().then(()=>!p.cancelled&&prepare()).catch(()=>false).then(ok=>{
+   if(p.cancelled)return;
+   const finish=()=>{
    if(p.cancelled)return;p.cleanup();if(!valid()){if(p.cancel)p.cancel();return}
    if(!ok){if(options.fail)options.fail();if(options.login)$('nickErr').textContent='资源未能载入，请再试一次';else if(!Game._assetWait){const n=Game._assetNotice={};$('assetStatus').textContent='场景暂时没有载入，请再试一次';$('assetStatus').classList.remove('hidden');n.timer=setTimeout(()=>{if(Game._assetNotice===n)Game.clearAssetNotice()},3200)}return}
    if(options.login)$('nickErr').textContent='';ready()};
@@ -472,15 +481,17 @@ const Game={
  },
  MG:{fishing:'Fishing',muyu:'Muyu',bell:'Bell',sweep:'Sweep',copy:'Copy',zen:'Zen',rain:'Rain',taiji:'Taiji',herb:'Herb',dan:'Dan',star:'Star',qin:'Qin',jingshi:'Jingshi',hut:'Hut',field:'Field',trail:'Trail'},
  homeAllowed(id){if(id!=='hut'&&id!=='field')return true;const remaining=HomeAccess.remaining(id,Robe.days);if(!remaining)return true;Game.ui.toast('还差 '+remaining+' 天解锁'+(id==='hut'?'小屋':'田地')+'，明天再来');return false},
- startMinigame(id){if(!$('trip').classList.contains('hidden'))Game.closeTrip();if(!Game.homeAllowed(id))return;const w=window.__world,files=activityAssets(id);
-  if(!Game.assetsReady(files)){if(!w||!w.hero)return;w.target=null;w._navProgress=null;w.hero.setVelocity(0,0);
+ startMinigame(id){if(Game.mg||!Object.hasOwn(Game.MG,id))return;if(!$('trip').classList.contains('hidden'))Game.closeTrip();if(!Game.homeAllowed(id))return;
+  const w=window.__world,files=activityAssets(id),sc=Game.game.scene,key=Game.MG[id],scripts=Game.activityScripts;
+  const loadScene=scripts?.has(id)&&!sc.getScene(key)?()=>scripts.load(id,sc,key):null;
+  if(loadScene||!Game.assetsReady(files)){if(!w||!w.hero)return;w.target=null;w._navProgress=null;w.hero.setVelocity(0,0);
    // Arcade 物理在场景更新前推进 body，sprite 坐标会在帧末同步；以脚点碰撞体为基准，避免末帧同步被误认作主动走开。
    const anchor=()=>{const p=w.hero.body&&w.hero.body.position;return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:w.hero};
    const x=anchor().x,y=anchor().y,version=Game._navVersion,hot=w.hot;
-   Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<(id==="trail"&&hot?.game===id&&w.hot===hot?6:2),()=>Game.startMinigame(id),{world:w});return}
+   Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<(id==="trail"&&hot?.game===id&&w.hot===hot?6:2),()=>Game.startMinigame(id),{world:w,loadScene});return}
   Game.clearAssetNotice();Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();if(w)Game.ui.clearToast(w._introToastScope);
   if(!$('coach').classList.contains('hidden'))Game.coachDone();
-  const sc=Game.game.scene;Game.mg=id;Game.ui.setAct(null);const tripEl=document.getElementById('trip');if(tripEl)tripEl.classList.add('hidden');sc.sleep('World');sc.run(Game.MG[id])},
+  Game.mg=id;Game.ui.setAct(null);const tripEl=document.getElementById('trip');if(tripEl)tripEl.classList.add('hidden');sc.sleep('World');sc.run(key)},
  endMinigame(){const sc=Game.game.scene;if(!Game.mg)return;const k=Game.MG[Game.mg];sc.stop(k);Game.mg=null;Game.ui.mgClose();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();sc.wake('World');
   const w=sc.getScene('World');Sfx.ambient(w.M.ambient);Sfx.music(w.M.music||w.mapId);w.hot=null;if(w.M.plots)w.drawPlots();if(w.M.fieldBeds)w.drawHomeField()},
  exit(){Game.cancelAssetWait();Game.clearAssetNotice();Game.cancelTaskGuide();Game._afterTravel=null;Game._navVersion++;const saved=Game.saveLocation();Game.started=false;if(Dialog.open)Dialog.close();if(Game.mg){Game.endMinigame()}const sc=Game.game.scene;(sc.isActive('World')||(sc.isPaused&&sc.isPaused('World')))&&sc.stop('World');Game._hiddenGuidePause=null;Game._hiddenResumeOwner=null;Game._hiddenPausedMg=null;Game._hiddenPausedAudio=null;Game._hiddenPausedClock=null;clearTimeout(Game._coachTimer);Sfx.suspend();['bag','map','qian','slip','result','journal','daoGuide','coach','trip','exitConfirm','lookPicker','lookTools'].forEach(id=>$(id).classList.add('hidden'));Game._journalDate=null;Game._journalReturnFocus=null;Game._exitDate=null;Game._mapOpen=false;Game._mapPausedMg=null;Game._mapPausedAudio=null;Game._mapPausedClock=null;Game._exitPausedMg=null;Game._exitPausedAudio=null;Game._exitPausedClock=null;Game._exitReturnFocus=null;Game.ui.setAct(null);Game.ui.showLogin();
@@ -681,10 +692,11 @@ window.setInterval(()=>{if(document.hidden)return;if(Game.started)Dao.recoverPen
 // Touch WebKit can keep a live WebGL context but stop presenting frames after a viewport resize.
 const touchWebKit=(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)&&/AppleWebKit/.test(navigator.userAgent)&&
  !/(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent);
+Game.activityScripts=window.ActivityScripts;
 // 音效和配乐由 Sfx 在玩家进入时统一开启，避免 Phaser 启动时另占一个音频上下文。
 Game.game=new Phaser.Game({audio:{noAudio:true},type:touchWebKit?Phaser.CANVAS:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
  scale:{mode:Phaser.Scale.RESIZE,parent:'game',width:'100%',height:'100%'},physics:{default:'arcade'},
- scene:[BootScene,WorldScene,FishingScene,MuyuScene,BellScene,SweepScene,CopyScene,ZenScene,RainScene,TaijiScene,HerbScene,FieldScene,HutScene,DanScene,StarScene,QinScene,JingshiScene,TrailScene]});
+ scene:[BootScene,WorldScene,FishingScene,MuyuScene,BellScene,SweepScene,CopyScene,ZenScene,RainScene]});
 
 // 快速转屏时 Phaser 可能已缓存容器的新尺寸，但画布仍是上个方向。以实际绘图区为准。
 (function(){
