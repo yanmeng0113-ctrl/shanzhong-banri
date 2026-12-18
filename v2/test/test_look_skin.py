@@ -1,15 +1,22 @@
-"""Check skin tint against pixels in the actual directional and activity sheets."""
+"""Check role-specific skin tint against every pixel of the shipped atlases."""
 import base64
 import json
 import subprocess
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'v2' / 'assets'
 LOOK = ROOT / 'v2' / 'js' / 'look.js'
+ROLE_BITS = {'original': 1, 'm_short': 2, 'm_band': 4, 'f_buns': 8, 'f_long': 16}
+ATLASES = {
+    'walk': ('hero_sheet', 'hero_robe_mask', 144, 144, 6, 4),
+    'sit': ('hero_sit', 'hero_sit_mask', 96, 126, 2, 1),
+    'exercise': ('hero_lian', 'hero_lian_mask', 168, 168, 5, 1),
+}
+TINTS = {'light': (100, 100, 100), 'medium': (86, 76, 68), 'deep': (63, 50, 43)}
 
 RUNNER = r'''
 const fs = require('fs'), vm = require('vm');
@@ -20,81 +27,85 @@ vm.runInNewContext(fs.readFileSync(input.look, 'utf8'), context);
 const image = {width: input.width, height: input.height,
   data: new Uint8ClampedArray(Buffer.from(input.pixels, 'base64'))};
 const mask = new Uint8ClampedArray(Buffer.from(input.mask, 'base64'));
-context.window.Look.tintSkin(image, mask, input.skin);
+context.window.Look.tintSkin(image, mask, input.skin, input.id);
 process.stdout.write(Buffer.from(image.data).toString('base64'));
 '''
 
 
-def tint(image, mask, skin='deep'):
+def tint(image, mask, skin, look_id):
     data = {'look': str(LOOK), 'width': image.width, 'height': image.height,
             'pixels': base64.b64encode(image.tobytes()).decode(),
-            'mask': base64.b64encode(mask.tobytes()).decode(), 'skin': skin}
+            'mask': base64.b64encode(mask.tobytes()).decode(),
+            'skin': skin, 'id': look_id}
     result = subprocess.run(['node', '-e', RUNNER], input=json.dumps(data),
                             capture_output=True, text=True, check=True)
     return Image.frombytes('RGBA', image.size, base64.b64decode(result.stdout))
 
 
+def load_atlas(look_id, kind):
+    original, mask_name, *_ = ATLASES[kind]
+    source_name = original if look_id == 'original' else f'looks/{look_id}_{kind}'
+    with Image.open(ASSETS / f'{source_name}.png') as image:
+        source = image.convert('RGBA')
+    with Image.open(ASSETS / f'{mask_name}.png') as image:
+        mask = image.convert('RGBA')
+    return source, mask
+
+
+def role_channel(mask, channel, bit):
+    return mask.getchannel(channel).point([255 if value & bit else 0 for value in range(256)])
+
+
+def expected_tint(source, visible_skin, factors):
+    red, green, blue, alpha = source.split()
+    colors = [channel.point([(value * factor + 50) // 100 for value in range(256)])
+              for channel, factor in zip((red, green, blue), factors)]
+    return Image.composite(Image.merge('RGBA', (*colors, alpha)), source, visible_skin)
+
+
 class LookSkinTest(unittest.TestCase):
-    def test_face_shades_change_without_touching_eyes_or_robe(self):
-        # Hand-inspected source coordinates: front / side face, seated face,
-        # and face or raised hand during exercise; no inferred pixel labels.
-        cases = {
-            'walk': ('hero_robe_mask.png', [(20, 14), (22, 14), (23, 48+12), (28, 2*48+10), (21, 39)]),
-            'sit': ('hero_sit_mask.png', [(17, 10), (12, 30), (17, 30)]),
-            'exercise': ('hero_lian_mask.png', [(28, 19), (56+19, 16), (2*56+33, 16), (25, 46)]),
-        }
-        for look in ('m_short', 'm_band', 'f_buns', 'f_long'):
-            for kind, (mask_name, points) in cases.items():
-                with self.subTest(look=look, kind=kind):
-                    source = Image.open(ASSETS / 'looks' / f'{look}_{kind}.png').convert('RGBA')
-                    mask = Image.open(ASSETS / mask_name).convert('RGBA')
-                    result = tint(source, mask)
-                    for point in points:
-                        self.assertNotEqual(source.getpixel(point), result.getpixel(point),
-                                            f'{kind} skin pixel {point} did not change')
-                    frame_width, frame_height = {'walk': (48, 48), 'sit': (32, 42),
-                                                 'exercise': (56, 56)}[kind]
-                    for top in range(0, source.height, frame_height):
-                        for left in range(0, source.width, frame_width):
-                            box = (left, top, left + frame_width, top + frame_height)
-                            self.assertNotEqual(source.crop(box).tobytes(), result.crop(box).tobytes(),
-                                                f'{kind} frame at {left},{top} received no tint')
-                    a, b, c = source.tobytes(), result.tobytes(), mask.tobytes()
-                    for i in range(0, len(a), 4):
-                        if c[i+3] or (a[i+3] and max(a[i:i+3]) < 100):
-                            self.assertEqual(a[i:i+4], b[i:i+4], 'robe, dark hair and eyes must stay unchanged')
+    def test_all_atlases_use_the_right_role_bits_and_preserve_unmarked_pixels(self):
+        for look_id, bit in ROLE_BITS.items():
+            for kind, (_, _, fw, fh, cols, rows) in ATLASES.items():
+                with self.subTest(look=look_id, kind=kind):
+                    source, mask = load_atlas(look_id, kind)
+                    self.assertEqual(source.size, (fw * cols, fh * rows))
+                    self.assertEqual(mask.size, source.size)
+                    robe = role_channel(mask, 'R', bit)
+                    skin = role_channel(mask, 'G', bit)
+                    self.assertIsNone(ImageChops.darker(robe, skin).getbbox(),
+                                      'The same role cannot mark a pixel as both robe and skin')
+                    visible = source.getchannel('A').point([0] + [255] * 255)
+                    visible_skin = ImageChops.darker(skin, visible)
+                    for tone, factors in TINTS.items():
+                        with self.subTest(tone=tone):
+                            result = tint(source, mask, tone, look_id)
+                            expected = expected_tint(source, visible_skin, factors)
+                            self.assertTrue(result.tobytes() == expected.tobytes(),
+                                            'Wrong RGBA value on a tinted or preserved pixel')
+                            if tone == 'light':
+                                continue
+                            changed = ImageChops.difference(source.convert('RGB'), result.convert('RGB'))
+                            for row in range(rows):
+                                for col in range(cols):
+                                    box = (col * fw, row * fh, (col + 1) * fw, (row + 1) * fh)
+                                    self.assertIsNotNone(visible_skin.crop(box).getbbox(),
+                                                         f'Frame ({col}, {row}) has no visible skin')
+                                    self.assertIsNotNone(changed.crop(box).getbbox(),
+                                                         f'Frame ({col}, {row}) received no tint')
 
-    def test_light_and_medium_are_distinct(self):
-        source = Image.open(ASSETS / 'looks' / 'f_long_walk.png').convert('RGBA')
-        mask = Image.open(ASSETS / 'hero_robe_mask.png').convert('RGBA')
-        self.assertEqual(source.tobytes(), tint(source, mask, 'light').tobytes())
-        point = (20, 14)
-        colors = [tint(source, mask, tone).getpixel(point) for tone in ('light', 'medium', 'deep')]
-        self.assertTrue(colors[0][0] > colors[1][0] > colors[2][0])
-
-    def test_single_frame_picker_matches_full_walk_sheet(self):
-        source = Image.open(ASSETS / 'looks' / 'f_long_walk.png').convert('RGBA')
-        mask = Image.open(ASSETS / 'hero_robe_mask.png').convert('RGBA')
-        box = (192, 0, 240, 48)
-        self.assertEqual(tint(source, mask).crop(box).tobytes(),
-                         tint(source.crop(box), mask.crop(box)).tobytes())
-
-    def test_unmasked_clothes_and_sitting_cushion_keep_their_color(self):
-        # These pixels share colors with exposed skin but are fabric or cushion.
-        samples = {
-            'walk': ('hero_robe_mask.png', [(26, 26)]),
-            'sit': ('hero_sit_mask.png', [(5, 38), (32 + 26, 35)]),
-            'exercise': ('hero_lian_mask.png', [(31, 34)]),
-        }
-        for look in ('m_short', 'm_band', 'f_buns', 'f_long'):
-            for kind, (mask_name, points) in samples.items():
-                with self.subTest(look=look, kind=kind):
-                    source = Image.open(ASSETS / 'looks' / f'{look}_{kind}.png').convert('RGBA')
-                    mask = Image.open(ASSETS / mask_name).convert('RGBA')
-                    result = tint(source, mask)
-                    for point in points:
-                        self.assertEqual(source.getpixel(point), result.getpixel(point),
-                                         f'{kind} fabric/cushion pixel {point} changed')
+    def test_picker_column_four_matches_the_full_walk_atlas(self):
+        look_id = 'f_long'
+        source, mask = load_atlas(look_id, 'walk')
+        _, _, fw, fh, _, rows = ATLASES['walk']
+        full = tint(source, mask, 'deep', look_id)
+        column = 4
+        for row in range(rows):
+            with self.subTest(row=row):
+                box = (column * fw, row * fh, (column + 1) * fw, (row + 1) * fh)
+                frame = tint(source.crop(box), mask.crop(box), 'deep', look_id)
+                self.assertTrue(frame.tobytes() == full.crop(box).tobytes(),
+                                'Picker frame tint differs from the matching atlas frame')
 
 
 if __name__ == '__main__':
