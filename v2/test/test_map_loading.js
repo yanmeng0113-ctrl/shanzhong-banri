@@ -16,10 +16,11 @@ function boot(saved=null){
 }
 const maps=['map_foot','map_outer','map_court','map_east','map_dao','map_home'];
 {
- for(const key of maps){const {events,images,context,scene}=boot(key.slice(4));
+ for(const saved of [null,...maps.map(key=>key.slice(4))]){
+ const key=saved?'map_'+saved:'map_foot';
+ const {events,images,context,scene}=boot(saved);
  assert(images.some(i=>i.key===key&&i.path===`assets/${key}.webp`&&i.mode==='HTMLImageElement'),`${key} must load via an image element so decoding errors fire loaderror`);
- assert(images.some(i=>i.key==='map_foot'),'fresh entry map must remain available');
- assert.equal(images.filter(i=>maps.includes(i.key)).length,key==='map_foot'?1:2,'do not load unrelated maps at boot');
+ assert.deepStrictEqual(images.filter(i=>maps.includes(i.key)).map(i=>i.key),[key],'boot loads only the current entry map');
  assert.strictEqual(scene.load.imageLoadType,'XHR','other files retain the original load mode');
  events.loaderror({key});
  assert(images.some(i=>i.key===key&&i.path===`assets/${key}.png`&&i.mode==='HTMLImageElement'),`${key} must fall back to PNG and detect decode errors`);
