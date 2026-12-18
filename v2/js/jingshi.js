@@ -1,7 +1,9 @@
 // 静室打坐（道观）：素墙、矮几小香炉一缕烟、窗外松影在地上轻轻晃；蒲团打坐，呼吸光圈（吸 4 呼 6），
 // 时长 5/10/15 分钟或不限；可选静读《清静经》前三段（texts/qingjing.simp.json，维基文库正统道藏本，verify.py 校验），
 // 字幕一句一句出现、逐字点亮（只有字幕，不配人声，不用 TTS）；时长计入累计静坐（来源 jingshi）。?fastsit 仅测试用。
-class JingshiScene extends Phaser.Scene{
+var JingshiScene;
+if(!globalThis.ActivityScripts?.isExpired()){
+JingshiScene=class JingshiScene extends Phaser.Scene{
  constructor(){super('Jingshi')}
  create(){
   this.W=320;this.H=320;this.add.image(0,0,'bg_jingshi').setOrigin(0);
@@ -82,4 +84,5 @@ class JingshiScene extends Phaser.Scene{
   Sit.tickSession(this,dt,'jingshi');this.tickRead(s);
   if(this.target){const left=this.target-this.elapsed;if(left<=1e-8)this.end(true);else Sit.updateHud(this,left,'静坐中 · 还剩 ')}
   else Sit.updateHud(this,this.elapsed,'静坐中 ','（不限时）')}
+};
 }

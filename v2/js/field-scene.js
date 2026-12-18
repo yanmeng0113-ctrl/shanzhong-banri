@@ -1,4 +1,5 @@
 (() => {
+if(globalThis.ActivityScripts?.isExpired())return;
 const Field=window.Field,{beds}=Field;
 function reportHarvest(herb,recovered,growthToastScope){Game.ui.clearToast(growthToastScope);Game.renderBag&&Game.renderBag();Game.ui.result({ok:true,why:(recovered?'已恢复收获：':'收获了')+Dao.HERBS[herb].name,got:['药材 +2，已放入山中记','可以拿去丹房']})}
 /* 田埂与院墙为静态纹理，种植逻辑及地块命中区仍使用 beds。 */

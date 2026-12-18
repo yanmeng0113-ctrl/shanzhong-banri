@@ -10,7 +10,7 @@ function setup({started=true}={}){
  const c={window:{__world:w,__booted:true},document:{getElementById:element},Phaser:{Scene:class{}},MAPS:{foot:{key:'map_foot'}},FISH:[],Store,Mini:{setWorld(){}},Robe:{cur:{},init(){}},Dialog:{open:false},Sfx:{unlock(){},suspend(){}},Look:{choices:[],current:()=>true},Tasks:{state(){}},Dao:{recoverPending(){}},matchMedia:()=>({matches:false}),
   setTimeout:(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id},clearTimeout:id=>timers.delete(id)};
  vm.createContext(c);vm.runInContext(source.slice(0,source.indexOf('window.Game=Game;'))+'\nwindow.Game=Game;',c);
- const G=c.window.Game;G.started=started;if(!started)element('login').classList.remove('hidden');G.game={textures:{exists:()=>true},scene:{sleep:()=>{active=false},run(){},isActive:()=>false,isSleeping:()=>false,stop(){},start(){}}};G.ui.closeResult=()=>{};G.ui.showLogin=()=>{};G.saveLocation=()=>{};G.renderBag=()=>{};element('nick').value='山中客';
+ const G=c.window.Game;G.started=started;if(!started)element('login').classList.remove('hidden');G.game={textures:{exists:()=>true},scene:{getScene:()=>({}),sleep:()=>{active=false},run(){},isActive:()=>false,isSleeping:()=>false,stop(){},start(){}}};G.ui.closeResult=()=>{};G.ui.showLogin=()=>{};G.saveLocation=()=>{};G.renderBag=()=>{};element('nick').value='山中客';
  function fire(ms){const found=[...timers].find(([,t])=>t.ms===ms);assert(found,`找不到 ${ms}ms 定时器`);timers.delete(found[0]);found[1].fn()}
  function shutdown(){for(const fn of events.shutdown||[])fn();events.shutdown=[]}
  return{G,w,el:element,fire,shutdown,setActive:v=>{active=v}};

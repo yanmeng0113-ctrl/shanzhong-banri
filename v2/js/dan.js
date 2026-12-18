@@ -1,5 +1,7 @@
 // 丹房：用药圃收来的草药配成茶包或缝成香囊（不称仙丹，不写功效）。选方子 → 点炉子扇火 / 点布缝针 6 下 → 成品进山中记。
-class DanScene extends Phaser.Scene{
+var DanScene;
+if(!globalThis.ActivityScripts?.isExpired()){
+DanScene=class DanScene extends Phaser.Scene{
  constructor(){super('Dan')}
  create(){
   this.add.image(0,0,'bg_dan').setOrigin(0);this.sx=160;this.sy=216;
@@ -61,4 +63,5 @@ class DanScene extends Phaser.Scene{
    if(!Game.ui.blocked(true))Game.ui.toast('做好一份 <b>'+Dao.GOODS[g].name+'</b>，已放入成品库存<br><span style="font-size:12px;opacity:.85">可以送给知了、松云师父或阿墨</span>',3000,this);
    this._doneTimer=this.time.delayedCall(1400,()=>{if(!this.scene?.isActive()||this.state!=='done')return;im.destroy();this.state='pick';this.draw()})})}
  retry(message){this.state='retry';Game.ui.mgInfo(message);Game.ui.mgBtns([{id:'retry',label:'重试保存'},{id:'cancel',label:'返回选方子',ghost:true}])}
+};
 }

@@ -149,4 +149,22 @@ for rel,b in sorted(files.items()):
   man.append({'file':rel,'sha':hashlib.sha1(b).hexdigest(),'size':len(b),'b64':bp})
 with open(D+'/manifest.json','w',encoding='utf8') as manifest:
   json.dump(man,manifest,indent=1,ensure_ascii=False)
+
+# 配置与运行文件分开，避免把平台专用文件上传为静态资源。
+# 长缓存的路径只来自上面以源文件字节计算出的指纹。
+entry_cache='public, max-age=0, must-revalidate'
+script_cache='public, max-age=31536000, immutable'
+cache_rules=[('/',entry_cache),('/index.html',entry_cache)]
+cache_rules.extend(('/'+path,script_cache) for path in sorted(activity_files))
+cloudflare_dir=os.path.join(D,'hosting','cloudflare')
+vercel_dir=os.path.join(D,'hosting','vercel')
+os.makedirs(cloudflare_dir,exist_ok=True)
+os.makedirs(vercel_dir,exist_ok=True)
+with open(os.path.join(cloudflare_dir,'_headers'),'w',encoding='utf8',newline='\n') as headers:
+  headers.write(''.join(f'{path}\n  Cache-Control: {value}\n\n' for path,value in cache_rules))
+with open(os.path.join(vercel_dir,'vercel.json'),'w',encoding='utf8',newline='\n') as config:
+  json.dump({'$schema':'https://openapi.vercel.sh/vercel.json','headers':[
+    {'source':path,'headers':[{'key':'Cache-Control','value':value}]} for path,value in cache_rules
+  ]},config,indent=2)
+  config.write('\n')
 print(len(man),'files',sum(m['size'] for m in man),'bytes')

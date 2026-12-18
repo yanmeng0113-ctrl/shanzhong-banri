@@ -1,4 +1,5 @@
 (() => {
+if(globalThis.ActivityScripts?.isExpired())return;
 const Hut=window.Hut,{cols,rows}=Hut;
 /* 固定的窗景、木作和地板只绘制一次。摆件仍以 16×10 格独立保存。 */
 function hutBackdrop(scene){
