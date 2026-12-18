@@ -28,7 +28,10 @@ class TaijiScene extends Phaser.Scene{
   this.state='ready';this.i=-1;this.ok=0;this.log=[];this._timers=[];window.__taiji=this;
  }
  fit(){const W=this.scale.width,H=this.scale.height,cam=this.cameras.main;cam.setZoom(Math.max(W/320,H/320)*(W<H?1.15:1));cam.centerOn(this.cx,this.cy)}
- clearTimers(){if(this._timers){this._timers.forEach(t=>t&&t.remove(false));this._timers=[]}}
+ clearTimers(){
+  if(this._timers)this._timers.forEach(timer=>timer&&timer.remove(false));
+  this._timers=[];
+ }
  cleanup(){this.clearTimers();this.cue&&this.cue.remove();this.pad&&this.pad.remove()}
  bindPad(){this.pad.querySelectorAll('button').forEach(b=>{
   b.addEventListener('pointerdown',e=>{e.stopPropagation();this.input_(b.dataset.d,'pad')});

@@ -18,7 +18,28 @@ async function go(p,id,map){
  await p.locator('.mpAct[data-map="'+map+'"][data-hot="'+id+'"]').click();
  await p.locator('.prayer-panel').waitFor({state:'visible',timeout:75000});assert.equal(await p.evaluate(()=>window.__world.mapId),map);
 }async function choose(p,name,rel){await p.locator('.prayer-form input').fill(name);await p.getByLabel('与祈福对象的关系').selectOption(rel);await p.getByRole('button',{name:'确认对象'}).click()}
-async function target(p,touch){const [x,y,tag]=await p.evaluate(()=>{const s=window.__muyu,c=s.cameras.main,b=s.muyu.getBounds(),r=document.querySelector('#game canvas').getBoundingClientRect();const x=r.left+(b.centerX-c.worldView.x)*r.width/c.worldView.width,y=r.top+(b.centerY-c.worldView.y)*r.height/c.worldView.height;return [x,y,document.elementFromPoint(x,y)?.tagName]});assert.equal(tag,'CANVAS','Not a canvas wood hit: '+x+' '+y);if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);}
+async function target(p,touch){
+ const point=await p.waitForFunction(()=>{
+  const scene=window.__muyu;
+  if(!scene?.muyu || scene.tweens.isTweening(scene.muyu))return null;
+  const camera=scene.cameras.main, bounds=scene.muyu.getBounds(), canvas=scene.game.canvas;
+  const rect=canvas.getBoundingClientRect();
+  // Invert the active camera transform. worldView can still describe the
+  // preceding frame while the prayer panel changes the camera's layout.
+  const topLeft=camera.getWorldPoint(0,0);
+  const bottomRight=camera.getWorldPoint(scene.scale.width,scene.scale.height);
+  const x=rect.left+(bounds.centerX-topLeft.x)*rect.width/(bottomRight.x-topLeft.x);
+  const y=rect.top+(bounds.centerY-topLeft.y)*rect.height/(bottomRight.y-topLeft.y);
+  const world=Game.pointerWorld(scene,{event:{clientX:x,clientY:y}});
+  if(document.elementFromPoint(x,y)!==canvas || !bounds.contains(world.x,world.y))return null;
+  return {x,y};
+ },null,{timeout:3000});
+ try{
+  const {x,y}=await point.jsonValue();
+  if(touch)await p.touchscreen.tap(x,y);
+  else await p.mouse.click(x,y);
+ }finally{await point.dispose()}
+}
 async function run(b,u,touch){const tag=touch?'mobile':'desktop';const ctx=await b.newContext(touch?{...devices['iPhone 13'],deviceScaleFactor:1}:{viewport:{width:1440,height:900}});const p=await ctx.newPage();const err=[];p.on('pageerror',e=>{err.push(e.message);log('PAGE ERROR',e.message)});p.on('response',r=>{if(r.status()>=400)log('HTTP',r.status(),r.url())});try{
  await boot(p,u); assert.equal(await p.locator('#daoGuide').isVisible(),false); await go(p,'hall','court');await shot(p,tag+'-01-recipient');log('ENTER HALL BY MAP',tag,await p.evaluate(()=>window.__world.mapId));
  assert.equal(await p.locator('.prayer-form input').getAttribute('required'),null);
@@ -26,7 +47,11 @@ async function run(b,u,touch){const tag=touch?'mobile':'desktop';const ctx=await
  assert.equal(await p.getByRole('button',{name:'确认对象'}).isEnabled(),false);
  await p.locator('.prayer-form input').press('Enter');await until(p,'.prayer-error','请先写下名字或称呼');
  const room=await p.evaluate(()=>{const m=window.__muyu,c=m.cameras.main;return [c.worldView.x,c.worldView.y,c.worldView.right,c.worldView.bottom,c.zoom]});
- assert(room[0]<=.1&&room[1]<=.1&&room[2]>=319.9&&room[3]>=319.9,'room fit '+room);log('ROOM',tag,room);await choose(p,'小满','family');await p.getByRole('button',{name:'点一盏烛'}).click();await target(p,touch);await until(p,'.prayer-current','木鱼 1 下');await p.getByRole('button',{name:'换一位'}).click();await choose(p,'小满','friend');await target(p,touch);await target(p,touch);await until(p,'.prayer-current','木鱼 2 下');await shot(p,tag+'-02-muyu');
+ assert(room[0]<=.1&&room[1]<=.1&&room[2]>=319.9&&room[3]>=319.9,'room fit '+room);log('ROOM',tag,room);await choose(p,'小满','family');await p.getByRole('button',{name:'点一盏烛'}).click();await target(p,touch);await until(p,'.prayer-current','木鱼 1 下');await p.getByRole('button',{name:'换一位'}).click();await choose(p,'小满','friend');
+ await until(p,'.prayer-current','木鱼 0 下');
+ await target(p,touch);await until(p,'.prayer-current','木鱼 1 下');
+ await target(p,touch);await until(p,'.prayer-current','木鱼 2 下');
+ await shot(p,tag+'-02-muyu');
  await go(p,'qin','dao');log('ENTER DAO BY MAP',tag,await p.evaluate(()=>window.__world.mapId));await p.getByLabel('选择已有祈福对象').selectOption('1');const burn=p.getByRole('button',{name:'向上滑入炉 · 或点此送纸'});assert.equal(await burn.isEnabled(),false);await p.getByRole('button',{name:'点一盏烛'}).click();for(const k of ['plain','pine','cloud'])assert.equal(await p.locator('.prayer-paper[data-kind='+k+']').isVisible(),true);const card=p.locator('.prayer-paper[data-kind=pine]');await card.click();assert.equal(await card.getAttribute('aria-pressed'),'true');const ba=await p.locator('.prayer-stage-hearth .prayer-brazier').boundingBox(),pa=await p.locator('.paper-prayer').boundingBox();assert(touch?ba.y+ba.height<pa.y:ba.x+ba.width<pa.x,'furnace must not intersect controls');assert.equal(await p.locator('.paper-prayer .prayer-brazier').count(),0);const sheet=await p.locator('.prayer-sheet-control .prayer-paper-icon').boundingBox();assert(sheet.height>=70);assert.deepEqual(await p.locator('.prayer-paper strong').allTextContents(),['素纸','纸钱','元宝']);await shot(p,tag+'-03-paper-money');const ingot=p.locator('.prayer-paper[data-kind=cloud]');await ingot.click();await shot(p,tag+'-08-ingot');await p.locator('.prayer-paper[data-kind=plain]').click();await shot(p,tag+'-09-plain');await ingot.click();
  if(touch){const r=await burn.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;const cdp=await ctx.newCDPSession(p);const evt=(type,dy)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:dy==null?[]:[{x,y:y-dy}]});await evt('touchStart',0);await evt('touchCancel');assert.equal(await p.evaluate(()=>Store.get('prayer_v1').people.find(q=>q.id===1).papers),0);await evt('touchStart',0);for(const d of [12,30,50,65])await evt('touchMove',d);await evt('touchEnd')}else await burn.click();
  await until(p,'.prayer-status','正在为小满焚化元宝');
