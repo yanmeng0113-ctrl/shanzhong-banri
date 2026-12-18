@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#163d34">
 <title>山中半日 · 云栖小院</title>
 <link rel="icon" type="image/svg+xml" href="assets/yunqi.svg">
 <link rel="preload" href="assets/cloud-rest.webp" as="image" type="image/webp">
+<link rel="preload" href="assets/map_foot.webp" as="image" type="image/webp">
+<link rel="preload" href="assets/hero_sheet.png" as="image" type="image/png">
 <link rel="stylesheet" href="css/style.css?v=mountain2">
 </head><body>
 <div id="stage"><div id="game"></div></div>
@@ -157,7 +159,7 @@
   document.getElementById('loadReload').hidden=false;
  },15000);
  window.__reportScriptLoadFailure=fail;
- window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src)fail()},true);
+ window.addEventListener('error',function(e){const target=e.target;if(target&&target.tagName==='SCRIPT'&&target.src&&!target.hasAttribute('data-activity-script'))fail()},true);
 })();
 </script>
 <script src="js/ui-safety.js"></script>
@@ -186,21 +188,27 @@
 <script src="js/rain.js"></script>
 <script src="js/dao.js"></script>
 <script src="js/slips.js"></script>
-<script src="js/taiji.js"></script>
 <script src="js/farm.js"></script>
-<script src="js/herb.js"></script>
+<script src="js/plant-bed.js"></script>
 <script src="js/field.js"></script>
 <script src="js/hut.js?v=20261122-review2"></script>
-<script src="js/trail.js?v=20261122-review2"></script>
-<script src="js/dan.js"></script>
-<script src="js/star.js"></script>
-<script src="js/qin.js?v=prayer1"></script>
 <script src="js/quiet-room.js"></script>
-<script src="js/jingshi.js"></script>
 <script src="js/dismiss.js"></script>
 <script src="js/minimap.js"></script>
 <script src="js/panorama.js"></script>
 <script src="js/asset-gate.js"></script>
+<script type="application/json" id="activityScripts">{
+  "dan": "js/dan.js",
+  "star": "js/star.js",
+  "qin": "js/qin.js",
+  "herb": "js/herb.js",
+  "field": "js/field-scene.js",
+  "hut": "js/hut-scene.js",
+  "jingshi": "js/jingshi.js",
+  "taiji": "js/taiji.js",
+  "trail": "js/trail.js"
+}</script>
+<script src="js/activity-scripts.js"></script>
 <script src="js/save.js"></script>
 <script src="js/main.js?v=ux2"></script>
 </body></html>

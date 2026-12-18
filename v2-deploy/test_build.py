@@ -510,6 +510,38 @@ process.stdout.write(JSON.stringify([...found]));
             self.assertIn('src="lib/phaser.min.js"', html)
             self.assertIn('assets/trail/map_trail.png', {item['file'] for item in json.loads((deploy/'manifest.json').read_text(encoding='utf-8'))})
 
+    def test_deferred_scripts_use_content_fingerprints_and_preserve_original_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, deploy = self.make_project(tmp)
+            index = src / 'index.html'
+            index.write_text(index.read_text(encoding='utf8') +
+                '<script type="application/json" id="activityScripts">{"dan":"js/dan.js"}</script>'
+                '<script src="js/activity-scripts.js"></script>', encoding='utf8')
+            (src / 'js/activity-scripts.js').write_text('window.loaderReady=true;', encoding='utf8')
+            script = src / 'js/dan.js'
+            outputs = []
+            for revision in (b'class DanScene {}\r\n', b'class DanScene { constructor() {} }\n'):
+                script.write_bytes(revision)
+                result = self.run_build(deploy, tmp)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output = 'js/dan.' + hashlib.sha256(revision).hexdigest()[:16] + '.js'
+                outputs.append(output)
+                manifest = {item['file']: item for item in json.loads((deploy / 'manifest.json').read_text(encoding='utf8'))}
+                published_html = (deploy / 'site/index.html').read_text(encoding='utf8')
+                self.assertIn('"dan":"' + output + '"', published_html)
+                self.assertNotIn(revision.decode().strip(), published_html)
+                for folder in ('dist', 'site'):
+                    self.assertEqual((deploy / folder / output).read_bytes(), revision)
+                    self.assertFalse((deploy / folder / 'js/dan.js').exists())
+                self.assertEqual(base64.b64decode(Path(manifest[output]['b64']).read_text()), revision)
+                self.assertEqual(manifest[output]['sha'], hashlib.sha1(revision).hexdigest())
+            self.assertFalse((deploy / 'site' / outputs[0]).exists())
+            script.unlink()
+            rejected = self.run_build(deploy, tmp)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('dan.js', rejected.stderr)
+            self.assertEqual((deploy / 'site' / outputs[1]).read_bytes(), revision)
+
     def test_css_relative_resource_urls_ignore_queries_and_non_local_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
             src, deploy = self.make_project(tmp)

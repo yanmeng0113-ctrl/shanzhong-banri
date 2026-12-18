@@ -3,7 +3,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const ctx={window:{},Robe:{days:2},Store:{read:()=>({ok:true,found:false}),get:(_,d)=>d,set:()=>true},Phaser:{Scene:class{}},console};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync('v2/js/hut.js','utf8'),ctx);
+vm.createContext(ctx);
+for(const file of ['hut','hut-scene'])vm.runInContext(fs.readFileSync('v2/js/'+file+'.js','utf8'),ctx);
 async function scenario(days,mg,sleeping=false){
  ctx.Robe.days=days;let stopped=0,ended=0,worldAwake=false,toast='',opened=0,closed=0;
  const scene=new ctx.window.HutScene();
