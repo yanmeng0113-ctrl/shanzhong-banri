@@ -135,18 +135,27 @@
    }
    c.restore();
   },
+  postcard(id){
+   // First map visit only: six reduced views of the shipped maps in one image.
+   if(!this._atlasStarted&&typeof Image==='function'){
+    this._atlasStarted=true;const img=new Image();img.decoding='async';
+    img.onload=()=>{if(img.naturalWidth===480&&img.naturalHeight===570){this.atlas=img;if(Game._mapOpen)this.draw()}img.onload=img.onerror=null};
+    img.onerror=()=>{img.onload=img.onerror=null};img.src='assets/map-postcards-v1.webp';
+   }
+   if(!this.atlas)return null;const i=['court','east','outer','foot','dao','home'].indexOf(id);if(i<0)return null;
+   return {img:this.atlas,x:i%3*160,y:Math.floor(i/3)*285,w:160,h:285};
+  },
   drawNode(c,n,visited,z=this.origin().s){
    const w=window.__world,here=w&&w.mapId===n.id,chosen=(this.selected?.days?'home':this.selected?.id)===n.id;
    const ms=MAPS[n.id],tex=w&&w.textures.exists(ms.key)&&w.textures.get(ms.key),compact=z<.235;
-   const preview=this.preview;
-   if(chosen&&!tex&&preview?.clientWidth&&preview.dataset.view!=='pending'){
-    preview.width=ms.w;preview.height=ms.h;preview.dataset.view='pending';
-    const c=preview.getContext('2d');if(c)this.drawMist(c,ms.w,ms.h);
-   }
-   if(chosen&&tex&&preview?.clientWidth&&preview.dataset.view!==n.id){
-    preview.width=ms.w;preview.height=ms.h;preview.dataset.view=n.id;
+   const image=tex?{img:tex.getSourceImage(),x:0,y:0,w:ms.w,h:ms.h}:this.postcard(n.id);
+   const preview=this.preview,view=(tex?'map:':image?'postcard:':'pending:')+n.id;
+   if(chosen&&preview?.clientWidth&&preview.dataset.view!==view){
+    preview.width=ms.w;preview.height=ms.h;preview.dataset.view=view;
     preview.style.objectPosition='50% '+(n.focus<.3?0:Math.round(n.focus*100))+'%';
-    preview.getContext('2d')?.drawImage(tex.getSourceImage(),0,0,ms.w,ms.h)
+    const ctx=preview.getContext('2d');
+    if(image)ctx.drawImage(image.img,image.x,image.y,image.w,image.h,0,0,ms.w,ms.h);
+    else this.drawMist(ctx,ms.w,ms.h)
    }
    const label=compact?n.short:n.id==='east'?'东院':n.id==='foot'?'山脚':n.id==='home'?'家园':n.title,cap=compact?100:80,vh=n.h-cap;
    c.save();c.translate(n.x,n.y);
@@ -158,8 +167,8 @@
    const sy=Math.max(0,Math.min(ms.h-slice,focus-slice/2));
    c.save();c.beginPath();c.roundRect(6,6,n.w-12,vh-6,[13,13,0,0]);c.clip();
    c.fillStyle='#697864';c.fillRect(0,0,n.w,vh);
-   if(tex){c.globalAlpha=(visited.has(n.id)||here) ? .95 : .58;
-    c.drawImage(tex.getSourceImage(),0,sy,ms.w,slice,0,0,n.w,vh)}
+   if(image){c.globalAlpha=(visited.has(n.id)||here) ? .95 : .58;
+    c.drawImage(image.img,image.x,image.y+sy*image.h/ms.h,image.w,slice*image.h/ms.h,0,0,n.w,vh)}
    else this.drawMist(c,n.w,vh);
    c.restore();
    const size=Math.min((n.w-12)/label.length,Math.max(30,(compact?12:14)/z));

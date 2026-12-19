@@ -161,6 +161,7 @@ const Look={choices,skins,original,current,bitFor,tintSkin,poseVisitor,sourceKey
   el('lookTitle').textContent=mode==='bag'?'更换访客形象':'选择访客形象';
   el('lookSkip').classList.toggle('hidden',!(mode==='enter'&&old));
   el('lookCancel').classList.remove('hidden');el('lookCancel').textContent=mode==='bag'?'取消':'返回';
+  if(mode==='enter')el('login').inert=true;
   picker().classList.remove('hidden');Look.render();
   const first=picker().querySelector('.look-choice');if(first)first.focus();
  },
@@ -190,6 +191,7 @@ const Look={choices,skins,original,current,bitFor,tintSkin,poseVisitor,sourceKey
   drawFrame(canvas,item,Look.previewRow);
  },
  save(value){
+  if(Look.mode==='enter')el('login').inert=false;
   sessionLook=value;Store.set('look',value);picker().classList.add('hidden');
   const stored=Store.get('look',null),saved=stored&&stored.id===value.id&&stored.gender===value.gender&&stored.skin===value.skin;
   if(Look.mode==='enter'){Game.enter();if(!saved)Game.ui.toast('形象未能保存，本次仍可使用');return}
@@ -201,7 +203,7 @@ const Look={choices,skins,original,current,bitFor,tintSkin,poseVisitor,sourceKey
 el('lookDirections').addEventListener('click',event=>{const button=event.target.closest('button[data-row]');if(!button)return;Look.previewRow=Number(button.dataset.row);Look.renderPreview()});
 el('lookConfirm').onclick=()=>{if(Look.draft)Look.save({...Look.draft,skin:Look.skin})};
 el('lookSkip').onclick=()=>Look.save({...original});
-el('lookCancel').onclick=()=>{picker().classList.add('hidden');if(Look.returnFocus)Look.returnFocus.focus()};
+el('lookCancel').onclick=()=>{picker().classList.add('hidden');if(Look.mode==='enter')el('login').inert=false;if(Look.returnFocus)Look.returnFocus.focus()};
 picker().addEventListener('keydown',event=>{
  if(event.key==='Escape'&&Look.mode==='enter'){event.stopPropagation();event.preventDefault();el('lookCancel').click();return}
  if(event.key!=='Tab')return;

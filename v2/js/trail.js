@@ -714,7 +714,7 @@ _keysAxis(){
    if(!grant.granted&&!grant.already)return '山径走通了。首通摆件未能保存，可以再走一遭。';
    return '山径走通了。岭影风铃会在小屋等你。';
   }
-  if(s.phase==='prep')return '先看一眼操作与行装。点「开始探险」后，路上的生灵才会靠近。WASD 或点地移动，J 或「挥杖」普攻（可按住连挥），K / Shift 或「闪避」。出现预警带时先让到带外。失败不扣纪念。';
+  if(s.phase==='prep')return '点「开始探险」出发。点地或 WASD 移动，按住「挥杖」连击，见预警就闪避。';
   if(s.paused)return '先停在这里。合上行装、行囊或地图后，点「继续探路」再走。关闭期间不会积算伤害。';
   const names={mist:'雾团兽',frog:'岩背蛙',boss:'苔石巨兽'};
   const e=s.enemies[0];
