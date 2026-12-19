@@ -59,6 +59,24 @@ async function runCase(browser, engine, size) {
     for(const b of bounds)assert.ok(b.inside&&b.reachable,'Control clipped/covered: '+JSON.stringify(b));
     return bounds;
   }
+  async function openSavedWorld(){
+    const url=new URL(BASE);url.search='?dev&days=1&date='+DATE+'&hour=12';
+    await page.goto(url.href,{waitUntil:'domcontentloaded'});
+    const position=await page.waitForFunction(()=>{
+      const button=document.querySelector('#enter');
+      if(!window.__booted||button.disabled)return false;
+      const rect=button.getBoundingClientRect();
+      const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+      return button.contains(document.elementFromPoint(x,y))&&{x,y};
+    });
+    const {x,y}=await position.jsonValue();
+    await position.dispose();
+    await point(x,y);
+    await page.waitForFunction(()=>Game.started&&window.__world?.mapId==='dao'&&__world.hero?.body&&__world.scene.isActive());
+    await frame();
+    assert.equal(await page.evaluate(()=>Store.TEST&&Store.NS==='yq2t_'),true);
+    assert.deepEqual(await page.evaluate(()=>window.__assetErrors||[]),[]);
+  }
   async function boot({herbs={},goods={},x=130,y=350,starter=false}={}){
     if(page)await page.close();
     page=await context.newPage();page.setDefaultTimeout(12000);
@@ -74,14 +92,7 @@ async function runCase(browser, engine, size) {
       for(const [k,v] of Object.entries(values))localStorage.setItem('yq2t_'+k,JSON.stringify(v));
       localStorage.setItem('yq2_regression_guard',JSON.stringify('unchanged'));
     },{herbs,goods,x,y,starter,date:DATE});
-    const url=new URL(BASE);url.search='?dev&days=1&date='+DATE+'&hour=12';
-    await page.goto(url.href,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.__booted&&!document.querySelector('#enter').disabled);
-    await touch(page.locator('#enter'));
-    await page.waitForFunction(()=>Game.started&&window.__world?.mapId==='dao'&&!!__world.hero);
-    await frame();
-    assert.equal(await page.evaluate(()=>Store.TEST&&Store.NS==='yq2t_'),true);
-    assert.deepEqual(await page.evaluate(()=>window.__assetErrors||[]),[]);
+    await openSavedWorld();
   }
   async function nearHot(map,key){
     if(await page.evaluate(()=>!!Game._taskGuide))await touch(page.locator('#act'));
@@ -108,6 +119,59 @@ async function runCase(browser, engine, size) {
     await frame();
   }
   async function enterActivity(id){await nearHot('dao',id);await touch(page.locator('#act'));await page.waitForFunction(id=>Game.mg===id&&Game.game.scene.isActive(Game.MG[id]),id,{timeout:25000});await frame()}
+  async function observeCraft(){
+    await page.evaluate(()=>{
+      const scene=__dan,canvas=scene.game.canvas;
+      const evidence=window.__giftCraftEvidence={frame:null,lastCanvasInput:null,lastWorkHit:null};
+      const recordInput=event=>{
+        evidence.lastCanvasInput={type:event.pointerType,trusted:event.isTrusted,x:event.clientX,y:event.clientY,at:performance.now()};
+      };
+      const recordHit=()=>{evidence.lastWorkHit={count:scene.n,at:performance.now()}};
+      const recordFrame=()=>{
+        if(document.querySelector('#result').classList.contains('hidden'))return;
+        const products=scene.children.list.filter(x=>x.depth===30&&x.texture&&x.active&&x.visible&&x.alpha>0);
+        if(!products.length)return;
+        evidence.frame=products.map(x=>({key:x.texture.key,width:x.frame.realWidth,height:x.frame.realHeight}));
+        scene.events.off('postupdate',recordFrame);
+      };
+      const stop=()=>{
+        canvas.removeEventListener('pointerdown',recordInput);
+        scene.hit.off('pointerdown',recordHit);
+        scene.events.off('postupdate',recordFrame);
+        scene.events.off('shutdown',stop);
+        if(window.__stopGiftCraftObservation===stop)delete window.__stopGiftCraftObservation;
+      };
+      window.__stopGiftCraftObservation?.();
+      window.__stopGiftCraftObservation=stop;
+      canvas.addEventListener('pointerdown',recordInput);
+      scene.hit.on('pointerdown',recordHit);
+      // Retain the first visible product frame even after the animation ends.
+      scene.events.on('postupdate',recordFrame);
+      scene.events.once('shutdown',stop);
+    });
+  }
+  async function workTarget(count){
+    const target=await page.waitForFunction(expected=>{
+      const scene=window.__dan;
+      if(!scene||scene.state!=='work'||scene.n!==expected||!scene.scene.isActive()||Game.ui.blocked(true))return false;
+      const camera=scene.cameras.main,canvas=scene.game.canvas,rect=canvas.getBoundingClientRect();
+      if(camera.fadeEffect.isRunning)return false;
+      const x=rect.left+(scene.workX-camera.worldView.left)*camera.zoom*rect.width/scene.scale.width;
+      const y=rect.top+(scene.workY-camera.worldView.top)*camera.zoom*rect.height/scene.scale.height;
+      if(document.elementFromPoint(x,y)!==canvas)return false;
+      return {x,y,sew:scene.sew.texture.key};
+    },count);
+    try{return await target.jsonValue()}finally{await target.dispose()}
+  }
+  async function resultArtwork(){
+    const image=page.locator('#resArtwork img');
+    await image.waitFor();
+    return image.evaluate(node=>{
+      const rect=node.getBoundingClientRect();
+      return {file:new URL(node.currentSrc).pathname.split('/').pop(),width:node.naturalWidth,
+        height:node.naturalHeight,renderWidth:rect.width,renderHeight:rect.height};
+    });
+  }
   async function giftTask(){await touch(page.locator('#btnBag'));await touch(page.locator('#bag [data-tab="task"]'));await touch(page.locator('#taskList [data-id="gift"]'))}
   async function dialogueButton(text){await page.waitForFunction(()=>Dialog.open&&performance.now()>=Dialog.actionReadyAt);await touch(page.locator('#dlgActions').getByRole('button',{name:text,exact:true}))}
   async function openNpc(id){const map={zhiliao:'outer',master:'east',amo:'court'}[id];await nearHot(map,'npc_'+id);await touch(page.locator('#act'));await page.waitForFunction(id=>Dialog.open&&Dialog.who===id&&Dialog.mode==='choices',id);await buttonsInView('#dlgActions button')}
@@ -157,24 +221,68 @@ async function runCase(browser, engine, size) {
       const coldTextures=await page.evaluate(()=>['bg_dan','spr_p_tea','spr_p_sachet'].map(key=>{const t=Game.game.textures.get(key),s=t.getSourceImage();return {key,actual:t.key,width:s.width,height:s.height}}));
       for(const t of coldTextures)assert.ok(t.actual===t.key&&t.width>1&&t.height>1,'Cold texture missing: '+JSON.stringify(t));
       step('Cold direct Dan entry loads real tea and sachet textures',coldTextures);
+      const checkReopen=width===375&&height===667;
       for(const recipe of RECIPES){
         if(await page.evaluate(()=>Game.mg!=='dan'))await enterActivity('dan');
         await page.waitForFunction(()=>window.__dan?.state==='pick');
         await touch(page.locator('#mgPick [data-k="'+recipe.id+'"]'));
         const before=await state();await touch(page.locator('#mgBtnRow [data-id="make"]'));
         await page.waitForFunction(()=>__dan.state==='work');await frame();
-        const target=await page.evaluate(()=>{const s=__dan,c=s.cameras.main,r=s.game.canvas.getBoundingClientRect();return {x:r.left+(s.workX-c.worldView.left)*c.zoom*r.width/s.scale.width,y:r.top+(s.workY-c.worldView.top)*c.zoom*r.height/s.scale.height,sew:s.sew.texture.key}});
-        assert.ok(target.x>0&&target.x<width&&target.y>0&&target.y<height,'Craft target off-screen');
-        assert.equal(target.sew,'spr_p_sachet');
-        for(let n=1;n<=6;n++){await point(target.x,target.y);await page.waitForFunction(n=>__dan.n===n,n,{timeout:3500});if(n<6)assert.deepEqual((await state()).goods,before.goods,'Craft consumed/produced before sixth input')}
+        await observeCraft();
+        let target;
+        const acknowledgements=[];
+        for(let n=1;n<=6;n++){
+          rec.workInput={recipe:recipe.id,expectedCount:n};
+          target=await workTarget(n-1);
+          rec.workInput.target=target;
+          assert.ok(target.x>0&&target.x<width&&target.y>0&&target.y<height,'Craft target off-screen');
+          assert.equal(target.sew,'spr_p_sachet');
+          await point(target.x,target.y);
+          // The renderer acknowledges a real press independently of Playwright's poll scheduling.
+          const receipt=await page.waitForFunction(expected=>{
+            const {lastCanvasInput,lastWorkHit}=window.__giftCraftEvidence;
+            if(__dan.n!==expected||lastWorkHit?.count!==expected||!lastCanvasInput)return false;
+            return {count:expected,type:lastCanvasInput.type,trusted:lastCanvasInput.trusted,
+              latencyMs:lastWorkHit.at-lastCanvasInput.at};
+          },n,{polling:50});
+          const acknowledgement=await receipt.jsonValue();
+          await receipt.dispose();
+          assert.equal(acknowledgement.trusted,true);
+          assert.equal(acknowledgement.type,mobile?'touch':'mouse');
+          assert.ok(acknowledgement.latencyMs>=0&&acknowledgement.latencyMs<=3500,'Craft did not acknowledge input within 3500 ms');
+          acknowledgements.push(acknowledgement);
+          if(n<6)assert.deepEqual((await state()).goods,before.goods,'Craft consumed/produced before sixth input');
+        }
+        delete rec.workInput;
         await page.waitForSelector('#result:not(.hidden)');
         const after=await state(),expected=clean(before);
         expected.herbs[recipe.herb]-=2;if(!expected.herbs[recipe.herb])delete expected.herbs[recipe.herb];
         expected.goods[recipe.id]=(expected.goods[recipe.id]||0)+1;expected.danTotal++;
         assert.deepEqual(after,expected,'Craft must subtract exactly one recipe and produce one good');
-        const product=await page.evaluate(key=>__dan.children.list.filter(x=>x.depth===30&&x.texture).map(x=>({key:x.texture.key,width:x.frame.realWidth,height:x.frame.realHeight})),recipe.texture);
+        await page.waitForFunction(()=>window.__giftCraftEvidence.frame!==null);
+        const product=await page.evaluate(()=>window.__giftCraftEvidence.frame);
         assert.ok(product.some(x=>x.key===recipe.texture&&x.width>1&&x.height>1),'Rendered result texture missing');
         assert.ok(product.every(x=>x.key!=='__MISSING'),'Phaser missing-texture result');
+        const artwork=await resultArtwork();
+        assert.equal(artwork.file,recipe.texture.slice(4)+'.png');
+        assert.ok(artwork.width>1&&artwork.height>1&&artwork.renderWidth>0&&artwork.renderHeight>0,'Result artwork was not visible and decoded');
+        if(checkReopen&&recipe.id==='tea_mint'){
+          await page.locator('#resArtwork img').evaluate(image=>{
+            window.__previousGiftArtwork={image,load:image.onload,error:image.onerror};
+          });
+        }
+        if(checkReopen&&recipe.id==='sachet_ai'){
+          const replaced=await page.locator('#resArtwork img').evaluate(image=>{
+            const previous=window.__previousGiftArtwork;
+            previous.load.call(previous.image);
+            previous.error.call(previous.image);
+            delete window.__previousGiftArtwork;
+            return image!==previous.image;
+          });
+          assert.equal(replaced,true,'The new result must use a new image element');
+          assert.deepEqual(await resultArtwork(),artwork,'Callbacks from closed result affected the new artwork');
+          step('Closed tea callbacks leave the open sachet artwork visible');
+        }
         assert.deepEqual(await page.locator('#resActions button').allTextContents(),['带我去知了','带我去松云师父','带我去阿墨']);
         assert.equal(await page.locator('#resClose').textContent(),'先收好');
         await buttonsInView('#resActions button, #resClose');
@@ -188,9 +296,18 @@ async function runCase(browser, engine, size) {
           await touch(page.locator('#resClose'));await page.waitForFunction(()=>__dan.state==='pick',{timeout:6000});
           assert.deepEqual(await state(),after,'Storing the crafted result changes inventory');
         }
-        step('Six real inputs craft '+recipe.name+' exactly once; result choices work',{target,product,inventory:after});
+        step('Six real inputs craft '+recipe.name+' exactly once; result choices work',{target,acknowledgements,product,artwork,inventory:after});
       }
       await touch(page.locator('#mgExit'));await page.waitForFunction(()=>!Game.mg);
+      if(checkReopen){
+        const beforeColdOpen=await state();
+        await page.close();
+        page=await context.newPage();page.setDefaultTimeout(12000);
+        page.on('pageerror',e=>rec.errors.push(e.message));
+        await openSavedWorld();
+        assert.deepEqual(await state(),beforeColdOpen,'Crafted inventory changed after a cold open');
+        step('Cold open preserves the crafted inventory exactly once',beforeColdOpen);
+      }
       await openNpc('zhiliao');
       assert.deepEqual(await page.locator('#dlgActions button').allTextContents(),['聊一聊','送一件东西','先告辞']);
       const talkBefore=await state();await dialogueButton('聊一聊');await finishDialogue();
@@ -231,7 +348,8 @@ async function runCase(browser, engine, size) {
     assert.deepEqual(rec.errors,[],'Uncaught browser errors');
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('yq2_regression_guard'))),'unchanged');
     rec.status='passed';
-  }catch(error){rec.status='failed';rec.error=error.stack||String(error);if(page){await shot('FAIL').catch(()=>{});rec.dom=await page.locator('body').innerText().catch(()=>null);rec.runtime=await page.evaluate(()=>({mg:window.Game?.mg,map:window.__world?.mapId,dan:window.__dan?.state,dialog:window.Dialog?.mode,assets:window.__assetErrors})).catch(()=>null)}throw error}
+  }catch(error){rec.status='failed';rec.error=error.stack||String(error);if(page){await shot('FAIL').catch(()=>{});rec.dom=await page.locator('body').innerText().catch(()=>null);rec.runtime=await page.evaluate(()=>({mg:window.Game?.mg,map:window.__world?.mapId,dan:window.__dan?.state,workCount:window.__dan?.n,
+      craftObservation:window.__giftCraftEvidence,dialog:window.Dialog?.mode,assets:window.__assetErrors})).catch(()=>null)}throw error}
   finally{persist();await context.close()}
 }
 

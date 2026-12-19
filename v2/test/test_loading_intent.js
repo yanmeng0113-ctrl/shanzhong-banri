@@ -15,6 +15,16 @@ function setup(){
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const files=[{key:'map_court',url:'assets/map_court.webp'}];
+test('素材齐备但场景不存在时保留可玩的世界',()=>{
+ const h=setup(),events=[];
+ h.G.started=true;
+ h.setLoaded(true);
+ h.G.game.scene={getScene:()=>null,sleep:()=>events.push('sleep'),run:()=>events.push('run')};
+ h.G.startMinigame('fishing');
+ assert.equal(h.G.mg,null);
+ assert.deepEqual(events,[]);
+ assert.match(h.toasts.at(-1).text,/再试一次/);
+});
 test('已缓存资源同步进入，不重复请求',()=>{const h=setup();h.setLoaded(true);let entered=0;h.G.waitForAssets(files,()=>true,()=>entered++);assert.equal(entered,1);assert.equal(h.calls.length,0)});
 test('加载成功且意图有效才进入，移除临时监听',async()=>{const h=setup();let entered=0;h.G.waitForAssets(files,()=>true,()=>entered++);await flush();assert.equal(h.calls.length,1);assert.equal(entered,0);h.pending[0].resolve(true);await flush();assert.equal(entered,1);assert.equal(h.listeners.size,0)});
 test('后台带路期间资源就绪等待前台，取消后旧意图不恢复',async()=>{for(const cancel of [false,true]){const h=setup();let entered=0;h.G._hiddenGuidePause={};h.c.document.hidden=true;h.G.waitForAssets(files,()=>true,()=>entered++);await flush();h.pending[0].resolve(true);await flush();assert.equal(entered,0);assert(h.listeners.has('visibilitychange'));if(cancel)h.G.cancelAssetWait();h.c.document.hidden=false;h.listeners.get('visibilitychange')?.();assert.equal(entered,cancel?0:1);assert.equal(h.listeners.size,0)}});
@@ -43,7 +53,7 @@ test('失败或异常提示后可重试且不污染启动错误',async()=>{for(c
 test('资源成功但场景意图已失效时清理状态，不启动旧操作',async()=>{const h=setup();let entered=0,cancelled=0;h.G.waitForAssets(files,()=>false,()=>entered++,{cancel:()=>cancelled++});await flush();h.pending[0].resolve(true);await flush();assert.equal(entered,0);assert.equal(cancelled,1);assert.equal(h.listeners.size,0)});
 test('观星资源失败不阻止无关钓鱼活动；所用资源失败可稍后重试',async()=>{
  const h=setup(),loaded=new Set(),requests=[],w={hero:{x:10,y:20,setVelocity(){}},scene:{isActive:()=>true},mapId:'foot'};
- h.c.window.__world=w;h.G.started=true;h.G.ui.blocked=()=>false;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game={textures:{exists:k=>loaded.has(k)},scene:{sleep(){},run(){}}};
+ h.c.window.__world=w;h.G.started=true;h.G.ui.blocked=()=>false;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game={textures:{exists:k=>loaded.has(k)},scene:{getScene:()=>({}),sleep(){},run(){}}};
  let starFails=true;h.G.assetGate={ensure:async list=>{requests.push([...list].map(d=>d.key));if(starFails&&list.some(d=>d.key==='bg_star'))return false;list.forEach(d=>loaded.add(d.key));return true}};
  h.G.startMinigame('star');await flush();assert.equal(h.G.mg,null);assert.match(h.node('assetStatus').textContent,/再试一次/);
  h.G.startMinigame('fishing');await flush();assert.equal(h.G.mg,'fishing');assert(requests[1].includes('fish_ji'));assert(!requests[1].includes('bg_star'));h.G.mg=null;
@@ -51,18 +61,18 @@ test('观星资源失败不阻止无关钓鱼活动；所用资源失败可稍�
 });
 test('活动等待停止旧导航和到达惯性，精灵帧末同步不误判为主动走开',async()=>{
  const h=setup(),loaded=new Set(),velocity=[],hero={x:163.6,y:677.1,body:{position:{x:158,y:667}},setVelocity:(x,y)=>velocity.push([x,y])},w={hero,target:{x:100,y:100},_navProgress:{x:1,y:1},scene:{isActive:()=>true},mapId:'court'};
- h.c.window.__world=w;h.G.started=true;h.G.ui.blocked=()=>false;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game={textures:{exists:k=>loaded.has(k)},scene:{sleep(){},run(){}}};
+ h.c.window.__world=w;h.G.started=true;h.G.ui.blocked=()=>false;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game={textures:{exists:k=>loaded.has(k)},scene:{getScene:()=>({}),sleep(){},run(){}}};
  let finish;h.G.assetGate={ensure:list=>new Promise(resolve=>{finish=()=>{list.forEach(d=>loaded.add(d.key));resolve(true)}})};
  h.G.startMinigame('fishing');assert.deepEqual(velocity,[[0,0]]);assert.equal(w.target,null);assert.equal(w._navProgress,null);assert.equal(h.G._assetWait.world,w);await flush();hero.x=165.2;hero.y=672.6;finish();await flush();assert.equal(h.G.mg,'fishing');
 });
 test('活动资源已缓存时保留原来的同步进入路径',()=>{
  const h=setup(),hero={x:100,y:100,setVelocity(){throw Error('cached path must not stop movement')}},w={hero,target:{x:1,y:2},scene:{isActive:()=>true},mapId:'court'};
- h.c.window.__world=w;h.G.started=true;h.setLoaded(true);h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game.scene={sleep(){},run(){}};
+ h.c.window.__world=w;h.G.started=true;h.setLoaded(true);h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game.scene={getScene:()=>({}),sleep(){},run(){}};
  h.G.startMinigame('fishing');assert.equal(h.G.mg,'fishing');assert.deepEqual(w.target,{x:1,y:2});
 });
 test('活动等待期间碰撞体真实移动时不启动过期活动',async()=>{
  const h=setup(),loaded=new Set(),hero={x:100,y:100,body:{position:{x:93,y:92}},setVelocity(){}},w={hero,scene:{isActive:()=>true},mapId:'court'};
- h.c.window.__world=w;h.G.started=true;h.G.ui.blocked=()=>false;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game={textures:{exists:k=>loaded.has(k)},scene:{sleep(){},run(){}}};
+ h.c.window.__world=w;h.G.started=true;h.G.ui.blocked=()=>false;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game={textures:{exists:k=>loaded.has(k)},scene:{getScene:()=>({}),sleep(){},run(){}}};
  let finish;h.G.assetGate={ensure:list=>new Promise(resolve=>{finish=()=>{list.forEach(d=>loaded.add(d.key));resolve(true)}})};
  h.G.startMinigame('fishing');await flush();hero.body.position.x+=4;finish();await flush();assert.equal(h.G.mg,null);
 });
@@ -94,7 +104,7 @@ test('失败后进入缓存的全景地图会清理旧失败状态并保留普�
  h.G.ui.toast('解锁新袍色');h.setLoaded(true);h.G.openMap();assert.equal(h.node('assetStatus').classList.contains('hidden'),true);assert.equal(h.toasts.at(-1).text,'解锁新袍色');old.fn();assert.equal(h.node('map').classList.contains('hidden'),false);
 });
 test('失败后进入缓存活动会清理旧失败状态并保留普通提示',async()=>{
- const h=setup(),w={hero:{x:10,y:20},scene:{isActive:()=>true},mapId:'foot'};h.c.window.__world=w;h.G.started=true;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game.scene={sleep(){},run(){}};
+ const h=setup(),w={hero:{x:10,y:20},scene:{isActive:()=>true},mapId:'foot'};h.c.window.__world=w;h.G.started=true;h.G.ui.setAct=()=>{};h.G.ui.closeResult=()=>{};h.G.game.scene={getScene:()=>({}),sleep(){},run(){}};
  h.G.waitForAssets(files,()=>true,()=>{});await flush();h.pending[0].resolve(false);await flush();const old=h.timers.at(-1);h.G.ui.toast('解锁新袍色');h.setLoaded(true);h.G.startMinigame('fishing');assert.equal(h.G.mg,'fishing');assert.equal(h.node('assetStatus').classList.contains('hidden'),true);assert.equal(h.toasts.at(-1).text,'解锁新袍色');old.fn();assert.equal(h.G.mg,'fishing');
 });
 test('退出游戏时清理旧失败状态，不清普通提示',async()=>{

@@ -2,6 +2,7 @@
 // 首屏只准备入口地图的可见道具和四种行走预览；其他道具随地图/活动准备。
 const propAssets=keys=>[...new Set(keys)].map(key=>({key,url:'assets/spr/'+(key.startsWith('spr_')?key.slice(4):key==='npc_monk'?'monk':key==='npc_master'?'master':key==='npc_daozhang'?'daozhang_npc':key)+'.png'}));
 const gardenAssets=()=>propAssets(['spr_h_seed','spr_h_young','spr_h_mint','spr_h_ju','spr_h_ai','spr_h_jyh']);
+const entryMap=()=>Game.lastLocation?.()?.map||'foot';
 const mapAssets=id=>{
  const key=MAPS[id]&&MAPS[id].key;if(!key)return [];
  const files=[{key,url:'assets/'+key+'.webp',fallback:'assets/'+key+'.png'}];
@@ -52,8 +53,7 @@ class BootScene extends Phaser.Scene{
   };this.load.on('loaderror',this._bootLoadError);
   const w=this.scale.width,h=this.scale.height;const t=this.add.text(w/2,h/2,'载入中…',{fontSize:'14px',color:'#c9bda2'}).setOrigin(.5);this._bootText=t;
   this._bootProgress=p=>{t.setText('载入中… '+Math.round(p*100)+'%');if(!window.__assetErrors.length&&!window.__scriptLoadFailed)document.getElementById('loadProgress').value=Math.min(99,Math.floor(p*100))};this.load.on('progress',this._bootProgress);
-  const saved=typeof Game.lastLocation==='function'&&Game.lastLocation(),ids=new Set(['foot']);if(saved)ids.add(saved.map);
-  this._bootFiles=[...ids].flatMap(mapAssets);
+  this._bootFiles=mapAssets(entryMap());
   this._bootFiles.push({key:'hero_src',url:'assets/hero_sheet.png'},{key:'hero_mask',url:'assets/hero_robe_mask.png'});
   Look.choices.forEach(look=>this._bootFiles.push({key:'look_'+look.id+'_walk',url:'assets/looks/'+look.id+'_walk.png'}));
   this._bootFiles=[...new Map(this._bootFiles.map(d=>[d.key,d])).values()];
@@ -489,6 +489,7 @@ const Game={
    const anchor=()=>{const p=w.hero.body&&w.hero.body.position;return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:w.hero};
    const x=anchor().x,y=anchor().y,version=Game._navVersion,hot=w.hot;
    Game.waitForAssets(files,()=>Game.started&&window.__world===w&&w.scene.isActive()&&!Game.mg&&!Game.ui.blocked()&&$('lookPicker').classList.contains('hidden')&&Game._navVersion===version&&Math.hypot(anchor().x-x,anchor().y-y)<(id==="trail"&&hot?.game===id&&w.hot===hot?6:2),()=>Game.startMinigame(id),{world:w,loadScene});return}
+  if(!sc.getScene(key)){Game.ui.toast('场景暂时没有载入，请再试一次');return}
   Game.clearAssetNotice();Game.cancelTaskGuide();Game.ui.closeResult&&Game.ui.closeResult();const fr=document.getElementById('fishRule');if(fr)fr.remove();if(w)Game.ui.clearToast(w._introToastScope);
   if(!$('coach').classList.contains('hidden'))Game.coachDone();
   Game.mg=id;Game.ui.setAct(null);const tripEl=document.getElementById('trip');if(tripEl)tripEl.classList.add('hidden');sc.sleep('World');sc.run(key)},
@@ -693,6 +694,10 @@ window.setInterval(()=>{if(document.hidden)return;if(Game.started)Dao.recoverPen
 const touchWebKit=(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)&&/AppleWebKit/.test(navigator.userAgent)&&
  !/(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent);
 Game.activityScripts=window.ActivityScripts;
+const entryMapPreload=document.createElement('link');
+entryMapPreload.rel='preload';entryMapPreload.as='image';entryMapPreload.type='image/webp';
+entryMapPreload.href=mapAssets(entryMap())[0].url;
+document.head.append(entryMapPreload);
 // 音效和配乐由 Sfx 在玩家进入时统一开启，避免 Phaser 启动时另占一个音频上下文。
 Game.game=new Phaser.Game({audio:{noAudio:true},type:touchWebKit?Phaser.CANVAS:Phaser.AUTO,parent:'game',pixelArt:true,roundPixels:true,backgroundColor:'#1d231d',
  scale:{mode:Phaser.Scale.RESIZE,parent:'game',width:'100%',height:'100%'},physics:{default:'arcade'},

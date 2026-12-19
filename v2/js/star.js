@@ -1,6 +1,8 @@
 // 观星台：夜里把二十八宿一宿一宿连起来，点亮星图。名称与四象分组按 texts/xiu28.json（来源见 sources.md）；
 // 星点位置、颗数、连线都是风格化简化版，不是真实星位。只认星，不做占星，不做任何吉凶解读。白天提示“夜里再来”（?hour=H 可测试）。
-class StarScene extends Phaser.Scene{
+var StarScene;
+if(!globalThis.ActivityScripts?.isExpired()){
+StarScene=class StarScene extends Phaser.Scene{
  constructor(){super('Star')}
  create(){
   // Phaser 会复用场景实例；每次进入都从新的临时状态开始，已点亮的星宿仍由存档保存。
@@ -96,4 +98,5 @@ class StarScene extends Phaser.Scene{
    Game.ui.result({ok:true,why:'点亮了「'+nx+'」宿',got:[explain,'星图进度 '+n+' / 28'],taskId:'star'})}
   this.draw()}
  update(t){if(this.X&&this.night){const pg=this.pg||(this.pg=this.add.graphics().setDepth(12));pg.clear();const nx=this.targetXiu;if(nx){const p=this.S[nx].pts[this.k||0];pg.lineStyle(1,0xfff2c8,.5+.4*Math.sin(t/200)).strokeCircle(p[0],p[1],6*this.sk)}}this.tw.forEach((s,i)=>{if((i+Math.floor(t/400))%23===0)s.alpha=.2+Math.random()*.6})}
+};
 }

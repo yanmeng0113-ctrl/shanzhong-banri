@@ -1,6 +1,8 @@
 // Keep the Qin scene id and Dao copy progress for existing saves.
 // The primary activity is now paper prayer; playable strings and listening are removed.
-class QinScene extends CopyScene{
+var QinScene;
+if(!globalThis.ActivityScripts?.isExpired()){
+QinScene=class QinScene extends CopyScene{
  constructor(){super('Qin');this.cfg={bg:'bg_qin',url:'texts/qin_lines.json',idx:'qin_idx',count:'qin_copied',task:'qin',amb:'forest',title:'祈愿亭 · 抄一句《道德经》'}}
  create(data){
   this.free=false;this.prayer=null;
@@ -51,4 +53,5 @@ class QinScene extends CopyScene{
  loadingBtns(){return this.btns()}
  btns(){return [{id:'prayer',label:'回到祈愿亭',ghost:true}]}
  onBtn(id){if(id==='prayer'&&!Game.ui.blocked(true))this.scene.restart({copy:false})}
+};
 }

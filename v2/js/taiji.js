@@ -1,6 +1,8 @@
 // 当院晨练：跟明溪道长做简化的八段锦。道长先摆出动作，屏幕上出现方向提示，
 // 在提示条走完前划屏 / 按方向键 / 点方向按钮，做对了主角就跟着摆出同一个动作。只计“跟上几拍”，不写任何功效。
-class TaijiScene extends Phaser.Scene{
+var TaijiScene;
+if(!globalThis.ActivityScripts?.isExpired()){
+TaijiScene=class TaijiScene extends Phaser.Scene{
  constructor(){super('Taiji')}
  create(){
   this.MOVES={up:{f:1,name:'两手托天',arr:'↑'},right:{f:2,name:'单手上举',arr:'→'},down:{f:3,name:'马步冲拳',arr:'↓'},left:{f:4,name:'合掌收势',arr:'←'}};
@@ -66,4 +68,5 @@ class TaijiScene extends Phaser.Scene{
   Sfx.qin(196,{vol:.14,glide:2});Game.ui.mgBtns([{id:'go',label:'再来一套'}]);
   Game.ui.result({ok:n>=5,why:(n>=5?'一套做完，道长点点头：“明天再来。”':'一套做完，道长说：“不急，跟着走就好。”')+saveNotice,got:['跟上 '+n+' / '+tot+' 拍'],taskId:'taiji'})}
  update(){if(this.state==='play'&&this.cur&&!this.cur.done){const b=this.cue.querySelector('.bar i');if(b)b.style.width=Math.max(0,100-(this.time.now-this.cur.t0)/this.WIN*100)+'%'}}
+};
 }

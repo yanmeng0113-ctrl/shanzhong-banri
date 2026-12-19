@@ -535,6 +535,17 @@ process.stdout.write(JSON.stringify([...found]));
                     self.assertFalse((deploy / folder / 'js/dan.js').exists())
                 self.assertEqual(base64.b64decode(Path(manifest[output]['b64']).read_text()), revision)
                 self.assertEqual(manifest[output]['sha'], hashlib.sha1(revision).hexdigest())
+                entry_rule = 'public, max-age=0, must-revalidate'
+                script_rule = 'public, max-age=31536000, immutable'
+                paths = {'/': entry_rule, '/index.html': entry_rule, '/' + output: script_rule}
+                cf_headers = (deploy / 'hosting/cloudflare/_headers').read_text(encoding='utf-8')
+                self.assertEqual(cf_headers, ''.join(
+                    f'{path}\n  Cache-Control: {value}\n\n' for path, value in paths.items()))
+                vercel = json.loads((deploy / 'hosting/vercel/vercel.json').read_text(encoding='utf-8'))
+                self.assertEqual(vercel['headers'], [
+                    {'source': path, 'headers': [{'key': 'Cache-Control', 'value': value}]}
+                    for path, value in paths.items()])
+                self.assertFalse({'_headers', 'vercel.json'}.intersection(manifest))
             self.assertFalse((deploy / 'site' / outputs[0]).exists())
             script.unlink()
             rejected = self.run_build(deploy, tmp)

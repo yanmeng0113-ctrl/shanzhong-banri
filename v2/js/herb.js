@@ -1,6 +1,8 @@
 // 药圃：选一种草药，点空地种下；可以浇水；按本地日期过了一天就能收（每块地收 2 份）。?date=YYYY-MM-DD 可模拟日期。
 // 只种常见温和的草：薄荷、菊、艾草、金银花。不写任何功效。
-class HerbScene extends Phaser.Scene{
+var HerbScene;
+if(!globalThis.ActivityScripts?.isExpired()){
+HerbScene=class HerbScene extends Phaser.Scene{
  constructor(){super('Herb')}
  create(){
   this.add.image(0,0,'map_dao').setOrigin(0);this.beds=MAPS.dao.plots;this.cx=80;this.cy=470;
@@ -62,4 +64,5 @@ class HerbScene extends Phaser.Scene{
   this.beds.forEach(([x0,y0,x1,y1])=>{for(let k=0;k<10;k++){const d=this.add.rectangle(x0+Math.random()*(x1-x0),y0-20,1,3,0xbfe0f0,.9);this.tweens.add({targets:d,y:y0+Math.random()*(y1-y0),alpha:0,duration:500+Math.random()*300,onComplete:()=>d.destroy()})}});
   this.time.delayedCall(500,()=>this.draw())}
  dirt(i){const [x0,y0,x1,y1]=this.beds[i];for(let k=0;k<8;k++){const p=this.add.rectangle((x0+x1)/2,(y0+y1)/2,2,2,0x7a5236);this.tweens.add({targets:p,x:p.x+(Math.random()*40-20),y:p.y-6-Math.random()*8,alpha:0,duration:500,onComplete:()=>p.destroy()})}}
+};
 }
