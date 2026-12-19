@@ -1373,3 +1373,26 @@ button:focus-visible,summary:focus-visible{outline:3px solid #d88236;outline-off
  #result .qc{padding:20px}
 }
 @media(max-height:500px){#dlg{max-height:calc(100dvh - var(--foot) - 55px)}#dlgActions button{padding-block:5px}}
+
+/* 选角保留山景而非上一张表单；取消时恢复原位置、昵称和焦点。 */
+#login[inert] .card{visibility:hidden}
+#tripCoach{display:none}
+body:has(#trip:not(.hidden)) #coach{visibility:hidden}
+body:has(#coach:not(.hidden)) #tripCoach{display:block;color:#435d50;font-size:13px;line-height:1.45}
+@media(orientation:landscape) and (max-height:600px){
+ body:has(#coach:not(.hidden)) #trip .trip-card>p{display:block;margin:3px 0;font-size:12px}
+}
+#tripTasks button[data-id=qin]{--thing:url("../assets/spr/ink.png")}
+#tripTasks button[data-id=qin_free]{--thing:url("../assets/spr/leaf_maple.png")}
+#tripTasks button[data-id=jingshi]{--thing:url("../assets/spr/xianglu.png")}
+#tripTasks button[data-id=star]{--thing:url("../assets/bg_star.png")}
+#tripTasks button[data-id=taiji]{--thing:url("../assets/spr/ram.png")}
+#tripTasks button[data-id=talk_zhiliao]{--thing:url("../assets/spr/monk.png")}
+#tripTasks button[data-id=talk_master]{--thing:url("../assets/spr/master.png")}
+#tripTasks button[data-id=talk_daozhang]{--thing:url("../assets/spr/daozhang_npc.png")}
+#tripTasks button[data-id=dao]{--thing:url("../assets/spr/jingchuang.png")}
+#tripTasks button[data-id=east]{--thing:url("../assets/spr/fern_pot.png")}
+#tripTasks button[data-id=qian]{--thing:url("../assets/spr/p_seed.png")}
+
+/* 小径进度说明已含当前操作；没有进度说明才显示通用引导。 */
+#mg[data-activity=trail]:has(#mgInfo:not(:empty)) #activityTip{display:none}

@@ -295,7 +295,7 @@ const Game={
   if(!view.verified){const p=document.createElement('p');p.textContent='今日小事待存档恢复后确认';box.appendChild(p);return}
   view.tasks.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;b.dataset.id=t.id;b.dataset.done=t.done?'yes':'no';
    b.setAttribute?.('aria-label',t.name+(t.done?'，今日已完成，带我再去':'，带我去'));b.onclick=()=>{Sfx.ui();Game.closeTrip();Game.goTask(t.id)};box.appendChild(b)})},
- openTrip(){Game.renderTripTasks();$('trip').classList.remove('hidden');$('tripSkip').focus?.({preventScroll:true})},
+ openTrip(){Game.renderTripTasks();$('tripCoach').textContent=$('coachTxt').textContent;$('trip').classList.remove('hidden');$('tripSkip').focus?.({preventScroll:true})},
  closeTrip(){$('trip').classList.add('hidden');setTimeout(()=>{if(Game.started&&!Game.ui.blocked())$('btnMap').focus?.({preventScroll:true})},0)},
  cancelTaskGuide(options={}){const g=Game._taskGuide;if(!g)return false;Game._taskGuide=null;Game._navVersion++;const w=window.__world;
   if(w&&w.target&&w.target.guideToken===g.token){if(options.preservePath)w.target.guideToken=null;else{w.target=null;w._navProgress=null;if(w.hero)w.hero.setVelocity(0,0)}}
