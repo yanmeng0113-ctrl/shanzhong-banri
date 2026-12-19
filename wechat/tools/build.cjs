@@ -310,13 +310,17 @@ function section(source, start, end) {
   assert(first >= 0 && last > first, 'Cannot locate fixed section ' + start);
   return source.slice(first, last);
 }
-const hutRules = before(getText('v2/js/hut.js'), 'class HutScene');
+// The H5 scenes load separately. Use the complete standalone model modules.
+const hutRules = getText('v2/js/hut.js');
 // Keep the Mini Game migration atomic: Web copies to the new key before removing the old one.
 const legacyMigration = "if(!Store.set(TRAIL_LAYOUT,{v:1,placements:trailPl}))return {ok:false};\n if(!Store.set('hut_layout',{v:1,placements:next}))return {ok:false};";
-assert(hutRules.replace(/\r\n/g, '\n').includes(legacyMigration));
-const atomicHut = hutRules.replace(/\r\n/g, '\n').replace(legacyMigration,
+assert(hutRules.includes(legacyMigration), 'Missing legacy hut migration in H5 rules');
+const atomicHut = hutRules.replace(legacyMigration,
   "if(!Store.setMany({hut_layout:{v:1,placements:next},[TRAIL_LAYOUT]:{v:1,placements:trailPl}}))return {ok:false};");
-const fieldRules = before(getText('v2/js/field.js'), 'function reportHarvest');
+const fieldRules = getText('v2/js/field.js');
+const fieldExport = 'window.Field=Field;';
+assert.equal(fieldRules.split(fieldExport).length, 2, 'Expected one H5 Field model export');
+const fieldWithTransaction = fieldRules.replace(fieldExport, fieldExport + '\nwindow.fieldTransaction=tx;');
 put('fixed/home-rules.js', [
   "'use strict';",
   'module.exports = function createHomeRules(Store, getDays, Farm) {',
@@ -327,8 +331,8 @@ put('fixed/home-rules.js', [
   section(daoCode, ' plotStage(p){', ' // 野采'),
   '};',
   'const D = Dao;',
-  atomicHut, '})();',
-  fieldRules, 'window.fieldTransaction=tx;})();',
+  atomicHut,
+  fieldWithTransaction,
   'return {Hut:window.Hut, Field:window.Field, Dao, transaction:window.fieldTransaction};',
   '};'
 ].join('\n'));
