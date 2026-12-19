@@ -108,7 +108,7 @@ const A={
    const s=ac.createBufferSource();s.buffer=b;const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2600;const g=ac.createGain();g.gain.value=vol;
    const body=ac.createBiquadFilter();body.type='peaking';body.frequency.value=180;body.gain.value=6;s.connect(fl).connect(body).connect(g).connect(out);qinSources.add(s);s.onended=()=>qinSources.delete(s);s.start(ac.currentTime+at);A.qinN=(A.qinN||0)+1},
  stopAmbient(){ambientVersion++;A.ambKind=null;A.rainStatus=null;if(rainLoad){clearTimeout(rainLoad.timer);rainLoad.controller.abort();rainLoad=null}stopAmbientSource()},
- suspend(){A.stopAmbient();if(ac&&ac.state==='running')ac.suspend()}
+ suspend(){A.stopAmbient();if(ac&&ac.state==='running')Promise.resolve(ac.suspend()).catch(()=>{})}
 };
 window.Sfx=A;
 // 在真实输入回调内恢复上下文并重试被权限拦住的录音；不改玩家保存的静音选择。
